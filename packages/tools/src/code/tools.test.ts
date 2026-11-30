@@ -4,7 +4,6 @@
 import { execFileSync } from 'node:child_process';
 import {
     chmodSync,
-    cpSync,
     existsSync,
     mkdirSync,
     renameSync,
@@ -408,18 +407,19 @@ describe('git.* (ADR 0049 第 3.2、3.3 节)', { timeout: TIMEOUT }, () => {
         });
 
         // 诱饵:名字去掉结尾空白后的目录是干净的仓库;git 实际读的带空白的目录经 alternates 指到外面
-        // 目标目录先建好再复制:CI 上偶发过 cpSync 建目标子目录时报 ENOENT(#150)
-        const copyGitDir = (from: string, to: string) => {
-            mkdirSync(to, { recursive: true });
-            cpSync(from, to, { recursive: true });
+        // git 目录用 git 自己建,不复制正在用的 .git:CI 上 cpSync 复制 .git 偶发 ENOENT(#150、#157),
+        // 原因没查到,换成 init + fetch 后就不再依赖复制
+        // 先按裸仓库建好并取进提交(非裸仓库不让往当前分支 fetch),再改成非裸,和普通的 .git 一样
+        const gitDir = (dir: string, from?: string) => {
+            git(root, 'init', '-q', '--bare', '-b', 'main', dir);
+            if (from) git(root, '--git-dir', dir, 'fetch', '-q', from, 'main:main');
+            git(root, '--git-dir', dir, 'config', 'core.bare', 'false');
         };
         const decoyPair = (base: string, tail: string) => {
-            const clean = fresh();
-            copyGitDir(join(clean, '.git'), base);
+            gitDir(base, fresh());
             const real = base + tail;
-            copyGitDir(join(secret, '.git'), real);
-            rmSync(join(real, 'objects'), { recursive: true, force: true });
-            mkdirSync(join(real, 'objects', 'info'), { recursive: true });
+            gitDir(real);
+            writeFileSync(join(real, 'refs', 'heads', 'main'), `${secretSha}\n`);
             writeFileSync(join(real, 'objects', 'info', 'alternates'), `${join(secret, '.git', 'objects')}\n`);
             return real;
         };

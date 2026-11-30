@@ -77,29 +77,34 @@ describe('位置与错误码', () => {
 describe('服务器请求的截图', () => {
     const view = () => ({ x: 1, y: 2, width: 300, height: 200 });
 
-    function setup(handlers: Record<string, (args?: Record<string, unknown>) => unknown>) {
+    // 等「加载完成」的测试用长超时:「加载完成」5 ms 后才发,CI 忙的时候 30 ms 的超时会先到(#162 的 CI 上出现过)
+    const RELAXED = { loadTimeoutMs: 5000, viewTimeoutMs: 5000 };
+    function setup(
+        handlers: Record<string, (args?: Record<string, unknown>) => unknown>,
+        timeouts = { loadTimeoutMs: 30, viewTimeoutMs: 30 },
+    ) {
         const calls: string[] = [];
-        const controller = new BrowserController(
-            (command, args) => {
-                calls.push(command);
-                const handler = handlers[command];
-                if (!handler) return Promise.resolve(undefined);
-                try {
-                    return Promise.resolve(handler(args));
-                } catch (error) {
-                    return Promise.reject(error);
-                }
-            },
-            { loadTimeoutMs: 30, viewTimeoutMs: 30 },
-        );
+        const controller = new BrowserController((command, args) => {
+            calls.push(command);
+            const handler = handlers[command];
+            if (!handler) return Promise.resolve(undefined);
+            try {
+                return Promise.resolve(handler(args));
+            } catch (error) {
+                return Promise.reject(error);
+            }
+        }, timeouts);
         return { controller, calls };
     }
 
     it('面板挂着时:导航、等加载完成、截图,结果按核心的格式返回', async () => {
-        const { controller, calls } = setup({
-            browser_open: () => 'https://a.example/',
-            browser_screenshot: () => ({ mimeType: 'image/jpeg', width: 300, height: 200, data: '/9j/AAAA' }),
-        });
+        const { controller, calls } = setup(
+            {
+                browser_open: () => 'https://a.example/',
+                browser_screenshot: () => ({ mimeType: 'image/jpeg', width: 300, height: 200, data: '/9j/AAAA' }),
+            },
+            RELAXED,
+        );
         controller.attachView(view);
         const pending = controller.screenshot('https://a.example/');
         setTimeout(() => controller.handleEvent({ type: 'loaded', url: 'https://a.example/' }), 5);
@@ -128,12 +133,15 @@ describe('服务器请求的截图', () => {
         });
         expect(blocked.controller.getState().error).toBe('ip_literal');
 
-        const unsupported = setup({
-            browser_open: () => 'https://a.example/',
-            browser_screenshot: () => {
-                throw 'unsupported';
+        const unsupported = setup(
+            {
+                browser_open: () => 'https://a.example/',
+                browser_screenshot: () => {
+                    throw 'unsupported';
+                },
             },
-        });
+            RELAXED,
+        );
         unsupported.controller.attachView(view);
         const pending = unsupported.controller.screenshot('https://a.example/');
         setTimeout(() => unsupported.controller.handleEvent({ type: 'loaded', url: 'https://a.example/' }), 5);
