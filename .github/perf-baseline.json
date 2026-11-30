@@ -1,0 +1,9 @@
+{
+  "note": "Recorded reference values, NOT a gate (ADR 0054, ADR 0041). Each entry holds the metrics of one perf script from the last run recorded on main; scripts/perf/report.mjs shows them next to the current values and prints a notice when a value is 1.5x worse. Values are empty until the first recorded run (ADR 0054 PR 5). Update whenever you like; no reason is required.",
+  "commit": null,
+  "measuredAt": null,
+  "results": {
+    "first-token": { "metrics": {} },
+    "long-session": { "metrics": {} }
+  }
+}

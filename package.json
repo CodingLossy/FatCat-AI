@@ -39,6 +39,8 @@
     "perf:mail-sync": "node scripts/perf/mail-sync-rss.mjs",
     "perf:channel": "node scripts/perf/channel-rss.mjs",
     "perf:plugin": "node scripts/perf/plugin.mjs",
+    "perf:first-token": "node scripts/perf/first-token.mjs",
+    "perf:long-session": "node scripts/perf/long-session.mjs",
     "check:i18n": "node scripts/check-i18n.mjs",
     "gen:skills": "node scripts/gen-builtin-skills.mjs",
     "icons": "node scripts/make-icons.mjs",

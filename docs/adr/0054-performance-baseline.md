@@ -92,3 +92,14 @@
 1. **继续只测量、不设门禁**(推荐):和 ADR 0041 一致;门禁在共享 runner 上很容易误报。
 2. **负载任务只在 push 到 main 和手动时跑**(推荐):全部跑完预计再加 30–40 分钟,放到 PR 上太慢。
 3. **2.4 的第二轮(调大并发上限对比)要不要做**(推荐做):只是多跑一轮,能给以后改默认值提供依据。
+
+## 7. 实现记录
+
+### PR 2 `perf/first-token-long-session`
+
+- `scripts/perf/lib.mjs`:新脚本共用的起服务器(临时数据目录、Dockerfile 里的 Node 参数)、读 RSS(Linux `/proc`,Windows `WorkingSet64`)、带 cookie 与 CSRF 的客户端;`send()` 直接读发消息的 SSE 响应,记下第一个 `text-delta` 的时间和 `memory-used` 的条数。现有的 `mail-sync-rss.mjs` / `channel-rss.mjs` 没有改。
+- `scripts/perf/report.mjs`:百分位(最近秩法)、统一格式的 JSON、job summary 表格、与 `.github/perf-baseline.json` 对照(差 1.5 倍以上只提示);单测 `report.test.mjs` 和 `budget.test.mjs` 一起在 `ci.yml` 里跑。
+- `fake-openai.mjs` 加了可选参数(`replyChars`、`firstChunkDelayMs`、`totalDelayMs`),不传时行为不变。
+- `first-token.mjs`:召回条件的问题和种下的记忆用同样的词,并报告每轮用到的记忆条数,确认召回真的跑了。
+- `long-session.mjs`:最后 50 轮比前 50 轮慢 2 倍以上、或空闲后比开始时高 60 MiB 以上时提示。
+- 本机第一次跑(Linux x64,Node 24)就看到长会话的首 token 开销随轮数线性增长:前 50 轮中位数约 15 ms,第 500 轮约 90 ms。原因看起来是 `context-builder.ts` 每轮读出上次摘要之后的全部消息,并对每条助手消息单独查一次 `isSuperseded`。绝对值还小,这一组不改,记进 PR 5 的结论里,由业主决定要不要修。
