@@ -20,6 +20,16 @@
     "reason": "Looks up a one-time invite code by its hash and creates the member account."
   },
   {
+    "key": "accounts.ts:createAccountRepository.renameByUsername",
+    "category": "credential",
+    "reason": "Offline auth rename-user on the server machine: finds the account by username and writes its own audit entry."
+  },
+  {
+    "key": "accounts.ts:createAccountRepository.findByUsername",
+    "category": "credential",
+    "reason": "Offline auth commands on the server machine: find the account a username names (ignoring case) before acting on it."
+  },
+  {
     "key": "accounts.ts:createAccountRepository.isCodeUsable",
     "category": "credential",
     "reason": "Read-only check of a one-time code by its hash before the password is hashed; returns only a boolean."
