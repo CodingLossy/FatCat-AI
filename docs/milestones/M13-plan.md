@@ -99,3 +99,15 @@
 2. ownerId 覆盖审计:逐个仓储和路由核对 `ownerId` 过滤,补越权用例,为多用户做准备。设计与盘点见 [ADR 0051](../adr/0051-owner-scope-audit.md),PR `test/owner-scope-audit`:`pnpm check:owner-scope` 静态检查与 `apps/server/src/owner-scope.test.ts` 越权扫描。
 3. QQ 渠道:QQ 官方机器人(WebSocket 网关、只处理单聊、沿用 ADR 0022 的绑定与审批)。设计见 [ADR 0052](../adr/0052-qq-channel.md),分三个 PR:`docs/qq-channel-adr`、`test/channel-hub-unit`(包级中枢单测)、`feat/channel-qq`。
 4. 多用户 ADR(2.0)。设计见 [ADR 0053](../adr/0053-multi-user.md)(账户与角色、管理员才能开的安装级能力、密钥前缀、迁移与回退),PR `docs/multi-user-adr` 只写设计;实现按 ADR 第 12 节分 6 个 PR,在业主确认后的 2.0 里做。
+
+## 性能基线(M13 持续,ADR 0054)
+
+2.0 完成后,业主 2026-11-30 选定先做性能基线。设计见 [ADR 0054](../adr/0054-performance-baseline.md):只测量、不设门禁(沿用 ADR 0041),负载任务跑在 `memory-load.yml`(push 到 main 与手动)。分 5 个 PR:
+
+1. `docs/perf-baseline-adr`:ADR 0054 与本节(只写文档)。
+2. `perf/first-token-long-session`:首 token 开销与 500 轮长会话,`scripts/perf/report.mjs`、`.github/perf-baseline.json`。
+3. `perf/file-index`:1 万个文件的索引吞吐、内存与列表查询 P95。
+4. `perf/concurrency`:3 个账户 × 微信 / QQ / 网页的并发延迟与排队(新增假 QQ 网关)。
+5. `perf/backup-and-record`:备份 / 恢复耗时;在 main 上跑一遍全部任务,把数记进 `perf-baseline.json` 与 `docs/milestones/perf-baseline.md`,停下给业主看。
+
+M13 持续里其余几项(可访问性、更多渠道、治理文档)在这一组之后再请业主排序。
