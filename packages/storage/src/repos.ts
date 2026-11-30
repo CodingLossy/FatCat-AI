@@ -158,7 +158,10 @@ export function createRepositories(conn: Connection, options: RepoOptions = {}) 
             `SELECT id FROM owners WHERE role = 'admin' AND disabled_at IS NULL ORDER BY created_at, id`,
         ),
         byId: sqlite.prepare<[string], OwnerRow>(`SELECT ${selectList('owners')} FROM owners WHERE id = ?`),
-        byUsername: sqlite.prepare<[string], OwnerRow>(`SELECT ${selectList('owners')} FROM owners WHERE username = ?`),
+        byUsername: sqlite.prepare<[string], OwnerRow>(
+            `SELECT ${selectList('owners')} FROM owners WHERE username = ? COLLATE NOCASE`,
+        ),
+        // 用户名不区分大小写(迁移 0026 的唯一索引保证最多一行)
     });
     const ownerQ = () => (ownerStatements ??= prepareOwners());
 

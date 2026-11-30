@@ -27,6 +27,7 @@ import { migration0022 } from './0022_accounts.js';
 import { migration0023 } from './0023_account_codes.js';
 import { migration0024 } from './0024_shared_profiles.js';
 import { migration0025 } from './0025_shared_plugins.js';
+import { migration0026 } from './0026_username_nocase.js';
 
 /** 按 id 顺序排列的全部迁移;新增迁移追加在末尾,已发布的迁移不得修改。 */
 export const migrations: readonly Migration[] = [
@@ -55,4 +56,5 @@ export const migrations: readonly Migration[] = [
     migration0023,
     migration0024,
     migration0025,
+    migration0026,
 ];

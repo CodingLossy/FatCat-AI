@@ -13,7 +13,7 @@ From FatCat-AI 2.0, one server can have several accounts. The first account is a
 2. The code is shown only this once. It works once, within 24 hours. Give it to the person directly.
 3. They open the sign-in page, choose **I have an invite code**, enter the code and pick their own username and password. They are signed in right away.
 
-If the username is taken, the code stays valid and they can try another name. At most 10 unused codes can exist at a time. When the admin who created a code is disabled or made a member, that code stops working.
+Usernames ignore case: when `owner` exists, nobody can create `OWNER`, and signing in as `Owner` reaches `owner`. The name is shown as it was first written. If the username is taken, the code stays valid and they can try another name. At most 10 unused codes can exist at a time. When the admin who created a code is disabled or made a member, that code stops working.
 
 ## Forgotten password
 
@@ -78,6 +78,8 @@ In the Accounts list each account shows its disk use, attachments and the knowle
 - **Before upgrading, stop the server and back up the whole data directory** (for Docker see section 8 of the deployment guide), not only `db.sqlite`. The first start after upgrading runs database migrations 0022–0025 (backed up first to `backups/db-…-pre-0022.sqlite` and so on; that automatic backup is only the database file) and moves attachments into `attachments/<account id>/` (it copies first, deletes the old files only once everything is copied, and carries on at the next start if interrupted). The existing account becomes an admin and its data is unchanged.
 - **Going back to 1.x**: older versions cannot open the migrated database, and images are no longer flat files directly under `attachments/`, which is the only place 1.x looks. Stop the server, replace the data directory with the whole directory you backed up before the upgrade (including `db.sqlite`, `attachments/` and the rest), then start the old version. Copying only `backups/db-…-pre-….sqlite` back over `db.sqlite` lets 1.x start, but the pictures stay in the per-account folders, so the old version does not show them. Anything created after the upgrade (new conversations, member accounts) is lost.
 - **Lost authenticator and recovery codes**: on the server machine run `auth reset-totp <username>` to reset only that account (the username can be left out when there is only one account). When an admin forgets their password and there is no other admin, run `auth reset-password <username>`. Stop the server first for both; see the [FAQ](/FatCat-AI/en/faq/).
+
+- **Accounts that differ only in case**: when you upgrade from an earlier version and two accounts differ only in case (for example `owner` and `OWNER`), the server does not start. The log lists those usernames and the database is not changed. Stop the server, run `auth rename-user <old username> <new username>` on the server machine to rename one of them (type the old username exactly), start again, and tell that person to sign in with the new name. Renaming keeps the password, sessions and data.
 
 ## Sign-in limits
 

@@ -21,6 +21,11 @@ export interface Migration {
      * 与 sql 一样,发布后不得修改;只能使用迁移文件自己的代码,不能调用会演进的仓储。
      */
     data?: (sqlite: Sqlite, context: { now: () => Date }) => void;
+    /**
+     * 预检:在 sql 之前、同一个事务中执行,抛错即整批回滚(例如已有数据违反 sql 要加的约束时给出看得懂的说明)。
+     * 与 sql 一样,发布后不得修改。
+     */
+    before?: (sqlite: Sqlite) => void;
 }
 
 export interface MigrateOptions {
@@ -170,6 +175,7 @@ export async function migrate(
         batch = [];
         sqlite.transaction(() => {
             for (const m of current) {
+                m.before?.(sqlite);
                 sqlite.exec(m.sql);
                 m.data?.(sqlite, { now });
                 record.run(m.id, m.name, checksum(m.sql), now().toISOString());

@@ -15,6 +15,7 @@ export {
     type AccountChange,
     type AccountRecord,
     type AccountRepository,
+    type RenameResult,
 } from './accounts.js';
 export { MAX_OPEN_PAIRING_CODES, type DeviceRepository, type DeviceTokenHashes, type RotateResult } from './devices.js';
 export {

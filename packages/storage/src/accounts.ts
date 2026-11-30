@@ -33,6 +33,18 @@ const isLastAdmin = (error: unknown) => error instanceof Error && /at least one 
 export function createAccountRepository(conn: Connection, now: () => Date) {
     const { sqlite } = conn;
     const iso = () => now().toISOString();
+    /**
+     * 按用户名找账户,不区分大小写;完全一致的优先。离线命令可能在还没跑迁移 0026 的库上运行,
+     * 那时可能有好几个只差大小写的账户:没有完全一致的、又不止一个时不猜,返回 null。
+     */
+    const findByUsername = (username: string) => {
+        const rows = sqlite
+            .prepare<[string], { id: string; username: string; role: OwnerRole; disabledAt: string | null }>(
+                `SELECT id, username, role, disabled_at AS "disabledAt" FROM owners WHERE username = ? COLLATE NOCASE`,
+            )
+            .all(username);
+        return rows.find((r) => r.username === username) ?? (rows.length === 1 ? rows[0]! : null);
+    };
     const accountCols = `o.id AS "id", o.username AS "username", o.display_name AS "displayName", o.role AS "role",
         o.disabled_at AS "disabledAt", o.created_at AS "createdAt",
         COALESCE((SELECT t.enabled FROM totp_credentials t WHERE t.owner_id = o.id), 0) AS "totpEnabled"`;
@@ -60,7 +72,9 @@ export function createAccountRepository(conn: Connection, now: () => Date) {
              WHERE code_hash = ? AND kind = ? AND used_at IS NULL AND expires_at > ? AND ${issuerActive}
              RETURNING target_owner_id AS "targetOwnerId"`,
         ),
-        usernameTaken: sqlite.prepare<[string], { id: string }>('SELECT id FROM owners WHERE username = ?'),
+        usernameTaken: sqlite.prepare<[string], { id: string }>(
+            'SELECT id FROM owners WHERE username = ? COLLATE NOCASE',
+        ),
         insertOwner: sqlite.prepare(
             `INSERT INTO owners (id, username, password_hash, created_at, updated_at, role, display_name)
              VALUES (@id, @username, @passwordHash, @createdAt, @createdAt, 'member', @displayName)`,
@@ -230,11 +244,7 @@ export function createAccountRepository(conn: Connection, now: () => Date) {
             passwordHash: string,
         ): { ownerId: string; role: OwnerRole; disabled: boolean } | null {
             return sqlite.transaction(() => {
-                const owner = sqlite
-                    .prepare<[string], { id: string; role: OwnerRole; disabledAt: string | null }>(
-                        'SELECT id, role, disabled_at AS "disabledAt" FROM owners WHERE username = ?',
-                    )
-                    .get(username);
+                const owner = findByUsername(username);
                 if (!owner) return null;
                 const at = iso();
                 q().setPassword.run(passwordHash, at, owner.id);
@@ -252,7 +262,45 @@ export function createAccountRepository(conn: Connection, now: () => Date) {
         },
 
         revokeCredentials,
+
+        /** 离线命令按用户名找账户:见 `findByUsername`。 */
+        findByUsername(username: string): { id: string; username: string } | null {
+            const owner = findByUsername(username);
+            return owner ? { id: owner.id, username: owner.username } : null;
+        },
+
+        /**
+         * 本机离线改用户名(`auth rename-user`,ADR 0053 第 15 节)。在还没跑迁移 0026、有只差大小写的账户的库上也能用,
+         * 这正是升级前要解决的情况。新名字与别的账户只差大小写时拒绝;只改自己名字的大小写可以。写一条审计,不动会话。
+         */
+        renameByUsername(oldName: string, newName: string): RenameResult {
+            return sqlite.transaction((): RenameResult => {
+                const owner = findByUsername(oldName);
+                if (!owner) return { status: 'not_found' };
+                const clash = sqlite
+                    .prepare<[string, string], { id: string }>(
+                        'SELECT id FROM owners WHERE username = ? COLLATE NOCASE AND id <> ?',
+                    )
+                    .get(newName, owner.id);
+                if (clash) return { status: 'taken' };
+                const at = iso();
+                sqlite
+                    .prepare('UPDATE owners SET username = ?, updated_at = ? WHERE id = ?')
+                    .run(newName, at, owner.id);
+                sqlite
+                    .prepare(
+                        `INSERT INTO audit_log (id, owner_id, at, action, tool_name, risk, call_id, run_id, session_id,
+                           decision, outcome, summary, input_digest, error)
+                         VALUES (?, ?, ?, 'tool-call', 'auth.rename-user', NULL, NULL, NULL, NULL, NULL, 'ok', ?, NULL, NULL)`,
+                    )
+                    .run(newId(now()), owner.id, at, '用户名已本机修改');
+                return { status: 'ok', ownerId: owner.id, from: owner.username, to: newName };
+            })();
+        },
     };
 }
+
+export type RenameResult =
+    { status: 'ok'; ownerId: string; from: string; to: string } | { status: 'not_found' } | { status: 'taken' };
 
 export type AccountRepository = ReturnType<typeof createAccountRepository>;

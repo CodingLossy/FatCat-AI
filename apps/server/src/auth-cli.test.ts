@@ -218,3 +218,59 @@ describe('auth reset-password', () => {
         }
     });
 });
+
+describe('usernames ignore case (ADR 0053 section 15)', () => {
+    const io = (password: string | null = null) => ({
+        dataDir: dir,
+        out: (l: string) => out.push(l),
+        err: (l: string) => err.push(l),
+        readPassword: () => Promise.resolve(password),
+    });
+
+    it('auth rename-user renames, keeps the password and sessions, writes an audit entry and refuses clashes', async () => {
+        const { conn, repos, ownerId } = await seed();
+        repos.owners.create({ username: 'kid', passwordHash: 'kid-hash' });
+        expect(runAuthCommand(['rename-user', 'OWNER', 'Mum'], io())).toBe(0);
+        expect(repos.owners.get(ownerId)?.username).toBe('Mum');
+        expect(repos.owners.get(ownerId)?.passwordHash).toBe('x');
+        expect(repos.authSessions.getValid('s1')).not.toBeNull();
+        expect(out.join('\n')).toContain('"owner" is now "Mum"');
+        const audit = conn.sqlite
+            .prepare("SELECT owner_id AS o FROM audit_log WHERE tool_name = 'auth.rename-user'")
+            .all();
+        expect(audit).toEqual([{ o: ownerId }]);
+
+        expect(runAuthCommand(['rename-user', 'mum', 'KID'], io())).toBe(1);
+        expect(err.join('\n')).toContain('already named "KID"');
+        expect(runAuthCommand(['rename-user', 'nobody', 'abc'], io())).toBe(1);
+        expect(runAuthCommand(['rename-user', 'mum', 'a b'], io())).toBe(1);
+        expect(runAuthCommand(['rename-user', 'mum'], io())).toBe(2);
+        expect(repos.owners.get(ownerId)?.username).toBe('Mum');
+        conn.close();
+    });
+
+    it('reset-totp and reset-password find the account whatever the case', async () => {
+        const { conn, repos, ownerId } = await seed();
+        repos.owners.create({ username: 'kid', passwordHash: 'kid-hash' });
+        expect(runAuthCommand(['reset-totp', 'Owner'], io())).toBe(0);
+        expect(repos.totp.get(ownerId)).toBeNull();
+        expect(await runAuthCommand(['reset-password', 'OWNER'], io('a brand new password 1'))).toBe(0);
+        expect(repos.owners.get(ownerId)?.passwordHash).not.toBe('x');
+        conn.close();
+    });
+
+    it('signing in ignores case; the name keeps how it was written', async () => {
+        const s = await createTestServer();
+        try {
+            s.repos.owners.create({ username: 'owner', passwordHash: 'not-a-real-hash' });
+            const password = 'correct horse battery staple';
+            expect(await runAuthCommand(['reset-password', 'owner'], { ...io(password), dataDir: s.dir })).toBe(0);
+            const res = await s.app.request('/api/v1/auth/login', jsonBody({ username: 'OwNeR', password }));
+            expect(res.status).toBe(200);
+            expect(((await res.json()) as { owner: { username: string } }).owner.username).toBe('owner');
+            expect(() => s.repos.owners.create({ username: 'OWNER', passwordHash: 'h' })).toThrow(/UNIQUE/);
+        } finally {
+            await s.cleanup();
+        }
+    });
+});

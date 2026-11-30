@@ -69,7 +69,7 @@ if (process.argv[2] === 'secrets') {
     );
 }
 
-// 离线子命令:`node dist/index.js auth reset-totp` / `auth reset-password <username>`(ADR 0027 第 7 节、
+// 离线子命令:`node dist/index.js auth reset-totp` / `auth reset-password <username>` / `auth rename-user`(ADR 0027 第 7 节、
 // ADR 0053 第 14 节);不启动服务器
 if (process.argv[2] === 'auth') {
     applyLegacyEnv(process.env, SERVER_ENV_NAMES);

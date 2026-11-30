@@ -6,10 +6,12 @@
 // 输出里只有数量,没有密钥或恢复码。
 // auth reset-password <username>(ADR 0053 第 14 节 PR 3):唯一的管理员忘了密码时在服务器本机改密码。
 // 新密码从标准输入读(终端里不回显),不出现在命令行参数和 shell 历史里。
+// auth rename-user <old> <new>(ADR 0053 第 15 节):用户名不区分大小写以后,升级前要先把只差大小写的账户改名。
+// 用户名都不区分大小写;库里有好几个只差大小写的账户时(还没升级),要写出完全一致的名字。
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
-import { Password } from '@fatcat-ai/shared';
+import { Password, Username } from '@fatcat-ai/shared';
 import { createAccountRepository, openDatabase, resetTotpOffline } from '@fatcat-ai/storage';
 import { hashPassword } from './auth/crypto.js';
 
@@ -20,7 +22,11 @@ export const AUTH_USAGE = `Usage:
       Run it on the server machine; the server may be running or stopped.
   auth reset-password <username>
       Set a new password for an account (asked for twice, or read from standard input when it is not a terminal).
-      Signs out its sessions, revokes its access tokens and devices and writes an audit entry; TOTP is kept.`;
+      Signs out its sessions, revokes its access tokens and devices and writes an audit entry; TOTP is kept.
+  auth rename-user <old> <new>
+      Change an account's username and write an audit entry; sessions, data and the password stay as they are.
+      Usernames ignore case. Use it before upgrading when two accounts differ only in case (for example owner and OWNER).
+      Works whether or not the server has been upgraded; stop the server first.`;
 
 export interface AuthCommandIo {
     dataDir: string;
@@ -34,6 +40,13 @@ export interface AuthCommandIo {
 /** 返回进程退出码;reset-password 要哈希密码,返回 Promise。 */
 export function runAuthCommand(argv: readonly string[], io: AuthCommandIo): number | Promise<number> {
     const [command, ...rest] = argv;
+    if (command === 'rename-user') {
+        if (rest.length !== 2 || !rest[0] || !rest[1]) {
+            io.err(`rename-user needs the old and the new username\n${AUTH_USAGE}`);
+            return 2;
+        }
+        return renameUser(rest[0], rest[1], io);
+    }
     if (command === 'reset-password') {
         if (rest.length !== 1 || !rest[0]) {
             io.err(`reset-password needs exactly one username\n${AUTH_USAGE}`);
@@ -56,10 +69,11 @@ export function runAuthCommand(argv: readonly string[], io: AuthCommandIo): numb
         const conn = openDatabase(dbPath);
         try {
             const username = rest[0];
-            const accounts = createAccountRepository(conn, io.now ?? (() => new Date())).list();
+            const repo = createAccountRepository(conn, io.now ?? (() => new Date()));
+            const accounts = repo.list();
             let ownerId: string | undefined;
             if (username !== undefined) {
-                ownerId = accounts.find((a) => a.username === username)?.id;
+                ownerId = repo.findByUsername(username)?.id;
                 if (!ownerId) {
                     io.err(`There is no account named "${username}". Nothing was changed.`);
                     return 1;
@@ -83,6 +97,46 @@ export function runAuthCommand(argv: readonly string[], io: AuthCommandIo): numb
         return 0;
     } catch (error) {
         io.err(`Error: ${(error as NodeJS.ErrnoException).code ?? 'could not reset TOTP'}`);
+        return 1;
+    }
+}
+
+function renameUser(oldName: string, newName: string, io: AuthCommandIo): number {
+    if (!Username.safeParse(newName).success) {
+        io.err('The new username must be 3 to 32 letters, digits, "_", "." or "-". Nothing was changed.');
+        return 1;
+    }
+    const dbPath = join(io.dataDir, 'db.sqlite');
+    if (!existsSync(dbPath)) {
+        io.err('There is no database in the data directory, so there is no account to rename.');
+        return 1;
+    }
+    try {
+        const conn = openDatabase(dbPath);
+        try {
+            const result = createAccountRepository(conn, io.now ?? (() => new Date())).renameByUsername(
+                oldName,
+                newName,
+            );
+            if (result.status === 'not_found') {
+                io.err(
+                    `There is no account named "${oldName}" (when several differ only in case, type the name exactly). Nothing was changed.`,
+                );
+                return 1;
+            }
+            if (result.status === 'taken') {
+                io.err(`Another account is already named "${newName}" (ignoring case). Nothing was changed.`);
+                return 1;
+            }
+            io.out(
+                `"${result.from}" is now "${result.to}": audit entry written. Tell the person to sign in with the new name.`,
+            );
+            return 0;
+        } finally {
+            conn.close();
+        }
+    } catch (error) {
+        io.err(`Error: ${(error as NodeJS.ErrnoException).code ?? 'could not rename the account'}`);
         return 1;
     }
 }
