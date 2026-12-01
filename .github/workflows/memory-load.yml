@@ -84,3 +84,19 @@ jobs:
       - run: pnpm build
       - name: Run one 500-turn session and report time and memory per 50 turns
         run: pnpm perf:long-session
+
+  file-index:
+    name: 10k-file index (ADR 0054)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Index two folders of 4,800 files each and report sync time, memory and query P95
+        run: pnpm perf:file-index

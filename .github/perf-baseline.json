@@ -3,7 +3,14 @@
   "commit": null,
   "measuredAt": null,
   "results": {
-    "first-token": { "metrics": {} },
-    "long-session": { "metrics": {} }
+    "first-token": {
+      "metrics": {}
+    },
+    "long-session": {
+      "metrics": {}
+    },
+    "file-index": {
+      "metrics": {}
+    }
   }
 }
