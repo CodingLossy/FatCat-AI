@@ -82,8 +82,11 @@ const server = await startServer(
 let failed = false;
 try {
     console.log(`node flags: ${NODE_FLAGS.join(' ')}`);
+    // 只打印数字,不回显环境变量原文
+    const runsEach = Number.parseInt(process.env.FATCAT_AI_MAX_RUNS_PER_ACCOUNT ?? '', 10);
+    const runsAll = Number.parseInt(process.env.FATCAT_AI_MAX_RUNS ?? '', 10);
     console.log(
-        `run limits: per account ${process.env.FATCAT_AI_MAX_RUNS_PER_ACCOUNT ?? 'default'}, total ${process.env.FATCAT_AI_MAX_RUNS ?? 'default'}`,
+        `run limits: per account ${Number.isFinite(runsEach) ? runsEach : 'default'}, total ${Number.isFinite(runsAll) ? runsAll : 'default'}`,
     );
     const admin = await setupOwner(server.origin, model.url);
     const profile = (await admin.api('GET', '/models')).items[0];
