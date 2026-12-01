@@ -77,14 +77,16 @@ function freePort() {
 
 /**
  * 在临时数据目录里起 apps/server/dist(先 `pnpm build`),等 /healthz 正常。
+ * preloads 是用 --import 预加载的脚本(例如把渠道请求改到本地假服务)。
  * 返回 origin、pid、dataDir 与 stop()(结束进程、删临时目录;只执行一次)。
  */
-export async function startServer(env = {}) {
+export async function startServer(env = {}, preloads = []) {
     const dir = mkdtempSync(join(tmpdir(), 'fatcat-perf-'));
     const port = await freePort();
     const origin = `http://127.0.0.1:${port}`;
     const dataDir = join(dir, 'data');
-    const child = spawn(process.execPath, [...NODE_FLAGS, 'dist/index.js'], {
+    const imports = preloads.flatMap((p) => ['--import', fileURLToPath(new URL(p, import.meta.url))]);
+    const child = spawn(process.execPath, [...NODE_FLAGS, ...imports, 'dist/index.js'], {
         cwd: join(root, 'apps/server'),
         env: {
             ...process.env,
@@ -150,7 +152,8 @@ export function createClient(origin) {
 
     /**
      * 发一条消息,读 SSE 直到 run-finished / run-failed。返回从发出请求起到第一个 text-delta 的毫秒数(firstTokenMs)、
-     * 整轮毫秒数(totalMs)、结束事件类型与这一轮用到的记忆条数(memoriesUsed)。没有 text-delta 时 firstTokenMs 为 null。
+     * 整轮毫秒数(totalMs)、结束事件类型、这一轮用到的记忆条数(memoriesUsed)、到 run-started 的毫秒数(runStartedMs),
+     * 以及开始前有没有排队(queued:run-started 之前收到了 assistant-state,ADR 0053 第 8 节)。没有 text-delta 时 firstTokenMs 为 null。
      */
     async function send(sessionId, text) {
         const started = performance.now();
@@ -163,6 +166,8 @@ export function createClient(origin) {
         let firstTokenMs = null;
         let end = null;
         let memoriesUsed = 0;
+        let runStartedMs = null;
+        let queued = false;
         let buffer = '';
         const decoder = new TextDecoder();
         for await (const chunk of res.body) {
@@ -185,11 +190,13 @@ export function createClient(origin) {
                 }
                 const type = event.type ?? event.event?.type;
                 if (type === 'text-delta' && firstTokenMs === null) firstTokenMs = performance.now() - started;
+                if (type === 'run-started' && runStartedMs === null) runStartedMs = performance.now() - started;
+                if (type === 'assistant-state' && runStartedMs === null) queued = true;
                 if (type === 'memory-used') memoriesUsed += (event.event?.ids ?? event.ids ?? []).length;
                 if (type === 'run-finished' || type === 'run-failed') end = type;
             }
         }
-        return { firstTokenMs, totalMs: performance.now() - started, end, memoriesUsed };
+        return { firstTokenMs, totalMs: performance.now() - started, end, memoriesUsed, runStartedMs, queued };
     }
 
     return { api, send };
