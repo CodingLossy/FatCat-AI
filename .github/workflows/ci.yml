@@ -162,8 +162,8 @@ jobs:
         run: pnpm check:placeholders
       - name: No synthetic mouse / keyboard input (ADR 0046 section 5.4)
         run: pnpm check:no-input-sim
-      - name: Memory budget checks (unit tests)
-        run: node --test scripts/perf/budget.test.mjs
+      - name: Memory budget and perf report checks (unit tests)
+        run: node --test scripts/perf/budget.test.mjs scripts/perf/report.test.mjs
       - name: No credentials in recorded fixtures
         run: pnpm check:secrets
       - name: No signing private keys in workflows

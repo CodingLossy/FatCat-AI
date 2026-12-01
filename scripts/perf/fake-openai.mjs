@@ -9,10 +9,16 @@ import { createServer } from 'node:http';
 const REPLY_PARTS = ['收到', '，', '这是压测的固定回复。'];
 
 /**
+ * @param {{ replyChars?: number, firstChunkDelayMs?: number, totalDelayMs?: number }} [options]
+ *   replyChars:流式回复在固定几段之后再补多少个字(性能基线的长回复,ADR 0054);
+ *   firstChunkDelayMs:第一个块之前等多久(默认 0,立即返回);totalDelayMs:整条回复至少持续多久(默认 0)。
  * @returns {Promise<{ url: string, turns: () => number, close(): Promise<void> }>}
  *   url 以 /v1 结尾,直接作为模型配置档的 baseURL 使用;turns() 为收到的 chat/completions 请求数。
  */
-export async function startFakeOpenAI() {
+export async function startFakeOpenAI(options = {}) {
+    const { replyChars = 0, firstChunkDelayMs = 0, totalDelayMs = 0 } = options;
+    const extra = replyChars > 0 ? '压'.repeat(replyChars) : '';
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     let turns = 0;
     const open = new Set();
 
@@ -58,12 +64,17 @@ export async function startFakeOpenAI() {
             return;
         }
 
+        const startedAt = Date.now();
         res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
-        for (const part of REPLY_PARTS) {
+        if (firstChunkDelayMs > 0) await wait(firstChunkDelayMs);
+        const parts = extra ? [...REPLY_PARTS, ...extra.match(/.{1,500}/gsu)] : REPLY_PARTS;
+        for (const part of parts) {
             res.write(
                 `data: ${JSON.stringify({ ...base, choices: [{ index: 0, delta: { content: part }, finish_reason: null }] })}\n\n`,
             );
         }
+        const left = totalDelayMs - (Date.now() - startedAt);
+        if (left > 0) await wait(left);
         res.write(
             `data: ${JSON.stringify({ ...base, choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 } })}\n\n`,
         );
