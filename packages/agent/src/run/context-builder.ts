@@ -7,7 +7,18 @@ import { effectiveTimeZone, formatPromptTime } from '@fatcat-ai/shared';
 import type { ChatMessage } from '@fatcat-ai/providers';
 import type { ModelProfileRecord } from '@fatcat-ai/storage';
 import { promptText, toolGroupLabel } from '@fatcat-ai/i18n';
-import { DEFAULT_CONTEXT_WINDOW, planContext, SUMMARY_PREFIX, textOf, toChatMessages, transcript } from '../context.js';
+import {
+    DEFAULT_CONTEXT_WINDOW,
+    planContext,
+    recentSummaries,
+    rollupInput,
+    SUMMARY_PREFIX,
+    summaryBudget,
+    summaryTokens,
+    textOf,
+    toChatMessages,
+    transcript,
+} from '../context.js';
 import type { MemoryTurnContext, RunHost, RunSkill, StartedRun, StartRunInput } from './common.js';
 import { skillCatalogLine } from './skills.js';
 
@@ -104,7 +115,8 @@ export async function buildContext(
     const eligible = repos.messages
         .listForContext(ownerId, sessionId, covered, beforeSeq)
         .filter((m) => m.role !== 'assistant' || (m.status === 'complete' && textOf(m) !== ''));
-    const plan = planContext(eligible, profile.contextWindow ?? DEFAULT_CONTEXT_WINDOW);
+    const contextWindow = profile.contextWindow ?? DEFAULT_CONTEXT_WINDOW;
+    const plan = planContext(eligible, contextWindow);
     if (plan.toCompress.length > 0 && options.summarize) {
         try {
             const summary = (await options.summarize(ownerId, transcript(plan.toCompress), signal)).trim();
@@ -118,16 +130,34 @@ export async function buildContext(
             options.onError?.(error, { runId: `summary:${sessionId}` });
         }
     }
+    // 滚动摘要(ADR 0054 第 7 节 PR 8):摘要合计超出预算时把它们再压成一条,覆盖原来的全部范围;
+    // covered(最后一条摘要的 toSeq)不变,所以读哪些原文不受影响
+    let rolled = summaries;
+    if (summaries.length > 1 && summaryTokens(summaries) > summaryBudget(contextWindow) && options.summarize) {
+        try {
+            const merged = (await options.summarize(ownerId, rollupInput(summaries), signal)).trim();
+            if (merged) {
+                const range = { fromSeq: summaries[0]!.fromSeq, toSeq: summaries.at(-1)!.toSeq, summary: merged };
+                repos.summaries.replaceAll(sessionId, range);
+                rolled = [range];
+            }
+        } catch (error) {
+            if (signal.aborted) throw error;
+            options.onError?.(error, { runId: `summary:${sessionId}` });
+        }
+    }
+    // 压不成时只发预算内最近的几条(至少最新一条),摘要块不会随会话无限变长
+    const shown = recentSummaries(rolled, contextWindow);
     const out: ChatMessage[] = [];
     if (options.tools?.size) out.push(systemMessage(host, ownerId, groups, skills));
     // 代理的人格提示词放在通用系统提示之后;它只能补充角色,工具集与审批不由提示词决定
     if (persona.trim()) out.push({ role: 'system', content: persona.trim() });
     // digest 与记忆块是数据:放在系统提示之后、对话之前(补充设计第 4.4–4.5 节)
     for (const content of memory) out.push({ role: 'system', content });
-    if (summaries.length > 0) {
+    if (shown.length > 0) {
         out.push({
             role: 'system',
-            content: `${SUMMARY_PREFIX}\n\n${summaries.map((x) => x.summary).join('\n\n')}`,
+            content: `${SUMMARY_PREFIX}\n\n${shown.map((x) => x.summary).join('\n\n')}`,
         });
     }
     const loadImage = options.loadImage;
