@@ -1,21 +1,257 @@
 {
-  "note": "Recorded reference values, NOT a gate (ADR 0054, ADR 0041). Each entry holds the metrics of one perf script from the last run recorded on main; scripts/perf/report.mjs shows them next to the current values and prints a notice when a value is 1.5x worse. Values are empty until the first recorded run (ADR 0054 PR 5). Update whenever you like; no reason is required.",
-  "commit": null,
-  "measuredAt": null,
+  "note": "Recorded reference values, NOT a gate (ADR 0054, ADR 0041). Each entry holds the metrics of one perf script from the GitHub runner (ubuntu-latest) run recorded on main; scripts/perf/report.mjs shows them next to the current values and prints a notice when a value is 1.5x worse. The backup entry is empty until its job first runs on main. Findings: docs/milestones/perf-baseline.md. Update whenever you like; no reason is required.",
+  "commit": "dedb9c4",
+  "measuredAt": "2026-12-02",
   "results": {
     "first-token": {
-      "metrics": {}
+      "metrics": {
+        "emptyP50": {
+          "value": 4.9,
+          "unit": "ms"
+        },
+        "emptyP95": {
+          "value": 15,
+          "unit": "ms"
+        },
+        "emptyMax": {
+          "value": 28,
+          "unit": "ms"
+        },
+        "historyP50": {
+          "value": 8,
+          "unit": "ms"
+        },
+        "historyP95": {
+          "value": 16.6,
+          "unit": "ms"
+        },
+        "historyMax": {
+          "value": 19.7,
+          "unit": "ms"
+        },
+        "memoriesP50": {
+          "value": 19.8,
+          "unit": "ms"
+        },
+        "memoriesP95": {
+          "value": 26.6,
+          "unit": "ms"
+        },
+        "memoriesMax": {
+          "value": 31.6,
+          "unit": "ms"
+        },
+        "memorySeedSeconds": {
+          "value": 43,
+          "unit": "s"
+        },
+        "memoriesUsedPerTurn": {
+          "value": 12,
+          "unit": "memories"
+        }
+      }
     },
     "long-session": {
-      "metrics": {}
+      "metrics": {
+        "firstBlockTurnP50": {
+          "value": 10.5,
+          "unit": "ms"
+        },
+        "lastBlockTurnP50": {
+          "value": 67.3,
+          "unit": "ms"
+        },
+        "firstBlockFirstTokenP50": {
+          "value": 10.5,
+          "unit": "ms"
+        },
+        "lastBlockFirstTokenP50": {
+          "value": 67.3,
+          "unit": "ms"
+        },
+        "rssIdle": {
+          "value": 120,
+          "unit": "MiB"
+        },
+        "rssPeak": {
+          "value": 197.9,
+          "unit": "MiB"
+        },
+        "rssSettled": {
+          "value": 140.1,
+          "unit": "MiB"
+        },
+        "dbSize": {
+          "value": 13.3,
+          "unit": "MiB"
+        }
+      }
     },
     "file-index": {
-      "metrics": {}
+      "metrics": {
+        "files": {
+          "value": 9600,
+          "unit": "files"
+        },
+        "firstSync": {
+          "value": 10721,
+          "unit": "ms"
+        },
+        "firstSyncRate": {
+          "value": 895,
+          "unit": "files/s"
+        },
+        "unchangedSync": {
+          "value": 6253,
+          "unit": "ms"
+        },
+        "incrementalSync": {
+          "value": 5646,
+          "unit": "ms"
+        },
+        "rssIdle": {
+          "value": 121.4,
+          "unit": "MiB"
+        },
+        "rssPeak": {
+          "value": 148,
+          "unit": "MiB"
+        },
+        "rssSettled": {
+          "value": 148,
+          "unit": "MiB"
+        },
+        "childrenP50": {
+          "value": 40.8,
+          "unit": "ms"
+        },
+        "childrenP95": {
+          "value": 41.9,
+          "unit": "ms"
+        },
+        "searchP50": {
+          "value": 2.7,
+          "unit": "ms"
+        },
+        "searchP95": {
+          "value": 3.7,
+          "unit": "ms"
+        },
+        "openP50": {
+          "value": 1.4,
+          "unit": "ms"
+        },
+        "openP95": {
+          "value": 1.7,
+          "unit": "ms"
+        }
+      }
     },
     "concurrency": {
-      "metrics": {}
+      "metrics": {
+        "allP50": {
+          "value": 350.9,
+          "unit": "ms"
+        },
+        "allP95": {
+          "value": 654,
+          "unit": "ms"
+        },
+        "allMax": {
+          "value": 665.5,
+          "unit": "ms"
+        },
+        "wechatP95": {
+          "value": 652.6,
+          "unit": "ms"
+        },
+        "qqP95": {
+          "value": 654.2,
+          "unit": "ms"
+        },
+        "webP95": {
+          "value": 614.9,
+          "unit": "ms"
+        },
+        "webStartWaitP95": {
+          "value": 312.5,
+          "unit": "ms"
+        },
+        "webQueued": {
+          "value": 5,
+          "unit": "runs"
+        },
+        "rssIdle": {
+          "value": 135.9,
+          "unit": "MiB"
+        },
+        "rssPeak": {
+          "value": 142.6,
+          "unit": "MiB"
+        },
+        "rssSettled": {
+          "value": 138.1,
+          "unit": "MiB"
+        },
+        "modelMs": {
+          "value": 300,
+          "unit": "ms"
+        }
+      }
     },
     "concurrency-4x12": {
+      "metrics": {
+        "allP50": {
+          "value": 350.7,
+          "unit": "ms"
+        },
+        "allP95": {
+          "value": 380.1,
+          "unit": "ms"
+        },
+        "allMax": {
+          "value": 404.3,
+          "unit": "ms"
+        },
+        "wechatP95": {
+          "value": 354,
+          "unit": "ms"
+        },
+        "qqP95": {
+          "value": 401.6,
+          "unit": "ms"
+        },
+        "webP95": {
+          "value": 349.5,
+          "unit": "ms"
+        },
+        "webStartWaitP95": {
+          "value": 34.3,
+          "unit": "ms"
+        },
+        "webQueued": {
+          "value": 0,
+          "unit": "runs"
+        },
+        "rssIdle": {
+          "value": 136.3,
+          "unit": "MiB"
+        },
+        "rssPeak": {
+          "value": 148.8,
+          "unit": "MiB"
+        },
+        "rssSettled": {
+          "value": 149.2,
+          "unit": "MiB"
+        },
+        "modelMs": {
+          "value": 300,
+          "unit": "ms"
+        }
+      }
+    },
+    "backup": {
       "metrics": {}
     }
   }

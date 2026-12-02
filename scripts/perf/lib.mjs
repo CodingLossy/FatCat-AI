@@ -78,14 +78,17 @@ function freePort() {
 /**
  * 在临时数据目录里起 apps/server/dist(先 `pnpm build`),等 /healthz 正常。
  * preloads 是用 --import 预加载的脚本(例如把渠道请求改到本地假服务)。
- * 返回 origin、pid、dataDir 与 stop()(结束进程、删临时目录;只执行一次)。
+ * options.prepare(dataDir) 在启动前调用,可以先放好数据目录(例如从备份恢复);options.waitMs 是等 /healthz 的上限。
+ * 返回 origin、pid、dataDir、startMs(启动到 /healthz 正常的毫秒数)与 stop()(结束进程、删临时目录;只执行一次)。
  */
-export async function startServer(env = {}, preloads = []) {
+export async function startServer(env = {}, preloads = [], options = {}) {
     const dir = mkdtempSync(join(tmpdir(), 'fatcat-perf-'));
     const port = await freePort();
     const origin = `http://127.0.0.1:${port}`;
     const dataDir = join(dir, 'data');
+    if (options.prepare) await options.prepare(dataDir);
     const imports = preloads.flatMap((p) => ['--import', fileURLToPath(new URL(p, import.meta.url))]);
+    const spawnedAt = performance.now();
     const child = spawn(process.execPath, [...NODE_FLAGS, ...imports, 'dist/index.js'], {
         cwd: join(root, 'apps/server'),
         env: {
@@ -113,16 +116,18 @@ export async function startServer(env = {}, preloads = []) {
     ]) {
         process.once(signal, () => void stop().finally(() => process.exit(code)));
     }
-    for (let i = 0; i < 150; i++) {
+    let startMs = null;
+    const deadline = spawnedAt + (options.waitMs ?? 30_000);
+    while (startMs === null && performance.now() < deadline) {
         if (child.exitCode !== null) throw new Error(`the server exited with code ${child.exitCode}`);
         try {
-            if ((await fetch(`${origin}/healthz`)).ok) break;
+            if ((await fetch(`${origin}/healthz`)).ok) startMs = performance.now() - spawnedAt;
         } catch {
             /* 还没起来 */
         }
-        await sleep(200);
+        if (startMs === null) await sleep(50);
     }
-    return { origin, pid: child.pid, dataDir, stop };
+    return { origin, pid: child.pid, dataDir, startMs, stop };
 }
 
 /** 带 cookie 与 CSRF 的 API 客户端;一个客户端就是一个登录的账户。 */

@@ -110,4 +110,6 @@
 4. `perf/concurrency`:3 个账户 × 微信 / QQ / 网页的并发延迟与排队(新增假 QQ 网关)。
 5. `perf/backup-and-record`:备份 / 恢复耗时;在 main 上跑一遍全部任务,把数记进 `perf-baseline.json` 与 `docs/milestones/perf-baseline.md`,停下给业主看。
 
+第一次记录的数值、看出来的问题和建议见 [perf-baseline.md](perf-baseline.md)(2026-12-02)。
+
 M13 持续里其余几项(可访问性、更多渠道、治理文档)在这一组之后再请业主排序。
