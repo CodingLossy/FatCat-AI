@@ -34,7 +34,7 @@ export function CodePanel({ view }: { view: CodeView }) {
             ) : null}
             {view.commits.length > 0 ? (
                 <section className="code-section" aria-label={t('codePanel.commits')}>
-                    <h4>{t('codePanel.commits')}</h4>
+                    <h3>{t('codePanel.commits')}</h3>
                     <ul className="code-commits">
                         {view.commits.map((c) => {
                             const opened = showFor(view, c.hash) !== null;
@@ -71,20 +71,20 @@ export function CodePanel({ view }: { view: CodeView }) {
                 <section className="code-section" aria-label={t('codePanel.diff')}>
                     {current.kind === 'show' || current.kind === 'diff' ? (
                         <>
-                            <h4>
+                            <h3>
                                 {current.kind === 'show' ? t('codePanel.commit') : t('codePanel.workingDiff')}{' '}
                                 <code className="muted">{current.title}</code>
-                            </h4>
+                            </h3>
                             <GitDiff view={current.view} />
                         </>
                     ) : current.kind === 'write' ? (
                         <>
-                            <h4>
+                            <h3>
                                 {t('codePanel.editing')}{' '}
                                 <code className="muted">
                                     {view.project ? relativeTo(current.path, view.project.path) : current.path}
                                 </code>
-                            </h4>
+                            </h3>
                             {current.tool.approval && !current.tool.approval.decision ? (
                                 <p className="small muted">{t('codePanel.pendingWrite')}</p>
                             ) : null}
@@ -95,12 +95,12 @@ export function CodePanel({ view }: { view: CodeView }) {
                         </>
                     ) : (
                         <>
-                            <h4>
+                            <h3>
                                 {t('codePanel.file')}{' '}
                                 <code className="muted">
                                     {view.project ? relativeTo(current.path, view.project.path) : current.path}
                                 </code>
-                            </h4>
+                            </h3>
                             <pre className="code-output">{current.text}</pre>
                             {current.clipped ? <p className="small muted">{t('codePanel.clipped')}</p> : null}
                         </>
@@ -197,7 +197,7 @@ function RunOutput({ run }: { run: RunView }) {
             data-testid="code-run"
             data-state={run.state}
         >
-            <h4>{t('codePanel.output')}</h4>
+            <h3>{t('codePanel.output')}</h3>
             <p className={`small code-run-status ${run.state}`} role="status">
                 {status}
                 {run.durationMs !== null

@@ -525,6 +525,12 @@ fieldset {
     font-size: 0.9rem;
 }
 
+/* 展开参数 / 结果的小标题:点击区域至少 24 px 高(WCAG 2.2 目标尺寸) */
+.tool-card summary {
+    min-height: 24px;
+    line-height: 24px;
+}
+
 .tool-summary {
     margin: 0.3rem 0;
     /* 多行摘要(如 mail.send 的草稿全文)保留换行 */
@@ -1433,7 +1439,7 @@ td .badge {
     }
 }
 
-.wb-running h4 {
+.wb-running h2 {
     margin: 0 0 var(--space-2);
     font-size: var(--text-small);
     letter-spacing: 0.12em;
@@ -1914,12 +1920,14 @@ td .badge {
 .settings-side {
     position: sticky;
     top: 0;
-}
-
-.settings-tabs {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
+}
+
+/* 标签和子项菜单都排在 .settings-side 这一层(菜单不能放进 tablist 里) */
+.settings-tabs {
+    display: contents;
 }
 
 .settings-tabs [role='tab'] {
@@ -2070,7 +2078,7 @@ td .badge {
     min-width: 0;
 }
 
-.dash-card h3 {
+.dash-card h2 {
     margin: 0;
     font-size: var(--text-title);
 }
@@ -2158,9 +2166,6 @@ button.link {
 
     .settings-side {
         position: static;
-    }
-
-    .settings-tabs {
         flex-direction: row;
         overflow-x: auto;
     }
@@ -2479,7 +2484,7 @@ button.link {
     border-bottom: var(--border-width) solid var(--border);
 }
 
-.wb-float-head h3 {
+.wb-float-head h2 {
     margin: 0;
     font-size: var(--text-body);
 }
@@ -2669,7 +2674,7 @@ select {
     color: var(--muted);
 }
 
-.segmented button[aria-pressed='true'] {
+.segmented button[aria-checked='true'] {
     background: var(--accent-weak);
     color: var(--fg);
 }
@@ -2725,6 +2730,28 @@ select {
     clip: rect(0 0 0 0);
     white-space: nowrap;
     border: 0;
+}
+
+/* 跳到主要内容(ADR 0055 第 2 节):平时移出视口,获得焦点时出现在左上角 */
+.skip-link {
+    position: absolute;
+    top: var(--space-2);
+    left: var(--space-2);
+    z-index: 1000;
+    padding: var(--space-2) var(--space-3);
+    background: var(--surface, var(--bg));
+    color: var(--fg);
+    border: var(--border-width) solid var(--accent);
+    border-radius: var(--radius-control);
+    transform: translateY(-200%);
+}
+
+.skip-link:focus {
+    transform: none;
+}
+
+[id='main']:focus {
+    outline: none;
 }
 
 .wb-page:has(.kn-page) {
@@ -3442,7 +3469,7 @@ input.code-timeout {
     overflow-wrap: anywhere;
 }
 
-.code-section h4 {
+.code-section h3 {
     margin: 0 0 6px;
     font-size: 13px;
     font-weight: 600;

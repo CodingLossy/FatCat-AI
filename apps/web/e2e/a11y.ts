@@ -3,7 +3,7 @@
 
 // 可访问性自动检查(ADR 0055 第 6 节):把 axe-core 注入页面,按四个影响等级计数,攒成一份报告。
 // 页面的 CSP 不允许注入脚本,所以调用方的浏览器上下文要开 bypassCSP(只在测试里;生产的 CSP 不变)。
-// failOn 默认为空,只报告(第 7 节 PR 2);结构问题修完后(PR 3)改成 ['critical', 'serious']。
+// 结构问题已修完(第 7 节 PR 3):checkA11y 默认在 critical / serious 违规时失败,moderate / minor 只报告。
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -39,7 +39,7 @@ export interface A11ySummary {
 }
 
 export interface CheckOptions {
-    /** 出现这些等级的违规时抛错;默认为空,只报告。 */
+    /** 出现这些等级的违规时抛错;默认 critical 与 serious。传 [] 只报告。 */
     failOn?: readonly Impact[];
 }
 
@@ -78,6 +78,9 @@ export function reportTable(summaries: readonly A11ySummary[]): string {
     return lines.join('\n');
 }
 
+/** checkA11y 默认让用例失败的等级(ADR 0055 第 1 节第 3 条)。 */
+export const DEFAULT_FAIL_ON: readonly Impact[] = ['critical', 'serious'];
+
 /** failOn 里的等级出现违规时抛错,错误信息里列出违规的规则 id。 */
 export function assertA11y(summary: A11ySummary, failOn: readonly Impact[] = []): void {
     const failing = summary.violations.filter((v) => failOn.includes(v.impact));
@@ -106,7 +109,7 @@ export async function checkA11y(page: Page, label: string, options: CheckOptions
     }, AXE_TAGS);
     const summary = summarize(label, raw);
     collected.push(summary);
-    assertA11y(summary, options.failOn);
+    assertA11y(summary, options.failOn ?? DEFAULT_FAIL_ON);
     return summary;
 }
 

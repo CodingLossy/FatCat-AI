@@ -3,7 +3,8 @@
 
 // 可访问性自动检查(ADR 0055 第 6 节、第 7 节 PR 2):用 axe 走一遍 ADR 第 0 节的每一页(亮色桌面),
 // 首页和设置页的暗色与 390×844 窄屏,再加上有内容的状态:3 轮对话的会话、待处理的审批卡、
-// 打开的命令面板、设置页的每个标签。现在只报告不失败;报告写到 test-results/a11y-report.json。
+// 打开的命令面板、设置页的每个标签。critical / serious 违规让用例失败,moderate / minor 只报告;
+// 报告(失败时也写)在 test-results/a11y-report.json。
 import { expect, type Page, test } from '@playwright/test';
 import { type A11ySummary, checkA11y, IMPACTS, reportTable, writeA11yReport } from './a11y.js';
 import { APPROVAL_PROMPT, type E2eServer, signUp, startE2eServer, stopE2eServer, useFakeModel } from './server.js';
@@ -30,6 +31,12 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
+    const all: A11ySummary[] = writeA11yReport();
+    console.log(`a11y: ${all.length} pages checked\n${reportTable(all)}`);
+    for (const impact of IMPACTS) {
+        const ids = new Set(all.flatMap((p) => p.violations.filter((v) => v.impact === impact).map((v) => v.id)));
+        console.log(`${impact}: ${[...ids].join(', ') || 'none'}`);
+    }
     await stopE2eServer(s);
 });
 
@@ -41,10 +48,13 @@ async function visit(page: Page, path: string, label: string) {
     await page.goto(s!.base + path);
     await expect(page.locator('#root')).not.toBeEmpty();
     await page.waitForLoadState('networkidle');
+    // 每页恰好一个 main 和一个一级标题(ADR 0055 第 2 节)
+    await expect(page.getByRole('main')).toHaveCount(1);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
     await checkA11y(page, label);
 }
 
-test('每一页与有内容的状态都跑一遍 axe(只报告)', async ({ page }) => {
+test('每一页与有内容的状态都没有 critical / serious 违规', async ({ page }) => {
     test.setTimeout(240_000);
     await page.setViewportSize({ width: 1280, height: 820 });
 
@@ -53,6 +63,18 @@ test('每一页与有内容的状态都跑一遍 axe(只报告)', async ({ page 
     await checkA11y(page, 'sign-up');
     await signUp(page, s!);
     await useFakeModel(page, s!);
+
+    // 跳到主要内容:第一个 Tab 落在跳转链接上,回车后焦点在 main
+    // (首页会自动聚焦输入框,所以先让焦点回到文档开头)
+    await page.goto(s!.base);
+    await expect(page.getByRole('textbox', { name: /输入消息/ })).toBeVisible();
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Tab');
+    const skip = page.getByRole('link', { name: '跳到主要内容' });
+    await expect(skip).toBeFocused();
+    await expect(skip).toBeInViewport();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#main')).toBeFocused();
 
     // 每一页,亮色桌面
     for (const path of PAGES) await visit(page, path, `light ${path}`);
@@ -106,12 +128,4 @@ test('每一页与有内容的状态都跑一遍 axe(只报告)', async ({ page 
     await expect(page.getByRole('combobox', { name: /搜索文件/ })).toBeFocused();
     await checkA11y(page, 'command palette open');
     await page.keyboard.press('Escape');
-
-    const all: A11ySummary[] = writeA11yReport();
-    console.log(`a11y: ${all.length} pages checked\n${reportTable(all)}`);
-    const ids = (impact: string) => [
-        ...new Set(all.flatMap((p) => p.violations.filter((v) => v.impact === impact).map((v) => v.id))),
-    ];
-    for (const impact of IMPACTS.slice(0, 2)) console.log(`${impact}: ${ids(impact).join(', ') || 'none'}`);
-    expect(all.length).toBeGreaterThan(20);
 });

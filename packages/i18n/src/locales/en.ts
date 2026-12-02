@@ -34,6 +34,7 @@ export const en: Record<Key, string> = {
     'auth.logout': 'Sign out',
     'nav.newChat': 'New chat',
     'nav.menu': 'Menu',
+    'nav.skipToMain': 'Skip to main content',
     'pwa.offline': 'You are offline. Showing the saved app shell; chats need a connection.',
     'pwa.install': 'Install app',
     'mail.back': 'Back to list',

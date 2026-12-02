@@ -3,7 +3,7 @@
 
 // a11y 报告的纯函数(ADR 0055 第 6 节):计数、表格、failOn。
 import { describe, expect, it } from 'vitest';
-import { assertA11y, type RawViolation, reportTable, summarize } from './a11y.js';
+import { assertA11y, DEFAULT_FAIL_ON, type RawViolation, reportTable, summarize } from './a11y.js';
 
 const v = (id: string, impact: string | null | undefined, nodes = 1): RawViolation => ({
     id,
@@ -70,5 +70,12 @@ describe('assertA11y', () => {
 
     it('failOn 的等级没有违规时不抛错', () => {
         expect(() => assertA11y(page, ['serious'])).not.toThrow();
+    });
+
+    it('checkA11y 默认在 critical 与 serious 上失败(PR 3 起)', () => {
+        expect(DEFAULT_FAIL_ON).toEqual(['critical', 'serious']);
+        expect(() => assertA11y(page, DEFAULT_FAIL_ON)).toThrow(/aria-allowed-attr/);
+        const moderateOnly = summarize('home', [v('region', 'moderate')]);
+        expect(() => assertA11y(moderateOnly, DEFAULT_FAIL_ON)).not.toThrow();
     });
 });
