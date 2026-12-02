@@ -352,6 +352,8 @@
     --border: rgb(91 58 38 / 12%);
     --border-strong: rgb(91 58 38 / 24%);
     --accent: #b5483f;
+    /* 强调色当正文用、底下又叠了 --accent-weak 时(侧栏当前项)用这个更深的同色,4.9:1(ADR 0055 第 5 节) */
+    --accent-text: #9e3c34;
     --fg: #3b2a20;
     --fg-2: #5c4537;
     --muted: #7d6252;

@@ -12,7 +12,7 @@ import {
     type SettingsPatch,
 } from '@fatcat-ai/shared';
 import { LOCALES, LOCALE_NAMES } from '@fatcat-ai/i18n';
-import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useState } from 'react';
+import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useId, useState } from 'react';
 import { Icon } from './Icon.js';
 import { SettingsCards } from './SettingsCards.js';
 import {
@@ -24,6 +24,7 @@ import {
     SETTINGS_VIEW_KEY,
 } from './settings-model.js';
 import { api, errorText } from './api.js';
+import { announce } from './announcer.js';
 import { useI18n } from './i18n.js';
 import { isValidKeyRef } from './live-turn.js';
 import { FsRoots } from './FsRoots.js';
@@ -95,6 +96,7 @@ function ProfileForm({
     const [d, setD] = useState(initial);
     const [error, setError] = useState<string | null>(null);
     const keyRefOk = isValidKeyRef(d.apiKeyRef.trim());
+    const keyRefHintId = useId();
 
     const submit = async (e: FormEvent) => {
         e.preventDefault();
@@ -103,6 +105,7 @@ function ProfileForm({
             await onSave({ ...d, apiKeyRef: d.apiKeyRef.trim() });
         } catch (err) {
             setError(errorText(err));
+            announce(errorText(err));
         }
     };
 
@@ -148,10 +151,11 @@ function ProfileForm({
                     autoComplete="off"
                     spellCheck={false}
                     aria-invalid={!keyRefOk}
+                    aria-describedby={keyRefHintId}
                     value={d.apiKeyRef}
                     onChange={(e) => setD({ ...d, apiKeyRef: e.target.value })}
                 />
-                <span className={`small ${keyRefOk ? 'muted' : 'error'}`}>
+                <span id={keyRefHintId} className={`small ${keyRefOk ? 'muted' : 'error'}`}>
                     {keyRefOk ? t('models.keyRefHint') : t('models.keyRefInvalid')}
                 </span>
                 {isAdmin === false ? <span className="small muted">{t('models.memberKeyHint')}</span> : null}
@@ -410,8 +414,10 @@ export function SettingsPage({ settings, onSettings }: { settings: Settings; onS
         try {
             onSettings(await api.settings.update(patch));
             setNote(t('settings.saved'));
+            announce(t('settings.saved'));
         } catch (e) {
             setNote(errorText(e));
+            announce(errorText(e));
         }
     };
 
@@ -447,7 +453,11 @@ export function SettingsPage({ settings, onSettings }: { settings: Settings; onS
     );
 
     const manageProfiles = () => {
-        document.getElementById('model-profiles')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        // 减少动态效果时直接跳过去(ADR 0055 第 5 节)
+        const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        document
+            .getElementById('model-profiles')
+            ?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
     };
 
     const content = (item: string) => {
@@ -749,11 +759,7 @@ export function SettingsPage({ settings, onSettings }: { settings: Settings; onS
                             {content(it.id)}
                         </div>
                     ))}
-                    {note ? (
-                        <p className="small muted settings-note" role="status">
-                            {note}
-                        </p>
-                    ) : null}
+                    {note ? <p className="small muted settings-note">{note}</p> : null}
                 </div>
             </div>
         </div>

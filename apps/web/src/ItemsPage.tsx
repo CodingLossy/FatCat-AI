@@ -381,7 +381,7 @@ export function ItemsPage() {
                         />
                     ) : null}
                 </nav>
-                <section className="item-main" aria-live="polite">
+                <section className="item-main">
                     {current ? (
                         <>
                             {crumbs}

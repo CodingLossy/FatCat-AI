@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 尹绪柏 (Theodore Yin)
 
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useId, useRef, useState } from 'react';
 import { api, errorText } from './api.js';
+import { useFocusInvalid } from './focus.js';
 import { useI18n } from './i18n.js';
 
 function Brand({ tagline }: { tagline: string }) {
@@ -25,6 +26,24 @@ function SubmitButton({ busy, children }: { busy: boolean; children: string }) {
     );
 }
 
+/** 表单的错误说明;出错的字段用 aria-describedby 指向它(ADR 0055 第 4 节)。 */
+function FormError({ id, error }: { id: string; error: string | null }) {
+    return error ? (
+        <p className="error" id={id}>
+            {error}
+        </p>
+    ) : null;
+}
+
+/** 出错时给字段加上的属性:aria-invalid 和指向错误说明的 aria-describedby。 */
+const invalidProps = (error: string | null, errorId: string, hint?: string) => {
+    const describedBy = [hint, error ? errorId : undefined].filter(Boolean).join(' ');
+    return {
+        'aria-invalid': error ? true : undefined,
+        'aria-describedby': describedBy || undefined,
+    };
+};
+
 type CodeMode = 'invite' | 'reset';
 
 /** 用管理员给的邀请码建账户,或用重置码设新密码(ADR 0053 第 2 节)。 */
@@ -43,6 +62,9 @@ function CodeForm({
     const [password, setPassword] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const errorId = useId();
+    const formRef = useRef<HTMLFormElement>(null);
+    useFocusInvalid(formRef, error);
 
     const submit = async (e: FormEvent) => {
         e.preventDefault();
@@ -68,7 +90,7 @@ function CodeForm({
     return (
         <main className="auth">
             <Brand tagline={t('app.tagline')} />
-            <form className="card form" onSubmit={submit}>
+            <form className="card form" onSubmit={submit} ref={formRef}>
                 <h2>{mode === 'invite' ? t('auth.inviteTitle') : t('auth.resetTitle')}</h2>
                 <p className="muted small">{mode === 'invite' ? t('auth.inviteHint') : t('auth.resetHint')}</p>
                 <label>
@@ -80,6 +102,7 @@ function CodeForm({
                         placeholder="XXXXX-XXXXX"
                         value={code}
                         onChange={(e) => setCode(e.target.value)}
+                        {...invalidProps(error, errorId)}
                         required
                         autoFocus
                     />
@@ -108,7 +131,7 @@ function CodeForm({
                         required
                     />
                 </label>
-                {error ? <p className="error">{error}</p> : null}
+                <FormError id={errorId} error={error} />
                 <SubmitButton busy={busy}>
                     {mode === 'invite' ? t('auth.inviteSubmit') : t('auth.resetSubmit')}
                 </SubmitButton>
@@ -137,6 +160,9 @@ export function AuthForm({ initialized, onDone }: { initialized: boolean; onDone
     const [challenge, setChallenge] = useState<string | null>(null);
     const [useRecovery, setUseRecovery] = useState(false);
     const [factor, setFactor] = useState('');
+    const errorId = useId();
+    const formRef = useRef<HTMLFormElement>(null);
+    useFocusInvalid(formRef, error);
 
     const submit = async (e: FormEvent) => {
         e.preventDefault();
@@ -198,7 +224,7 @@ export function AuthForm({ initialized, onDone }: { initialized: boolean; onDone
         return (
             <main className="auth">
                 <Brand tagline={t('app.tagline')} />
-                <form className="card form" onSubmit={submitFactor} aria-label={t('auth.totpTitle')}>
+                <form className="card form" onSubmit={submitFactor} aria-label={t('auth.totpTitle')} ref={formRef}>
                     <h2>{t('auth.totpTitle')}</h2>
                     <p className="muted small">{useRecovery ? t('auth.recoveryHint') : t('auth.totpHint')}</p>
                     <label>
@@ -211,6 +237,7 @@ export function AuthForm({ initialized, onDone }: { initialized: boolean; onDone
                                 placeholder="XXXXX-XXXXX"
                                 value={factor}
                                 onChange={(e) => setFactor(e.target.value)}
+                                {...invalidProps(error, errorId)}
                                 required
                                 autoFocus
                             />
@@ -224,12 +251,13 @@ export function AuthForm({ initialized, onDone }: { initialized: boolean; onDone
                                 placeholder="123456"
                                 value={factor}
                                 onChange={(e) => setFactor(e.target.value)}
+                                {...invalidProps(error, errorId)}
                                 required
                                 autoFocus
                             />
                         )}
                     </label>
-                    {error ? <p className="error">{error}</p> : null}
+                    <FormError id={errorId} error={error} />
                     <SubmitButton busy={busy}>{t('auth.totpSubmit')}</SubmitButton>
                     <span className="row">
                         <button
@@ -263,7 +291,7 @@ export function AuthForm({ initialized, onDone }: { initialized: boolean; onDone
     return (
         <main className="auth">
             <Brand tagline={t('app.tagline')} />
-            <form className="card form" onSubmit={submit}>
+            <form className="card form" onSubmit={submit} ref={formRef}>
                 <h2>{initialized ? t('auth.loginTitle') : t('auth.setupTitle')}</h2>
                 {initialized ? null : <p className="muted small">{t('auth.setupHint')}</p>}
                 {notice ? (
@@ -288,7 +316,7 @@ export function AuthForm({ initialized, onDone }: { initialized: boolean; onDone
                             name="password"
                             type={showPassword ? 'text' : 'password'}
                             autoComplete={initialized ? 'current-password' : 'new-password'}
-                            aria-invalid={error ? true : undefined}
+                            {...invalidProps(error, errorId)}
                             minLength={12}
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
@@ -319,7 +347,7 @@ export function AuthForm({ initialized, onDone }: { initialized: boolean; onDone
                         </span>
                     </label>
                 )}
-                {error ? <p className="error">{error}</p> : null}
+                <FormError id={errorId} error={error} />
                 <SubmitButton busy={busy}>{initialized ? t('auth.submitLogin') : t('auth.submitSetup')}</SubmitButton>
                 {initialized ? (
                     <span className="row">

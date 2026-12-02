@@ -851,6 +851,13 @@
     border-radius: var(--radius-pill);
 }
 
+/* 侧栏当前项:猫主题的强调色 #b5483f 叠在浅橙底上只有 3.9:1,13 px 正文要 4.5:1(ADR 0055 第 5 节);
+   这里的文字换成同色系更深的 --accent-text(4.9:1),底色和其他地方的强调色不变 */
+:root[data-theme='cat'] .wb-side-item[aria-current='page'],
+:root[data-theme='cat'] .wb-side-item.on {
+    color: var(--accent-text);
+}
+
 :root[data-theme='cat'] .wb-shell .wb-sessions a {
     border-radius: var(--radius-control);
 }
@@ -1353,4 +1360,20 @@
 /* 分段控件未选中项:新色阶下 --muted 叠在 --surface-2 上不足 4.5:1,改用 --fg-2 */
 .segmented button {
     color: var(--fg-2);
+}
+
+/* 减少动态效果(ADR 0055 第 5 节):系统设置了 reduce 时,所有过渡和动画几乎立即结束、只播一次,
+   平滑滚动改成直接跳。转圈图标停在第一帧,旁边都有文字说明状态;语音球在脚本里另外只画静态帧。
+   放在最后加载的样式表末尾,盖过各处单独写的动画。 */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        animation-delay: 0s !important;
+        transition-duration: 0.01ms !important;
+        transition-delay: 0s !important;
+        scroll-behavior: auto !important;
+    }
 }

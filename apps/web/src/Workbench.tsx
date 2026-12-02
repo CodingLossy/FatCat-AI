@@ -1209,7 +1209,7 @@ export function Workbench({
                                     </ol>
                                 ) : null}
                                 {!minimal && running.rows.length > 0 ? (
-                                    <div className="wb-glass wb-running" aria-live="polite">
+                                    <div className="wb-glass wb-running">
                                         <h2>{t('wb.running')}</h2>
                                         {running.hidden > 0 ? (
                                             <p className="wb-more-count">
