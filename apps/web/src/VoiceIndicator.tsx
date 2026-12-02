@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 尹绪柏 (Theodore Yin)
 
-// 语音状态指示器:当前主题的主视觉(packages/ui 的 Hero 接口)+ 一行状态文字(aria-live="polite")。
+// 语音状态指示器:当前主题的主视觉(packages/ui 的 Hero 接口)+ 一行状态文字(不再单独播报,见 ADR 0055 第 4 节)。
 // 主视觉的代码按需加载;Canvas 不可用时只显示文字(ADR 0021 第 7 节、ADR 0046)。
 import type { AssistantState } from '@fatcat-ai/shared';
 import type { Hero } from '@fatcat-ai/ui';
@@ -92,11 +92,7 @@ export function VoiceIndicator({
                     <canvas ref={canvas} className="voice-orb" width={168} height={168} />
                 </div>
             )}
-            {label === undefined ? null : (
-                <span className="voice-label" aria-live="polite">
-                    {label}
-                </span>
-            )}
+            {label === undefined ? null : <span className="voice-label">{label}</span>}
         </div>
     );
 }

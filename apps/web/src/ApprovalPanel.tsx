@@ -2,7 +2,8 @@
 // Copyright (C) 2026 尹绪柏 (Theodore Yin)
 
 import type { ApprovalRequest } from '@fatcat-ai/shared';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { announce } from './announcer.js';
 import { api } from './api.js';
 import { ApprovalActions } from './ApprovalActions.js';
 import { useI18n } from './i18n.js';
@@ -65,11 +66,19 @@ export function ApprovalPanel({
     useEffect(() => onCount?.(pending.length), [pending.length, onCount]);
 
     const others = pending.filter((a) => a.sessionId !== currentSessionId);
+
+    // 其他会话出现新的待批请求时在统一播报区读一次(ADR 0055 第 4 节);数量减少不播报
+    const seen = useRef(0);
+    useEffect(() => {
+        if (others.length > seen.current) announce(t('approvals.banner', { n: others.length }));
+        seen.current = others.length;
+    }, [others.length, t]);
+
     if (others.length === 0) return null;
 
     return (
         <div className="approval-panel" role="region" aria-label={t('approvals.title')}>
-            <div className="approval-banner" role="status">
+            <div className="approval-banner">
                 <strong>{t('approvals.banner', { n: others.length })}</strong>
                 <button type="button" data-approval-review="" onClick={() => setOpen(!open)}>
                     {open ? t('approvals.hide') : t('approvals.review')}

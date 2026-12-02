@@ -106,6 +106,24 @@ export function useDialogFocus(
     }, [open, modal, ref]);
 }
 
+/**
+ * 表单提交失败后把焦点移到第一个出错的字段(`aria-invalid="true"`,ADR 0055 第 4 节);
+ * 字段用 `aria-describedby` 连着错误说明,屏幕阅读器聚焦时会一起读出。找到返回 true。
+ */
+export function focusFirstInvalid(root: ParentNode | null): boolean {
+    const field = root?.querySelector<HTMLElement>('[aria-invalid="true"]:not([disabled])');
+    if (!field) return false;
+    field.focus();
+    return true;
+}
+
+/** error 从无到有(或换了内容)时调用 focusFirstInvalid。 */
+export function useFocusInvalid(ref: RefObject<HTMLElement | null>, error: string | null): void {
+    useEffect(() => {
+        if (error) focusFirstInvalid(ref.current);
+    }, [error, ref]);
+}
+
 /** 跳到第一张待处理审批卡片的快捷键(Alt+Shift+A;不占用屏幕阅读器常用的单字母键)。 */
 export function isApprovalShortcut(event: Pick<KeyboardEvent, 'altKey' | 'shiftKey' | 'ctrlKey' | 'metaKey' | 'code'>) {
     return event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey && event.code === 'KeyA';

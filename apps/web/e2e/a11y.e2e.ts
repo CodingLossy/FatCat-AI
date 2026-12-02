@@ -7,7 +7,16 @@
 // 报告(失败时也写)在 test-results/a11y-report.json。
 import { expect, type Page, test } from '@playwright/test';
 import { type A11ySummary, checkA11y, IMPACTS, reportTable, writeA11yReport } from './a11y.js';
-import { APPROVAL_PROMPT, type E2eServer, signUp, startE2eServer, stopE2eServer, useFakeModel } from './server.js';
+import { DEFAULT_THEME, THEME_IDS } from '@fatcat-ai/ui/theme-ids';
+import {
+    APPROVAL_PROMPT,
+    callApi,
+    type E2eServer,
+    signUp,
+    startE2eServer,
+    stopE2eServer,
+    useFakeModel,
+} from './server.js';
 
 /** ADR 0055 第 0 节摸底的页面。 */
 const PAGES = [
@@ -86,6 +95,17 @@ test('每一页与有内容的状态都没有 critical / serious 违规', async 
     await page.setViewportSize({ width: 390, height: 844 });
     for (const path of ['/', '/settings']) await visit(page, path, `narrow ${path}`);
     await page.setViewportSize({ width: 1280, height: 820 });
+
+    // 五套主题各查一遍首页和设置(对比度复查,ADR 0055 第 5 节;#175 起主题存在设置里)
+    for (const theme of THEME_IDS) {
+        expect(await callApi(page, 'PUT', '/api/v1/settings', { theme })).toBe(200);
+        for (const path of ['/', '/settings']) {
+            await page.goto(s!.base + path);
+            await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+            await visit(page, path, `theme ${theme} ${path}`);
+        }
+    }
+    expect(await callApi(page, 'PUT', '/api/v1/settings', { theme: DEFAULT_THEME })).toBe(200);
 
     // 设置页的每个标签
     await page.goto(`${s!.base}/settings`);

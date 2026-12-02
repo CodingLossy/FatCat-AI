@@ -3,7 +3,7 @@
 
 // 焦点工具(ADR 0055 第 3 节):审批快捷键、模态对话框里 Tab 循环。浏览器里的完整流程见 e2e/a11y-keyboard.e2e.ts。
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isApprovalShortcut, trapTab } from './focus.js';
+import { focusFirstInvalid, isApprovalShortcut, trapTab } from './focus.js';
 
 const key = (code: string, mods: Partial<Record<'altKey' | 'shiftKey' | 'ctrlKey' | 'metaKey', boolean>> = {}) => ({
     code,
@@ -86,5 +86,23 @@ describe('trapTab', () => {
         expect(trapTab(root, tab())).toBe(true);
         expect(items[0]!.focus).toHaveBeenCalled();
         expect(trapTab(root, { key: 'Enter', shiftKey: false, preventDefault: vi.fn() })).toBe(false);
+    });
+});
+
+describe('focusFirstInvalid', () => {
+    it('聚焦第一个 aria-invalid 的字段;没有时返回 false', () => {
+        const field = { focus: vi.fn() };
+        const selectors: string[] = [];
+        const root = {
+            querySelector: (sel: string) => {
+                selectors.push(sel);
+                return field;
+            },
+        } as unknown as ParentNode;
+        expect(focusFirstInvalid(root)).toBe(true);
+        expect(field.focus).toHaveBeenCalled();
+        expect(selectors[0]).toContain('[aria-invalid="true"]');
+        expect(focusFirstInvalid({ querySelector: () => null } as unknown as ParentNode)).toBe(false);
+        expect(focusFirstInvalid(null)).toBe(false);
     });
 });

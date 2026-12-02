@@ -32,7 +32,7 @@ The workbench at work: the chat on the left, the panel a tool opened on the righ
 - **Chinese and English**: both the UI and the docs site.
 - **Security**: listens on 127.0.0.1 by default; secrets files can be encrypted with `master.key` (AES-256-GCM); TOTP two-step login.
 - **Performance**: peak memory stays under 200 MiB in every measured scenario (a 500-turn chat, syncing 10,000 mails, several accounts at once and more); see the [performance baseline](docs/milestones/perf-baseline.md) (Chinese).
-- **Accessibility**: in progress (keyboard and screen readers); see [ADR 0055](docs/adr/0055-accessibility.md) (Chinese).
+- **Accessibility**: done, targeting WCAG 2.2 AA (keyboard, screen reader announcements, reduced motion, contrast in all five themes); see [ADR 0055](docs/adr/0055-accessibility.md) (Chinese) and the Accessibility page on the docs site.
 
 ## Telemetry-free
 

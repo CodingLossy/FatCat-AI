@@ -15,6 +15,7 @@ import { useOnline } from './pwa.js';
 import { DEFAULT_THEME, resolveTheme } from '@fatcat-ai/ui/theme-ids';
 import { useRoute } from './router.js';
 import { Shell } from './Shell.js';
+import { Announcer } from './announcer.js';
 
 function browserLocale(): Locale {
     return navigator.language.toLowerCase().startsWith('zh') ? 'zh-CN' : 'en';
@@ -131,6 +132,7 @@ export function App() {
                 )}
                 {body}
                 <Footer meta={meta} />
+                <Announcer />
             </div>
         </I18nContext.Provider>
     );

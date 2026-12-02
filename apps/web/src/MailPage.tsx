@@ -153,7 +153,7 @@ export function MailPage() {
                         </li>
                     ) : null}
                 </ul>
-                <section className="mail-view" aria-live="polite">
+                <section className="mail-view">
                     {open ? (
                         <>
                             <button

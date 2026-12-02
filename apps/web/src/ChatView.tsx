@@ -47,6 +47,7 @@ import {
     type ConversationEnd,
 } from './conversation.js';
 import { currentSentence, markdownToSpeech, splitForSpeech } from './speech-text.js';
+import { announce } from './announcer.js';
 import { useAssistantState } from './use-voice.js';
 import { VoiceIndicator } from './VoiceIndicator.js';
 import { LevelBar } from './LevelBar.js';
@@ -70,7 +71,13 @@ function typingTarget(target: EventTarget | null): boolean {
 }
 
 /** 新对话:先建会话再跳转,跳转后的 ChatView 负责发送这条消息。 */
-let pendingSend: { sessionId: string; text: string; attachmentIds: string[]; previews: string[] } | null = null;
+/** 发送中的图片预览:本地地址和文件名(文件名做替代文字)。 */
+interface Preview {
+    url: string;
+    name: string;
+}
+
+let pendingSend: { sessionId: string; text: string; attachmentIds: string[]; previews: Preview[] } | null = null;
 
 /** 工作台读取的这一轮对话,用来画 RUNNING TOOLS、文件树和模型胶囊。 */
 export interface ChatActivity {
@@ -273,7 +280,7 @@ export function ChatView({
     }, []);
     const [images, setImages] = useState<PendingImage[]>([]);
     /** 已发送、服务器消息还没刷新前显示的预览。 */
-    const [livePreviews, setLivePreviews] = useState<string[]>([]);
+    const [livePreviews, setLivePreviews] = useState<Preview[]>([]);
     const [uploading, setUploading] = useState(false);
     const [imageNotice, setImageNotice] = useState<string | null>(null);
     const [profile, setProfile] = useState<ModelProfile | null>(null);
@@ -391,13 +398,26 @@ export function ChatView({
                 for await (const envelope of stream) {
                     current = applyEvent(current, envelope);
                     setLive(current);
+                    const event = envelope.event;
+                    // 需要审批时播报一次;流式文字不播报(ADR 0055 第 4 节)
+                    if (event.type === 'approval-required') {
+                        announce(t('a11y.approvalNeeded', { summary: event.summary }));
+                    }
                 }
             } catch (e) {
                 if (signal.aborted) return;
                 setError(errorText(e));
+                announce(t('a11y.runFailed', { msg: errorText(e) }));
             }
             if (signal.aborted) return;
-            if (current.error) setError(current.error.detail ?? current.error.title);
+            if (current.error) {
+                const msg = current.error.detail ?? current.error.title;
+                setError(msg);
+                announce(t('a11y.runFailed', { msg }));
+            } else if (current.done && current.text) {
+                // 回复写完后把整段读一次(代码块换成一句提示,完整内容在消息列表里)
+                announce(markdownToSpeech(current.text, t('voice.codeOmitted')));
+            }
             await loadMessages(id, null).catch(() => undefined);
             if (current.memoryIds.length > 0 || current.memoryDegraded.length > 0) {
                 setUsed({
@@ -416,7 +436,7 @@ export function ChatView({
             }
             void onSessionsChanged();
         },
-        [loadMessages, onSessionsChanged],
+        [loadMessages, onSessionsChanged, t],
     );
 
     const send = useCallback(
@@ -425,7 +445,7 @@ export function ChatView({
             text: string,
             signal: AbortSignal,
             attachmentIds: string[] = [],
-            previews: string[] = [],
+            previews: Preview[] = [],
         ) => {
             setError(null);
             setLivePreviews(previews);
@@ -437,7 +457,7 @@ export function ChatView({
                 };
                 await consume(id, api.sessions.send(id, body, { signal }), newTurn(text), signal);
             } finally {
-                for (const url of previews) URL.revokeObjectURL(url);
+                for (const p of previews) URL.revokeObjectURL(p.url);
                 setLivePreviews([]);
             }
         },
@@ -520,7 +540,7 @@ export function ChatView({
     };
 
     /** 先上传图片再发消息;上传失败时图片留在输入框里,可以重试。 */
-    const uploadImages = async (): Promise<{ ids: string[]; previews: string[] } | null> => {
+    const uploadImages = async (): Promise<{ ids: string[]; previews: Preview[] } | null> => {
         if (images.length === 0) return { ids: [], previews: [] };
         setUploading(true);
         try {
@@ -529,7 +549,7 @@ export function ChatView({
                 const blob = await prepareImage(image.file);
                 ids.push((await api.attachments.upload(blob, image.file.name || 'image')).id);
             }
-            const previews = images.map((i) => i.url);
+            const previews = images.map((i) => ({ url: i.url, name: i.file.name || 'image' }));
             setImages([]);
             return { ids, previews };
         } catch (e) {
@@ -725,6 +745,7 @@ export function ChatView({
             setVoiceNotice(null);
             if (liveRef.current || spokenQueueRef.current.length > 0) {
                 spokenQueueRef.current = [...spokenQueueRef.current, text];
+                announce(t('a11y.queued'));
                 // 运行在转写期间已经结束:这里直接发出队首
                 if (!liveRef.current) flushQueue();
             } else {
@@ -1294,7 +1315,7 @@ export function ChatView({
                     >
                         <VoiceIndicator state={orbState} heard={phase === 'heard'} level={level} />
                     </button>
-                    <p className="voice-min-status" aria-live="polite" data-testid="voice-status">
+                    <p className="voice-min-status" data-testid="voice-status">
                         {phase === 'idle' ? name : t(`voice.stage.${phase}`, { name })}
                     </p>
                     <p className="voice-min-meta">
@@ -1398,7 +1419,7 @@ export function ChatView({
                 </div>
             )}
             {
-                <div className="messages" data-testid="messages">
+                <div className="messages" data-testid="messages" role="log" aria-label={t('a11y.messages')}>
                     {blank && indicatorState !== 'idle' ? <p className="muted empty">{t('chat.empty')}</p> : null}
                     {messages.map((m) => (
                         <div key={m.id} className={`message ${m.role}`} data-status={m.status} data-message-id={m.id}>
@@ -1432,15 +1453,15 @@ export function ChatView({
                             <p className="user-text">{live.userText}</p>
                             {livePreviews.length > 0 ? (
                                 <div className="message-images">
-                                    {livePreviews.map((url) => (
-                                        <img key={url} src={url} alt="" />
+                                    {livePreviews.map((p) => (
+                                        <img key={p.url} src={p.url} alt={t('chat.imageAlt', { name: p.name })} />
                                     ))}
                                 </div>
                             ) : null}
                         </div>
                     ) : null}
                     {live ? (
-                        <div className="message assistant live" data-testid="live" aria-live="polite">
+                        <div className="message assistant live" data-testid="live">
                             <Avatar />
                             {live.text ? <Markdown text={live.text} /> : null}
                             {live.tools.map((tool) => (
