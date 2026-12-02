@@ -831,14 +831,15 @@ export function Workbench({
                         <button
                             type="button"
                             className="wb-top-btn wb-top-search"
-                            aria-label={t('wb.searchPlaceholder')}
                             title={`${t('wb.searchPlaceholder')} (${t('wb.kbd')})`}
                             onClick={() => setSearchOpen(true)}
                         >
                             <Icon name="search" size={16} />
-                            {!narrow ? <kbd aria-hidden="true">{t('wb.kbd')}</kbd> : null}
+                            {/* 名称来自按钮内容,读屏名称包含看得见的快捷键文字(label-content-name-mismatch) */}
+                            <span className="visually-hidden">{t('wb.searchPlaceholder')}</span>
+                            {!narrow ? <kbd>{t('wb.kbd')}</kbd> : null}
                         </button>
-                        {!narrow && !pageView && (activity?.agents.length ?? 0) > 0 ? (
+                        {!narrow && !pageView && !minimal && (activity?.agents.length ?? 0) > 0 ? (
                             <label className="wb-top-agent" aria-label={t('agents.picker')}>
                                 <select
                                     value={activity?.agentId ?? ''}

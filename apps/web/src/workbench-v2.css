@@ -163,7 +163,8 @@
 .wb-side-status small {
     margin-left: auto;
     font-family: var(--font-numeric);
-    opacity: 0.85;
+    /* 版本号字小:用 --fg-2 保证各主题对比度 ≥ 4.5:1 */
+    color: var(--fg-2);
 }
 
 .wb-status-dot {
@@ -246,7 +247,7 @@
 .wb-top-search kbd {
     font-family: var(--font-numeric);
     font-size: 11px;
-    color: var(--muted);
+    color: var(--fg-2);
     background: var(--surface-2);
     border: var(--border-width) solid var(--border);
     border-radius: 4px;
@@ -1039,6 +1040,27 @@
     pointer-events: none;
 }
 
+/* 面板打开(工作中)时舞台变窄 / 手机上缩到顶部:主题球退回居中的小圆,不再铺满(ADR 0049 第 10.6 节) */
+:root[data-theme] .wb-shell[data-working] .voice-min-stage {
+    width: min(100%, 44rem);
+    height: auto;
+    justify-content: flex-start;
+    padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
+}
+
+:root[data-theme] .wb-shell[data-working] .voice-min-orb {
+    position: relative;
+    inset: auto;
+    width: min(24vh, 24vw);
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 50%;
+}
+
+:root[data-theme] .wb-shell[data-narrow][data-working] .voice-min-orb {
+    width: min(14vh, 32vw);
+}
+
 .voice-min-stage .tool-card,
 .voice-min-stage .error,
 .voice-min-stage .warning,
@@ -1326,4 +1348,9 @@
         padding-left: 14px;
         padding-right: 14px;
     }
+}
+
+/* 分段控件未选中项:新色阶下 --muted 叠在 --surface-2 上不足 4.5:1,改用 --fg-2 */
+.segmented button {
+    color: var(--fg-2);
 }

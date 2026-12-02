@@ -38,7 +38,7 @@ function readPalette(el: HTMLElement): Palette {
     const get = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback;
     const line = get('--cat-line', '#f28c38');
     return {
-        bg: get('--bg', '#fff9f2'),
+        bg: get('--bg', '#fff6ec'),
         line,
         spark: get('--cat-spark', '#ffb061'),
         core: get('--cat-spark-core', '#ffffff'),
