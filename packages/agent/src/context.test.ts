@@ -3,7 +3,17 @@
 
 import type { Message, MessagePart } from '@fatcat-ai/shared';
 import { describe, expect, it } from 'vitest';
-import { IMAGE_TOKEN_ESTIMATE, MAX_CONTEXT_IMAGES, planContext, toChatMessages, transcript } from './context.js';
+import {
+    IMAGE_TOKEN_ESTIMATE,
+    MAX_CONTEXT_IMAGES,
+    planContext,
+    recentSummaries,
+    rollupInput,
+    summaryBudget,
+    summaryTokens,
+    toChatMessages,
+    transcript,
+} from './context.js';
 
 let seq = 0;
 function message(role: Message['role'], parts: MessagePart[]): Message {
@@ -80,5 +90,28 @@ describe('图片进入上下文(ADR 0020 第 6 节)', () => {
         const plan = planContext([withImage, ...others], Math.floor(IMAGE_TOKEN_ESTIMATE / 0.4));
         expect(plan.toCompress).toEqual([withImage]);
         expect(transcript([withImage])).toBe('User: a[图片:1.png]');
+    });
+});
+
+describe('摘要预算(滚动摘要,ADR 0054 第 7 节 PR 8)', () => {
+    const s = (summary: string) => ({ summary });
+
+    it('预算是上下文窗口的 20%;按估算 token 计', () => {
+        expect(summaryBudget(8192)).toBe(1638);
+        expect(summaryTokens([s('一二三'), s('abcdefgh')])).toBe(5);
+    });
+
+    it('recentSummaries 只取预算内最近的几条,按时间顺序;最新一条即使超出也保留', () => {
+        const a = s('甲'.repeat(800));
+        const b = s('乙'.repeat(800));
+        const c = s('丙'.repeat(800));
+        expect(recentSummaries([a, b, c], 8192)).toEqual([b, c]);
+        expect(recentSummaries([a, b, c], 1000)).toEqual([c]);
+        expect(recentSummaries([a, b], 100_000)).toEqual([a, b]);
+        expect(recentSummaries([], 8192)).toEqual([]);
+    });
+
+    it('rollupInput 按时间顺序标出每条旧摘要', () => {
+        expect(rollupInput([s('first'), s('second')])).toBe('Earlier summary 1:\nfirst\n\nEarlier summary 2:\nsecond');
     });
 });

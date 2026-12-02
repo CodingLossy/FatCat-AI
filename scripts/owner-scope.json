@@ -325,6 +325,11 @@
     "reason": "The runner adds a summary to the session of the run it is executing."
   },
   {
+    "key": "memory.ts:createSummaryRepository.replaceAll",
+    "category": "child",
+    "reason": "The runner replaces the summaries of the session of the run it is executing with one rolled-up summary."
+  },
+  {
     "key": "plugins.ts:createPluginRepository.listAll",
     "category": "system",
     "reason": "Plugin service starts and stops every installed plugin; each record carries its ownerId."

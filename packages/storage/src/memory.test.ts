@@ -88,4 +88,15 @@ describe('summaries', () => {
         expect(t.repos.summaries.list(session.id).map((x) => x.summary)).toEqual(['a', 'b']);
         expect(() => t.repos.summaries.add(session.id, { fromSeq: 1, toSeq: 5, summary: 'c' })).toThrow(/UNIQUE/);
     });
+
+    it('replaceAll 把一个会话的全部摘要换成一条,不影响别的会话(滚动摘要,ADR 0054 第 7 节 PR 8)', () => {
+        const session = t.repos.sessions.create(t.ownerId);
+        const other = t.repos.sessions.create(t.ownerId);
+        t.repos.summaries.add(session.id, { fromSeq: 1, toSeq: 10, summary: 'a' });
+        t.repos.summaries.add(session.id, { fromSeq: 11, toSeq: 20, summary: 'b' });
+        t.repos.summaries.add(other.id, { fromSeq: 1, toSeq: 4, summary: 'x' });
+        t.repos.summaries.replaceAll(session.id, { fromSeq: 1, toSeq: 20, summary: 'ab' });
+        expect(t.repos.summaries.list(session.id)).toEqual([{ fromSeq: 1, toSeq: 20, summary: 'ab' }]);
+        expect(t.repos.summaries.list(other.id)).toEqual([{ fromSeq: 1, toSeq: 4, summary: 'x' }]);
+    });
 });

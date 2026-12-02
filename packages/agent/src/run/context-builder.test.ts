@@ -119,3 +119,70 @@ describe('memoryFor', () => {
         expect(listBefore).not.toHaveBeenCalled();
     });
 });
+
+describe('滚动摘要(ADR 0054 第 7 节 PR 8)', () => {
+    /** 一个会话:三条各 800 字的旧摘要(合计超出 8192 × 20% 的预算),摘要之后还有一问。 */
+    function seedSummaries() {
+        const session = repos.sessions.create(ownerId);
+        for (let i = 1; i <= 6; i++) add(session.id, i % 2 ? 'user' : 'assistant', `m${i}`);
+        repos.summaries.add(session.id, { fromSeq: 1, toSeq: 2, summary: '甲'.repeat(800) });
+        repos.summaries.add(session.id, { fromSeq: 3, toSeq: 4, summary: '乙'.repeat(800) });
+        repos.summaries.add(session.id, { fromSeq: 5, toSeq: 6, summary: '丙'.repeat(800) });
+        const current = add(session.id, 'user', 'q');
+        return { session, current };
+    }
+
+    it('摘要合计超出预算时再压成一条,覆盖原来的全部范围,上下文里只有这一条', async () => {
+        const { session, current } = seedSummaries();
+        const inputs: string[] = [];
+        const host = hostWith({
+            summarize: (_owner, text) => {
+                inputs.push(text);
+                return Promise.resolve('合并后的摘要');
+            },
+        });
+        const out = await buildContext(host, ownerId, session.id, current.seq + 1, profile, AbortSignal.timeout(5000));
+        expect(inputs).toHaveLength(1);
+        expect(inputs[0]).toMatch(/^Earlier summary 1:\n甲+\n\nEarlier summary 2:\n乙+\n\nEarlier summary 3:\n丙+$/);
+        expect(repos.summaries.list(session.id)).toEqual([{ fromSeq: 1, toSeq: 6, summary: '合并后的摘要' }]);
+        expect(out).toEqual([
+            { role: 'system', content: `${SUMMARY_PREFIX}\n\n合并后的摘要` },
+            { role: 'user', content: 'q' },
+        ]);
+    });
+
+    it('压缩失败时摘要不变,上下文里只发预算内最近的几条', async () => {
+        const { session, current } = seedSummaries();
+        const errors: unknown[] = [];
+        const host = hostWith({
+            summarize: () => Promise.reject(new Error('model down')),
+            onError: (error) => errors.push(error),
+        });
+        const out = await buildContext(host, ownerId, session.id, current.seq + 1, profile, AbortSignal.timeout(5000));
+        expect(errors).toHaveLength(1);
+        expect(repos.summaries.list(session.id)).toHaveLength(3);
+        expect(out[0]).toEqual({
+            role: 'system',
+            content: `${SUMMARY_PREFIX}\n\n${'乙'.repeat(800)}\n\n${'丙'.repeat(800)}`,
+        });
+    });
+
+    it('没超出预算时不调用摘要模型', async () => {
+        const session = repos.sessions.create(ownerId);
+        add(session.id, 'user', 'm1');
+        add(session.id, 'assistant', 'm2');
+        repos.summaries.add(session.id, { fromSeq: 1, toSeq: 1, summary: 'short a' });
+        repos.summaries.add(session.id, { fromSeq: 2, toSeq: 2, summary: 'short b' });
+        const current = add(session.id, 'user', 'q');
+        let calls = 0;
+        const host = hostWith({
+            summarize: () => {
+                calls++;
+                return Promise.resolve('x');
+            },
+        });
+        const out = await buildContext(host, ownerId, session.id, current.seq + 1, profile, AbortSignal.timeout(5000));
+        expect(calls).toBe(0);
+        expect(out[0]).toEqual({ role: 'system', content: `${SUMMARY_PREFIX}\n\nshort a\n\nshort b` });
+    });
+});

@@ -874,13 +874,22 @@ export function createSummaryRepository(conn: Connection, now: () => Date) {
             `INSERT INTO session_summaries (id, session_id, from_seq, to_seq, summary, created_at)
              VALUES (?, ?, ?, ?, ?, ?)`,
         ),
+        removeAll: sqlite.prepare<[string]>('DELETE FROM session_summaries WHERE session_id = ?'),
     };
+    const replaceAll = sqlite.transaction((sessionId: string, summary: SessionSummary) => {
+        q.removeAll.run(sessionId);
+        q.insert.run(newId(now()), sessionId, summary.fromSeq, summary.toSeq, summary.summary, now().toISOString());
+    });
     return {
         list(sessionId: string): SessionSummary[] {
             return q.list.all(sessionId);
         },
         add(sessionId: string, summary: SessionSummary): void {
             q.insert.run(newId(now()), sessionId, summary.fromSeq, summary.toSeq, summary.summary, now().toISOString());
+        },
+        /** 滚动摘要:在一个事务里删掉这个会话的全部摘要,换成覆盖同一范围的一条(ADR 0054 第 7 节 PR 8)。 */
+        replaceAll(sessionId: string, summary: SessionSummary): void {
+            replaceAll(sessionId, summary);
         },
     };
 }

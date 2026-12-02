@@ -3,13 +3,18 @@
 
 // 上下文窗口管理(计划第 8 节 M1、《记忆模块补充设计》4.6):
 // 最近的消息保留原文(不超过上下文窗口的 40%),更早的消息按段压缩成摘要存入 session_summaries。
-// 原文永远保留在 messages 表中;压缩只影响送给模型的内容。
+// 原文永远保留在 messages 表中;压缩只影响送给模型的内容。摘要合计超出窗口的 20% 时再压成一条(滚动摘要,ADR 0054 第 7 节 PR 8)。
 import type { ImageMessagePart, Message } from '@fatcat-ai/shared';
 import type { ChatMessage, ContentPart, ImageMediaType } from '@fatcat-ai/providers';
 
 export const DEFAULT_CONTEXT_WINDOW = 8192;
 /** 原文部分最多占上下文窗口的比例。 */
 export const RAW_SHARE = 0.4;
+/**
+ * 摘要部分最多占上下文窗口的比例(滚动摘要,ADR 0054 第 7 节 PR 8):超出时把全部摘要再压成一条;
+ * 压不成(没有摘要模型或失败)时只发最近的、放得下的几条,至少发最新的一条。
+ */
+export const SUMMARY_SHARE = 0.2;
 /** 至少保留的最近消息条数(即使超出预算)。 */
 export const MIN_RECENT_MESSAGES = 2;
 
@@ -149,6 +154,35 @@ export function transcript(messages: readonly Message[]): string {
     return messages
         .map((m) => `${m.role === 'assistant' ? 'Assistant' : 'User'}: ${textWithPlaceholders(m)}`)
         .join('\n\n');
+}
+
+/** 摘要的估算 token 数之和。 */
+export function summaryTokens(summaries: readonly { summary: string }[]): number {
+    return summaries.reduce((n, s) => n + estimateTokens(s.summary), 0);
+}
+
+/** 摘要预算(token)。 */
+export function summaryBudget(contextWindow: number): number {
+    return Math.floor(contextWindow * SUMMARY_SHARE);
+}
+
+/** 预算内最近的几条摘要(按时间顺序);至少包含最新的一条。 */
+export function recentSummaries<T extends { summary: string }>(summaries: readonly T[], contextWindow: number): T[] {
+    const budget = summaryBudget(contextWindow);
+    let used = 0;
+    let start = summaries.length;
+    for (let i = summaries.length - 1; i >= 0; i--) {
+        const cost = estimateTokens(summaries[i]!.summary);
+        if (start < summaries.length && used + cost > budget) break;
+        used += cost;
+        start = i;
+    }
+    return summaries.slice(start);
+}
+
+/** 把几条旧摘要交给摘要模型再压成一条时的输入:按时间顺序,标明是更早的摘要。 */
+export function rollupInput(summaries: readonly { summary: string }[]): string {
+    return summaries.map((s, i) => `Earlier summary ${i + 1}:\n${s.summary}`).join('\n\n');
 }
 
 export const SUMMARY_PREFIX =
