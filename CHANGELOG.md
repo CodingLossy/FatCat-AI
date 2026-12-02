@@ -62,6 +62,7 @@ All notable user-visible changes are listed here. The format follows [Keep a Cha
 
 #### Performance
 
+- Re-syncing authorized folders no longer rewrites files that have not changed (ADR 0054, finding 2): an item whose name, size, modification time, folder and position are the same is left alone, so its `updatedAt` stays put and `GET /api/v1/items/changes` no longer reports every file after each sync. With 9,600 files a sync with no changes drops from 3.4 s to 0.3 s. No database migration. (English pending proofreading.) Chinese summary: 授权文件夹再次同步时不再重写没变的文件:名字、大小、修改时间、所在文件夹和位置都没变的条目不写库,`updatedAt` 不变,`/items/changes` 也不会每次同步后列出全部文件。9600 个文件时,没有变化的同步从 3.4 s 降到 0.3 s;不需要数据库迁移。
 - Long chats no longer re-read the whole conversation every turn (ADR 0054, finding 1): building the model context now reads only the messages after the latest summary, filters out replaced replies in the database query, and database migration 0027 adds an index on `parent_message_id` (index only, no data changes; the database is backed up first as usual). In the 500-turn benchmark the cost of turn 500 drops from 67 ms to 36 ms. The remaining growth comes from summaries piling up and is tracked separately. (English pending proofreading.) Chinese summary: 长会话不再每轮读整个会话:组装上下文只读最新摘要之后的消息,在数据库查询里排除被替代的回复,迁移 0027 给 `parent_message_id` 加索引(只加索引、不改数据,照常先备份)。500 轮压测里第 500 轮的开销从 67 ms 降到 36 ms;剩下的增长来自摘要累积,另行处理。
 
 ### M12 · UI redesign (in progress)

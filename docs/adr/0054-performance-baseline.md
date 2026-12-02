@@ -128,3 +128,9 @@
 - 改法:迁移 0027 加部分索引 `idx_messages_parent`(只加索引,不改数据);`messages` 仓储新增 `listForContext(ownerId, sessionId, afterSeq, beforeSeq)`(只读摘要之后、本轮之前的消息,在 SQL 里用 `NOT EXISTS` 排除被替代的助手消息)和 `hasUserBefore(...)`(`LIMIT 1`);`buildContext` / `memoryFor` 改用这两个方法,不再调用 `listBefore` / `isSuperseded`。摘要、`planContext` 和输出顺序不变。
 - 本机前后对比(Linux x64,Node 24,`pnpm perf:long-session`):第 1–50 轮每轮 P50 10.5 → 9.7 ms,第 451–500 轮 67.3 → 35.7 ms,斜率减半;首 token 三种条件都在原来的范围内。
 - **剩下的增长不在读取上**:假模型每轮回复 2000 字,上下文预算(8192 × 0.4)每轮都装不下,于是每轮都新压缩出一条摘要;`buildContext` 把 `session_summaries` 里这个会话的**全部**摘要拼成一个系统消息发给模型。实测第 120 轮时已有 118 条摘要、共 23.6 万字,第 500 轮约 100 万字。这既是剩下的线性开销,也意味着真实模型下摘要块会随会话变长无限增长、最终超出上下文窗口。按业主给定的范围本 PR 不改摘要逻辑,作为新发现记进 `docs/milestones/perf-baseline.md`(发现 7),由业主决定。
+
+### PR 7 `perf/file-sync-skip`(发现 2 的修复,业主 2026-12-02 选定)
+
+- 根因:提供者同步对每个条目都调 `items.upsert()`,而它找到已有条目后**无条件**执行 `UPDATE`(连 `updated_at` 一起改)、改边的位置、再读回一次。没有任何变化时,9600 个文件也要重写 9600 行,`/items/changes` 也会把它们全部当成「有变化」。
+- 改法:`items.upsert(ownerId, input, { skipUnchanged: true })`:条目没被删除,类型、标题、摘要、图标、颜色、`meta`(文件的大小和修改时间就在这里)、父项和位置都和库里一样时,什么都不写,直接返回现有条目。条目服务给所有提供者的 `ctx.upsert` 都打开这个选项;记忆等其他调用方不传,行为不变。目录照样每次都走一遍(要靠它发现新文件和删掉的文件),只是不再重写没变的行。
+- 本机前后对比(Linux x64,Node 24,`pnpm perf:file-index`,9600 个文件):没有变化时再同步 3.4 s → 0.31 s;改 100 个、加 50 个后增量同步 3.8 s → 0.29 s;第一次完整同步不受影响(这次 3.8 s,在原来的波动范围内)。
