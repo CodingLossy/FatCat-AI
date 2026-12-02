@@ -593,6 +593,17 @@ export function Workbench({
             data-minimal={minimal ? '' : undefined}
             data-working={minimal && panel.open ? '' : undefined}
         >
+            {/* 每页第一个可聚焦元素:跳到主要内容(ADR 0055 第 2 节);平时隐藏,获得焦点时显示 */}
+            <a
+                className="skip-link"
+                href="#main"
+                onClick={(e) => {
+                    e.preventDefault();
+                    document.getElementById('main')?.focus();
+                }}
+            >
+                {t('nav.skipToMain')}
+            </a>
             <div className="wb-glow" aria-hidden="true" />
             {drawer ? <div className="wb-backdrop" aria-hidden="true" onClick={() => closeDrawer(true)} /> : null}
             <aside
@@ -728,7 +739,7 @@ export function Workbench({
                         <Icon name="paw" size={20} />
                     </button>
                 ) : null}
-                <div className="wb-capsule" hidden={minimal}>
+                <header className="wb-capsule" hidden={minimal}>
                     {narrow ? (
                         <button
                             type="button"
@@ -817,9 +828,9 @@ export function Workbench({
                             </ul>
                         ) : null}
                     </div>
-                </div>
+                </header>
                 {searchOpen ? (
-                    <div className="wb-palette">
+                    <div className="wb-palette" role="dialog" aria-label={t('wb.searchPlaceholder')}>
                         <div className="wb-search">
                             <Icon name="search" size={16} />
                             <input
@@ -842,9 +853,15 @@ export function Workbench({
                             <kbd>{t('wb.kbd')}</kbd>
                             {searchOpen ? (
                                 <ul className="wb-search-list" id="wb-search-list" role="listbox">
-                                    {hits.length === 0 ? <li className="muted">{t('wb.searchEmpty')}</li> : null}
+                                    {hits.length === 0 ? (
+                                        <li role="presentation" className="muted">
+                                            {t('wb.searchEmpty')}
+                                        </li>
+                                    ) : null}
                                     {shownFiles.length > 0 ? (
-                                        <li className="wb-search-label">{t('wb.searchFiles')}</li>
+                                        <li role="presentation" className="wb-search-label">
+                                            {t('wb.searchFiles')}
+                                        </li>
                                     ) : null}
                                     {hits.map((hit, index) => (
                                         <li
@@ -855,6 +872,7 @@ export function Workbench({
                                                       ? hit.id
                                                       : 'ask'
                                             }
+                                            role="presentation"
                                         >
                                             <button
                                                 type="button"
@@ -897,9 +915,13 @@ export function Workbench({
                     </div>
                 ) : null}
                 {pageView ? (
-                    <main className="wb-page">{pageView}</main>
+                    <main id="main" className="wb-page" tabIndex={-1}>
+                        {pageView}
+                    </main>
                 ) : (
-                    <section className="wb-stage">
+                    <main id="main" className="wb-stage" tabIndex={-1}>
+                        {/* 首页没有可见的标题:给读屏一个一级标题(新对话或会话标题) */}
+                        <h1 className="visually-hidden">{sessionTitle}</h1>
                         {minimal && running.rows.length > 0 ? (
                             // 工作态:球和面板之间竖排本轮工具的小胶囊,完成后淡出(ADR 0049 第 10.5 节)
                             <ol className="wb-pills" aria-label={t('wb.running')} data-testid="wb-pills">
@@ -934,7 +956,7 @@ export function Workbench({
                         ) : null}
                         {!minimal && running.rows.length > 0 ? (
                             <div className="wb-glass wb-running" aria-live="polite">
-                                <h4>{t('wb.running')}</h4>
+                                <h2>{t('wb.running')}</h2>
                                 {running.hidden > 0 ? (
                                     <p className="wb-more-count">{t('wb.runningMore', { n: running.hidden })}</p>
                                 ) : null}
@@ -967,7 +989,7 @@ export function Workbench({
                             onActivity={onActivity}
                             askRef={askRef}
                         />
-                    </section>
+                    </main>
                 )}
                 {minimal && activeRow ? (
                     // 右上角临时显示正在执行的工具名(ADR 0049 第 10.5 节)
@@ -979,7 +1001,7 @@ export function Workbench({
                 {panel.open ? (
                     <aside className="wb-float wb-glass" aria-label={panelTitle(panel.panel)}>
                         <header className="wb-float-head">
-                            <h3>{panelTitle(panel.panel)}</h3>
+                            <h2>{panelTitle(panel.panel)}</h2>
                             <button
                                 type="button"
                                 className="wb-float-close"

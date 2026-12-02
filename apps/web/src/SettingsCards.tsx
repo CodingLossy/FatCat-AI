@@ -14,7 +14,7 @@ const USAGE_SESSIONS = 5;
 function Card({ title, testId, children }: { title: string; testId: string; children: ReactNode }) {
     return (
         <section className="dash-card" data-testid={testId} aria-label={title}>
-            <h3>{title}</h3>
+            <h2>{title}</h2>
             {children}
         </section>
     );

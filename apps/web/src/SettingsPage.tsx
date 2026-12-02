@@ -692,7 +692,9 @@ export function SettingsPage({ settings, onSettings }: { settings: Settings; onS
         <div className="page settings-page">
             <h1>{t('settings.title')}</h1>
             <div className="settings-body">
-                <aside className="settings-side">
+                <div className="settings-side">
+                    {/* tablist 里只能放 tab(ADR 0055 第 2 节):当前分区的子项菜单放在 tablist 外面,
+                        tablist 用 display: contents,靠 CSS order 把菜单排在当前标签下面。 */}
                     <div
                         className="settings-tabs"
                         role="tablist"
@@ -700,40 +702,42 @@ export function SettingsPage({ settings, onSettings }: { settings: Settings; onS
                         aria-label={t('settings.title')}
                         onKeyDown={onTabKey}
                     >
-                        {SETTINGS_SECTIONS.map((s) => (
-                            <div key={s.id} className="settings-cat">
-                                <button
-                                    type="button"
-                                    role="tab"
-                                    id={`settings-tab-${s.id}`}
-                                    aria-controls="settings-panel"
-                                    aria-selected={s.id === view.section}
-                                    tabIndex={s.id === view.section ? 0 : -1}
-                                    className={s.id === view.section ? 'active' : ''}
-                                    onClick={() => show(s.id)}
-                                >
-                                    <Icon name={s.icon} size={16} />
-                                    {t(`settings.section.${s.id}`)}
-                                </button>
-                                {s.id === view.section ? (
-                                    <nav className="settings-menu" aria-label={t(`settings.section.${s.id}`)}>
-                                        {s.items.map((it) => (
-                                            <button
-                                                key={it.id}
-                                                type="button"
-                                                aria-current={it.id === view.item ? 'true' : undefined}
-                                                className={it.id === view.item ? 'active' : ''}
-                                                onClick={() => jump(s.id, it.id)}
-                                            >
-                                                {t(it.label as Parameters<typeof t>[0])}
-                                            </button>
-                                        ))}
-                                    </nav>
-                                ) : null}
-                            </div>
+                        {SETTINGS_SECTIONS.map((s, i) => (
+                            <button
+                                key={s.id}
+                                type="button"
+                                role="tab"
+                                id={`settings-tab-${s.id}`}
+                                aria-controls="settings-panel"
+                                aria-selected={s.id === view.section}
+                                tabIndex={s.id === view.section ? 0 : -1}
+                                className={s.id === view.section ? 'active' : ''}
+                                style={{ order: i * 2 }}
+                                onClick={() => show(s.id)}
+                            >
+                                <Icon name={s.icon} size={16} />
+                                {t(`settings.section.${s.id}`)}
+                            </button>
                         ))}
                     </div>
-                </aside>
+                    <nav
+                        className="settings-menu"
+                        aria-label={t(`settings.section.${section.id}`)}
+                        style={{ order: SETTINGS_SECTIONS.indexOf(section) * 2 + 1 }}
+                    >
+                        {section.items.map((it) => (
+                            <button
+                                key={it.id}
+                                type="button"
+                                aria-current={it.id === view.item ? 'true' : undefined}
+                                className={it.id === view.item ? 'active' : ''}
+                                onClick={() => jump(section.id, it.id)}
+                            >
+                                {t(it.label as Parameters<typeof t>[0])}
+                            </button>
+                        ))}
+                    </nav>
+                </div>
                 <div
                     className="settings-content"
                     role="tabpanel"
