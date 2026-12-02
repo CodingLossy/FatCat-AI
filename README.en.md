@@ -1,20 +1,38 @@
 # FatCat-AI
 
-[中文](README.md) · Source: <https://github.com/CodingLossy/FatCat-AI> · Issues: <https://github.com/CodingLossy/FatCat-AI/issues>
+[中文](README.md) · Docs: <https://codinglossy.github.io/FatCat-AI/en/> · Source: <https://github.com/CodingLossy/FatCat-AI> · Issues: <https://github.com/CodingLossy/FatCat-AI/issues>
 
 An AI assistant that is truly your own: self-hostable, open source, bring-your-own-model (BYO LLM), local-first, **telemetry-free**, and pluggable (MCP is a first-class citizen).
 
-> Status: **M5c · 1.0 release prep** (pre-release, not yet versioned). On top of M4's voice and images it adds secrets-file encryption, TOTP two-step login, the WeChat channel, a Docker + Caddy HTTPS deployment guide, the `/api/v1` freeze and phone-sized screens; the final 1.0 release checks are in progress. Usable from the Web UI, the command line or curl. See [CHANGELOG.md](CHANGELOG.md) for changes and the development plan (Chinese) at [docs/plan/FatCat-AI-开发计划.md](docs/plan/FatCat-AI-开发计划.md).
+> Status: everything planned for 1.0 and 2.0 multi-user is done; M13 stabilization is in progress (currently accessibility). There is no official release yet: prebuilt images and desktop installers come with the first official release, so build from source until then. Usable from the Web UI, the desktop app, the command line or the HTTP API. See [CHANGELOG.md](CHANGELOG.md) for changes and the development plan (Chinese) at [docs/plan/FatCat-AI-开发计划.md](docs/plan/FatCat-AI-开发计划.md).
 
-## Features (planned)
+## Screenshots
 
-- **BYO LLM**: any OpenAI-compatible endpoint (including Ollama / LM Studio / vLLM), plus native Anthropic / Gemini support. Confirmed working: DeepSeek (`https://api.deepseek.com/v1`) and OpenRouter (`https://openrouter.ai/api/v1`)
-- **Headless core**: every capability is exposed through the versioned `/api/v1` HTTP + WebSocket API; the Web UI, CLI and IM channels are all clients of it
-- **Local files, email, voice, scheduled tasks**, with risk-graded tools; dangerous actions require confirmation by default
-- **Channels**: WeChat in 1.0 (WeCom is postponed, schedule to be set)
-- **Knowledge map**: mail, documents, novels, people and more in one item index you can drill into level by level
-- **Long-term memory**: typed, superseded rather than overwritten, with sources; answers carry trust labels (reliable, possibly stale, conflicted, inferred); credentials are always refused and sensitive data is redacted before it is stored; you can mark a memory helpful, out of date, wrong or not to be kept, and forget it at any time
-- **Memory as needed**: positioned as a personal app like QQ or WeChat; memory use follows actual need, and CI only measures and reports it, with no memory gate
+The idle main screen (light theme):
+
+![The idle main screen](docs/images/readme-main.png)
+
+The workbench at work: the chat on the left, the panel a tool opened on the right (here the Code panel with test output):
+
+![The workbench at work](docs/images/readme-workbench.png)
+
+## Features
+
+- **Models**: any OpenAI-compatible endpoint (including Ollama / LM Studio / vLLM), plus native Anthropic / Gemini support; confirmed working: DeepSeek and OpenRouter. Every capability is exposed through the versioned `/api/v1` HTTP + WebSocket API; the Web UI, CLI and channels are all clients of it.
+- **Voice-first main screen**: voice input by default, continuous conversation, and a particle sphere that changes colour while listening, thinking and speaking. When nothing is running there is only the sphere; it makes room when a tool opens a panel. You can switch to text input at any time.
+- **Tools and approvals**: local files, mail, web and browser, scheduled tasks and more, graded by risk; sending anything out and dangerous actions need your approval by default. A chat starts with the everyday tools only and the assistant turns on other tool groups when it needs them ([Tool groups](https://codinglossy.github.io/FatCat-AI/en/guides/tool-groups/)).
+- **Skills**: three built-in skills (mail assistant, web research, local files), and plugins can bring their own; see and switch them under Settings → Tools → Skills.
+- **Plugins and the plugin market**: plugins run as separate processes and list the permissions they want before you install them; the market uses a signed index and supports upgrade and rollback.
+- **Multi-agent and code agent**: custom agents (prompt, model, tool set, memory setting) that can delegate tasks to other agents in parallel; once you register a coding project, the assistant can read commits and diffs and run tests after you approve, with results in the Code panel.
+- **Long-term memory**: typed, superseded rather than overwritten, with sources; answers carry trust labels (reliable, possibly stale, conflicted, inferred); credentials are always refused and sensitive data is redacted before it is stored; give feedback or forget a memory at any time.
+- **Knowledge map**: mail, documents, people and more in one item index; browse it on a draggable particle sphere, or switch back to the tree browser at any time.
+- **Channels: WeChat and QQ**: chat with the assistant, approve actions and browse the knowledge map from a WeChat or QQ direct message.
+- **Multi-user 2.0**: the first account is an admin and can add family members with invite codes; each account's chats, memories and secrets are kept apart, and capabilities that act on the server machine are admin-only.
+- **Clients**: Web (installable as a PWA, readable offline), desktop app (Windows / macOS / Linux) and command line.
+- **Chinese and English**: both the UI and the docs site.
+- **Security**: listens on 127.0.0.1 by default; secrets files can be encrypted with `master.key` (AES-256-GCM); TOTP two-step login.
+- **Performance**: peak memory stays under 200 MiB in every measured scenario (a 500-turn chat, syncing 10,000 mails, several accounts at once and more); see the [performance baseline](docs/milestones/perf-baseline.md) (Chinese).
+- **Accessibility**: in progress (keyboard and screen readers); see [ADR 0055](docs/adr/0055-accessibility.md) (Chinese).
 
 ## Telemetry-free
 
@@ -22,7 +40,7 @@ FatCat-AI contains **no** analytics or crash-reporting code. It only connects to
 
 ## Quick start
 
-The fastest way is Docker (Docker 24 or later with Compose v2; 2 GB or more is suggested; idle use is about 110 MiB with no channels, for reference only):
+The fastest way is Docker (Docker 24 or later with Compose v2; 2 GB or more is suggested; idle use is about 120 MiB with no channels, for reference only):
 
 ```bash
 git clone https://github.com/CodingLossy/FatCat-AI.git
@@ -31,14 +49,14 @@ docker compose -f docker/docker-compose.yml up -d --build
 docker compose -f docker/docker-compose.yml logs fatcat-ai | grep -i 'setup code'   # the one-time setup code
 ```
 
-1. **First sign-in.** Open <http://127.0.0.1:8787>, create the owner account when asked (1.0 has exactly one account) and paste the setup code from the log.
-2. **Add a model profile.** Settings → Model profiles. Use any OpenAI-compatible endpoint or a local Ollama. Keys are only read from environment variables or `secrets.yaml` in the data directory (see "Local development" and "Docker" below); the Web UI and the API never accept a plaintext key. Start chatting once it shows "Key: Set".
-3. **(Optional) Bind WeChat.** Settings → Channels, add a WeChat channel and scan the QR code (steps in "5. WeChat" below). 1.0 includes the WeChat channel only; WeCom is postponed with no date set.
-4. **Going public.** Do not expose port 8787 directly. Follow [docs/deploy/docker.md](docs/deploy/docker.md) (Caddy with automatic HTTPS, memory sizing advice, a DNSPod example), and turn on two-step verification and secrets encryption first.
+1. **First sign-in.** Open <http://127.0.0.1:8787>, create the first account when asked and paste the setup code from the log. The first account is an admin and can invite family members later; see [Family accounts](https://codinglossy.github.io/FatCat-AI/en/guides/accounts/).
+2. **Add a model profile.** Settings → Model profiles. Any OpenAI-compatible endpoint or a local Ollama works; keys are only read from environment variables or `secrets.yaml` in the data directory (see "Local development" and "Docker" below), never as plaintext through the page or the API. Once it shows "Key: set" you can chat.
+3. **(Optional) Bind WeChat or QQ.** Settings → Workbench → Channels, add a channel; see "5. Channels" below.
+4. **Going public.** Don't expose port 8787 directly. Follow [docs/deploy/docker.en.md](docs/deploy/docker.en.md) (Caddy with automatic HTTPS, memory settings, a DNSPod example) and turn on two-step login and secrets-file encryption first.
 
-> Prebuilt images (GHCR, amd64 / arm64) arrive with the official 1.0 release; until then build from source with `--build` as above.
+> Prebuilt images (GHCR, amd64 / arm64) come with the first official release; until then build from source with `--build` as above.
 
-What follows is local development. It needs Node.js 24 LTS or later and pnpm 10 (`corepack enable` provides it). You can stream chats from any OpenAI-compatible endpoint (including Ollama, DeepSeek and OpenRouter) and from the native Anthropic and Gemini APIs, resume a reply that is still streaming after a page refresh, have the assistant remember things you tell it (ordinary facts are saved at once and can be undone; sensitive ones or changes to your profile need your approval), and use it from the Web UI, the command line or curl.
+The steps for local development follow. You need Node.js 24 LTS or later and pnpm 10 (`corepack enable` turns it on).
 
 ### 1. Local development
 
@@ -78,7 +96,7 @@ If you change only the server port and don't set `FATCAT_AI_DEV_SERVER`, `/api` 
 
 - The first `pnpm dev` builds the dependency packages (`packages/*`) first, so it takes a bit longer; later runs only rebuild packages that changed.
 - Core server: <http://127.0.0.1:8787/healthz>
-- Web UI: <http://127.0.0.1:5173>. Create the owner account when asked (1.0 has exactly one account), add a profile under Settings → Model profiles with the key reference `env:DEEPSEEK_API_KEY` (leave it empty for a local Ollama), and start chatting once it shows "Key: Set".
+- Web UI: <http://127.0.0.1:5173>. Create the first account (an admin) when asked, add a profile under Settings → Model profiles with the key reference `env:DEEPSEEK_API_KEY` (leave it empty for a local Ollama), and start chatting once it shows "Key: Set".
 - When you run it locally, the core server doesn't serve the Web UI by default: without `FATCAT_AI_WEB_DIR`, <http://127.0.0.1:8787/> returns 404. That is expected; with `pnpm dev`, use port 5173. To serve the Web UI from port 8787 (for example after `pnpm build`, with `pnpm --filter @fatcat-ai/server start`, which also sets the memory flag `--max-semi-space-size=8`), set `FATCAT_AI_WEB_DIR` to the absolute path of `apps/web/dist` first. The Docker image already sets it.
 
 Instead of an environment variable, you can put keys in `secrets.yaml` in the data directory (`~/.fatcat-ai` by default, `%USERPROFILE%\.fatcat-ai` on Windows), one `NAME: value` per line, and reference them as `file:NAME`. Changes take effect without a restart. When the server writes this file itself (for example a WeChat login token), on Windows it removes inherited access entries and leaves full control only for the current user. If that step fails it logs a warning and keeps the file.
@@ -108,60 +126,9 @@ printf 'DEEPSEEK_API_KEY: "%s"\n' '<your key>' | \
 
 It only listens on 127.0.0.1 by default; to reach it from other machines, put it behind a reverse proxy with HTTPS. Setting it up from another machine or through a proxy needs the one-time setup code printed in the startup log (`docker compose -f docker/docker-compose.yml logs`).
 
-### 3. A full chat with curl (no Web UI)
+### 3. Calling the API with curl or PowerShell
 
-Everything is in the versioned `/api/v1` API; the OpenAPI document is at `/api/v1/openapi.json` (authentication required). The example signs up with a password, exchanges the session for a personal access token, and then sends `Authorization: Bearer`, which needs no CSRF token.
-
-```bash
-API=http://127.0.0.1:8787/api/v1
-
-# Create the owner (no setup code needed from this machine); the session cookie goes to jar.txt
-curl -s -c jar.txt -X POST $API/auth/setup -H 'content-type: application/json' \
-  -d '{"username":"owner","password":"correct horse battery staple"}' > setup.json
-CSRF=$(sed -E 's/.*"csrfToken":"([^"]+)".*/\1/' setup.json)
-
-# Exchange it for a personal access token (the plaintext is only returned once)
-TOKEN=$(curl -s -b jar.txt -X POST $API/tokens -H "x-csrf-token: $CSRF" -H 'content-type: application/json' \
-  -d '{"name":"curl"}' | sed -E 's/.*"token":"([^"]+)".*/\1/')
-AUTH="authorization: Bearer $TOKEN"
-
-# Add a model profile; keyStatus "present" means the server found the key
-curl -s -X POST $API/models -H "$AUTH" -H 'content-type: application/json' \
-  -d '{"label":"deepseek","kind":"openai-compatible","baseURL":"https://api.deepseek.com/v1","apiKeyRef":"env:DEEPSEEK_API_KEY","model":"deepseek-flash","purpose":["chat","cheap"]}'
-
-# Create a session and send a message; -N streams the reply as server-sent events
-SID=$(curl -s -X POST $API/sessions -H "$AUTH" -H 'content-type: application/json' -d '{}' \
-  | sed -E 's/.*"id":"([^"]+)".*/\1/')
-curl -N -X POST $API/sessions/$SID/messages -H "$AUTH" -H 'content-type: application/json' \
-  -d '{"text":"Remember: I live in Hangzhou"}'
-```
-
-When the stream shows `approval-required` (for example the model wants to call `memory.save`), the run pauses until you approve or reject it from another terminal:
-
-```bash
-curl -s -X POST $API/approvals/<callId> -H "$AUTH" -H 'content-type: application/json' -d '{"decision":"approve"}'
-```
-
-After a disconnect you can resume the same run: `curl -N $API/runs/<runId>/events -H "$AUTH" -H 'last-event-id: 0'`.
-
-The same flow in Windows PowerShell (the streaming part uses the built-in `curl.exe`):
-
-```powershell
-$api = 'http://127.0.0.1:8787/api/v1'
-$s = New-Object Microsoft.PowerShell.Commands.WebRequestSession
-$setup = Invoke-RestMethod -Method Post "$api/auth/setup" -WebSession $s -ContentType 'application/json' `
-    -Body '{"username":"owner","password":"correct horse battery staple"}'
-$tok = Invoke-RestMethod -Method Post "$api/tokens" -WebSession $s -Headers @{ 'X-CSRF-Token' = $setup.csrfToken } `
-    -ContentType 'application/json' -Body '{"name":"powershell"}'
-$h = @{ Authorization = "Bearer $($tok.token)" }
-Invoke-RestMethod -Method Post "$api/models" -Headers $h -ContentType 'application/json' -Body (@{
-    label = 'deepseek'; kind = 'openai-compatible'; baseURL = 'https://api.deepseek.com/v1'
-    apiKeyRef = 'env:DEEPSEEK_API_KEY'; model = 'deepseek-flash'; purpose = @('chat', 'cheap')
-} | ConvertTo-Json)
-$sid = (Invoke-RestMethod -Method Post "$api/sessions" -Headers $h -ContentType 'application/json' -Body '{}').id
-'{"text":"Hello"}' | curl.exe -N -X POST "$api/sessions/$sid/messages" -H "Authorization: Bearer $($tok.token)" `
-    -H 'content-type: application/json' --data-binary '@-'
-```
+Everything is in the versioned `/api/v1` API, with the OpenAPI document at `/api/v1/openapi.json` (authentication required), so you can set up, add a model and stream a chat without the Web UI. The full curl and PowerShell examples are in [docs/deploy/api-curl.en.md](docs/deploy/api-curl.en.md).
 
 ### 4. Command-line client
 
@@ -176,18 +143,35 @@ fatcat-ai chat                    # interactive chat: /new /model /retry /exit; 
 
 For Anthropic or Gemini use `--kind anthropic` or `--kind gemini` (no `--base-url` needed). Tool calls that need approval (such as `memory.save`) are asked about in a terminal and rejected when not interactive, unless you pass `--approve-tools`.
 
-### 5. WeChat
+### 5. Channels
 
-1. Settings → Channels: add a WeChat channel, enable it, click "Log in with QR code", scan with the WeChat account the assistant should use and confirm on the phone.
-2. The login token is stored in `secrets.yaml` in the data directory (key `ILINK_TOKEN_<channel id>`). Before writing, the server copies the file to `backups/secrets-<UTC time>.yaml` (mode 600, newest 5 kept) and changes only that line; it doesn't write if `secrets.yaml` doesn't parse. On Windows it then removes inherited access entries so only the current user has full control. Deleting the channel removes only that line.
-3. Click "Create pairing code" and send 「绑定 123456」 from your own WeChat to the assistant account. After that only your direct messages reach the chat; approve or deny actions with 「确认 K7」 / 「拒绝 K7」. `/clear` or 「清空」 clears only this channel's current conversation and does not delete memories. In the Web session list you can delete one conversation, or clear all of them (memories are kept there too).
-4. When the login expires the channel shows "Needs QR login"; scan again. Images, files and logins that ask for a PIN are not supported yet.
+**WeChat** (details in [Connect WeChat](https://codinglossy.github.io/FatCat-AI/en/guides/channels/)):
+
+1. Settings → Workbench → Channels: add a WeChat channel, enable it, click "Log in with QR code", scan with the WeChat account the assistant should use and confirm on the phone. The login token is only written to `secrets.yaml` in the data directory, with a backup first.
+2. Click "Create pairing code" and send 「绑定 123456」 from your own WeChat to the assistant account. After that only your direct messages reach the chat.
+3. Approve or deny actions with 「确认 K7」 / 「拒绝 K7」; `/clear` clears the current conversation (memories are kept) and `/map` browses the knowledge map.
+4. When the login expires the channel shows "Needs QR login"; scan again.
+
+**QQ** (the official bot platform, direct messages only; details in [Connect QQ](https://codinglossy.github.io/FatCat-AI/en/guides/qq/)):
+
+1. Create a bot on the QQ open platform, allow direct messages, and note its AppID and AppSecret.
+2. Settings → Workbench → Channels: pick QQ and add the channel, enter the AppID and AppSecret under QQ bot credentials, save, then enable it.
+3. Create a pairing code as for WeChat and send 「绑定 123456」 to the bot from your own QQ.
 
 ### Development
 
 `pnpm lint`, `pnpm typecheck`, `pnpm test` (Vitest), and after `pnpm build`, `pnpm test:e2e` (Playwright smoke test; run `pnpm --filter @fatcat-ai/web exec playwright install chromium` once first). Conventions are in [AGENTS.md](AGENTS.md) and changes in [CHANGELOG.md](CHANGELOG.md).
 
 Please read [CONTRIBUTING.md](CONTRIBUTING.md) before contributing.
+
+## Docs and architecture
+
+- [Docs site](https://codinglossy.github.io/FatCat-AI/en/): quick start, models, channels, family accounts, plugin development and the API reference.
+- [AGENTS.md](AGENTS.md): layout, common commands and contribution conventions.
+- [Development plan](docs/plan/FatCat-AI-开发计划.md) (Chinese): roadmap and settled decisions.
+- [docs/adr/](docs/adr/): design records (ADRs, Chinese).
+- Deployment: [Docker](docs/deploy/docker.en.md), [desktop app](docs/deploy/desktop.en.md).
+- [Performance baseline](docs/milestones/perf-baseline.md) (Chinese): timing and memory measurements per scenario.
 
 ## License
 
