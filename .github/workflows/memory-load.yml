@@ -100,3 +100,27 @@ jobs:
       - run: pnpm build
       - name: Index two folders of 4,800 files each and report sync time, memory and query P95
         run: pnpm perf:file-index
+
+  concurrency:
+    name: Three accounts x three channels (ADR 0054)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # 脚本用到 packages/channels/dist 里的假 QQ 平台,所以必须先构建
+      - run: pnpm build
+      # 3 个账号各有微信、QQ、网页 3 个来源,同时各发 20 条;假模型每轮 300 ms,只记录不判定
+      - name: Default run limits (2 per account, 6 in total)
+        run: pnpm perf:concurrency
+      - name: Raised run limits (4 per account, 12 in total)
+        run: pnpm perf:concurrency
+        env:
+          FATCAT_AI_MAX_RUNS_PER_ACCOUNT: '4'
+          FATCAT_AI_MAX_RUNS: '12'
+          REPORT_NAME: concurrency-4x12

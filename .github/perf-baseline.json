@@ -11,6 +11,12 @@
     },
     "file-index": {
       "metrics": {}
+    },
+    "concurrency": {
+      "metrics": {}
+    },
+    "concurrency-4x12": {
+      "metrics": {}
     }
   }
 }

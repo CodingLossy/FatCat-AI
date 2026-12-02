@@ -42,6 +42,7 @@
     "perf:first-token": "node scripts/perf/first-token.mjs",
     "perf:long-session": "node scripts/perf/long-session.mjs",
     "perf:file-index": "node scripts/perf/file-index.mjs",
+    "perf:concurrency": "node scripts/perf/concurrency.mjs",
     "check:i18n": "node scripts/check-i18n.mjs",
     "gen:skills": "node scripts/gen-builtin-skills.mjs",
     "icons": "node scripts/make-icons.mjs",
