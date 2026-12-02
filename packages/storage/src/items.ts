@@ -109,8 +109,8 @@ export function createItemRepository(conn: Connection, now: () => Date) {
         bySource: sqlite.prepare<[string, string, string], Row>(
             `SELECT ${COLUMNS} FROM items i WHERE i.owner_id = ? AND i.source = ? AND i.source_ref = ?`,
         ),
-        parentOf: sqlite.prepare<[string], { parentId: string }>(
-            "SELECT parent_id AS parentId FROM item_edges WHERE child_id = ? AND primary_edge = 1 AND rel = 'contains'",
+        parentOf: sqlite.prepare<[string], { parentId: string; position: number | null }>(
+            "SELECT parent_id AS parentId, position FROM item_edges WHERE child_id = ? AND primary_edge = 1 AND rel = 'contains'",
         ),
         insert: sqlite.prepare(
             `INSERT INTO items (id, owner_id, kind, type, source, source_ref, title, summary, icon, color, meta,
@@ -227,8 +227,10 @@ export function createItemRepository(conn: Connection, now: () => Date) {
     /**
      * 新建或更新一个条目(按 owner + source + sourceRef 识别)。父项变化时移动,并检测环;
      * 已软删除的条目被恢复(计数按新建处理,子项随后由同步逐个恢复)。
+     * options.skipUnchanged:条目未删除、各字段、父项和位置都和库里一样时什么都不写(updated_at 也不变),
+     * 直接返回现有条目。提供者同步用它,避免每次同步重写全部条目(ADR 0054 发现 2)。
      */
-    function upsert(ownerId: string, input: ItemInput): Item {
+    function upsert(ownerId: string, input: ItemInput, options: { skipUnchanged?: boolean } = {}): Item {
         return sqlite.transaction(() => {
             if (input.parentId) {
                 const parent = q.get.get(ownerId, input.parentId);
@@ -257,7 +259,23 @@ export function createItemRepository(conn: Connection, now: () => Date) {
             }
 
             const wasDeleted = existing.deletedAt !== null;
-            const oldParent = q.parentOf.get(existing.id)?.parentId ?? null;
+            const edge = q.parentOf.get(existing.id);
+            const oldParent = edge?.parentId ?? null;
+            if (
+                options.skipUnchanged &&
+                !wasDeleted &&
+                oldParent === input.parentId &&
+                (edge?.position ?? null) === (input.parentId ? (input.position ?? null) : null) &&
+                existing.kind === fields.kind &&
+                existing.type === fields.type &&
+                existing.title === fields.title &&
+                existing.summary === fields.summary &&
+                existing.icon === fields.icon &&
+                existing.color === fields.color &&
+                existing.metaJson === fields.meta
+            ) {
+                return present(existing);
+            }
             const size = 1 + existing.descendantCount;
             q.update.run({ id: existing.id, ...fields });
             if (oldParent !== input.parentId) {

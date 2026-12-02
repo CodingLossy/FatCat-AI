@@ -356,3 +356,56 @@ describe('items:非 primary 边(relate / related)', () => {
         expect(new Set(seen).size).toBe(5);
     });
 });
+
+describe('items:skipUnchanged(ADR 0054 发现 2)', () => {
+    const skip = { skipUnchanged: true };
+
+    it('字段、父项、位置都没变时什么都不写,updated_at 不变;任何一项变了照常更新', () => {
+        const { items } = t.repos;
+        const root = items.upsert(t.ownerId, input('root', null));
+        const leaf = items.upsert(t.ownerId, input('leaf', root.id, { meta: { size: 1 }, position: 1 }));
+
+        const same = items.upsert(t.ownerId, input('leaf', root.id, { meta: { size: 1 }, position: 1 }), skip);
+        expect(same.id).toBe(leaf.id);
+        expect(same.updatedAt).toBe(leaf.updatedAt);
+
+        const meta = items.upsert(t.ownerId, input('leaf', root.id, { meta: { size: 2 }, position: 1 }), skip);
+        expect(meta.updatedAt > leaf.updatedAt).toBe(true);
+        expect(meta.meta).toEqual({ size: 2 });
+
+        const title = items.upsert(
+            t.ownerId,
+            input('leaf', root.id, { meta: { size: 2 }, position: 1, title: 'x' }),
+            skip,
+        );
+        expect(title.title).toBe('x');
+
+        // 位置变了也要写
+        items.upsert(t.ownerId, input('leaf', root.id, { meta: { size: 2 }, position: 0, title: 'x' }), skip);
+        const position = (
+            t.conn.sqlite.prepare('SELECT position FROM item_edges WHERE child_id = ?').get(leaf.id) as {
+                position: number;
+            }
+        ).position;
+        expect(position).toBe(0);
+    });
+
+    it('换了父项照常移动,计数正确;软删除的条目照常恢复', () => {
+        const { items } = t.repos;
+        const root = items.upsert(t.ownerId, input('root', null));
+        const a = items.upsert(t.ownerId, input('a', root.id, { kind: 'category', type: 'test.folder' }));
+        const b = items.upsert(t.ownerId, input('b', root.id, { kind: 'category', type: 'test.folder' }));
+        items.upsert(t.ownerId, input('leaf', a.id));
+
+        items.upsert(t.ownerId, input('leaf', b.id), skip);
+        expect(items.get(t.ownerId, a.id)?.childCount).toBe(0);
+        expect(items.get(t.ownerId, b.id)?.childCount).toBe(1);
+
+        items.removeMissing(t.ownerId, b.id, 'test', new Set());
+        expect(items.get(t.ownerId, b.id)?.childCount).toBe(0);
+        const restored = items.upsert(t.ownerId, input('leaf', b.id), skip);
+        expect(restored.deletedAt).toBeNull();
+        expect(items.get(t.ownerId, b.id)?.childCount).toBe(1);
+        expect(items.get(t.ownerId, root.id)?.descendantCount).toBe(3);
+    });
+});

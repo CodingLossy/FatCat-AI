@@ -42,7 +42,9 @@ export function createItemService(options: ItemServiceOptions) {
                     ownerId,
                     repos,
                     roots,
-                    upsert: (input) => repos.items.upsert(ownerId, { ...input, source: provider.id }),
+                    // 没变的条目不重写(ADR 0054 发现 2)
+                    upsert: (input) =>
+                        repos.items.upsert(ownerId, { ...input, source: provider.id }, { skipUnchanged: true }),
                     removeMissing: (parentId, keep) => repos.items.removeMissing(ownerId, parentId, provider.id, keep),
                 });
             } catch (error) {

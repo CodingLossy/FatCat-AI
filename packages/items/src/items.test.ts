@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 尹绪柏 (Theodore Yin)
 
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createRepositories, openStorage, type Repositories } from '@fatcat-ai/storage';
@@ -210,6 +210,32 @@ describe('提供者与同步', () => {
             parentId: null,
         });
         await expect(service.open(ownerId, fromPlugin)).rejects.toThrow(/disabled or not installed/);
+    });
+});
+
+describe('文件同步跳过没变的条目(ADR 0054 发现 2)', () => {
+    it('再次同步时没变的条目不重写;改了的文件只更新它自己', async () => {
+        const service = createItemService({ repos });
+        repos.fsRoots.create(ownerId, { path: path.join(base, 'Library'), label: '书库' });
+        await service.sync(ownerId);
+        const files = root('文件');
+        const library = child(files.id, '书库');
+        const notes = child(library.id, 'notes.md');
+        const folder = child(library.id, '科幻');
+        const before = new Map([notes, folder, library, files].map((i) => [i.id, i.updatedAt]));
+
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        await service.sync(ownerId);
+        for (const [id, at] of before) expect(repos.items.get(ownerId, id)?.updatedAt).toBe(at);
+
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        writeFileSync(path.join(base, 'Library', 'notes.md'), '# 笔记\n改过了,而且比原来长了不少,所以大小也变了。');
+        utimesSync(path.join(base, 'Library', 'notes.md'), new Date(), new Date(Date.now() + 60_000));
+        await service.sync(ownerId);
+        const changed = repos.items.get(ownerId, notes.id)!;
+        expect(changed.updatedAt > notes.updatedAt).toBe(true);
+        expect((changed.meta as { size: number }).size).not.toBe((notes.meta as { size: number }).size);
+        expect(repos.items.get(ownerId, folder.id)?.updatedAt).toBe(folder.updatedAt);
     });
 });
 
