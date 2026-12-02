@@ -1,20 +1,38 @@
 # FatCat-AI
 
-[English](README.en.md) · 源码:<https://github.com/CodingLossy/FatCat-AI> · 问题反馈:<https://github.com/CodingLossy/FatCat-AI/issues>
+[English](README.en.md) · 文档站:<https://codinglossy.github.io/FatCat-AI/> · 源码:<https://github.com/CodingLossy/FatCat-AI> · 问题反馈:<https://github.com/CodingLossy/FatCat-AI/issues>
 
 一个真正属于你自己的 AI 助手:可自托管、开源、自带模型(BYO LLM)、本地优先、**零遥测**、插件化(MCP 为一等公民)。
 
-> 当前状态:**M5c · 1.0 发布准备**(预发布,尚未打版本)。在 M4 的语音与图片之上,补齐了密钥文件加密、TOTP 二步验证、微信渠道、Docker + Caddy HTTPS 部署指南、`/api/v1` 冻结与手机屏幕适配;正在做 1.0 发布前的收尾。可用 Web UI / 命令行 / curl。更新记录见 [CHANGELOG.md](CHANGELOG.md),开发计划见 [docs/plan/FatCat-AI-开发计划.md](docs/plan/FatCat-AI-开发计划.md)。
+> 当前状态:1.0 的全部功能和 2.0 多用户都已完成,正在做 M13 稳定化(当前是可访问性)。还没有正式版本:预构建镜像和桌面安装包等首个正式版发布后再提供,在那之前请从源码构建。可用 Web UI / 桌面应用 / 命令行 / HTTP API。更新记录见 [CHANGELOG.md](CHANGELOG.md),开发计划见 [docs/plan/FatCat-AI-开发计划.md](docs/plan/FatCat-AI-开发计划.md)。
 
-## 特性(规划中)
+## 截图
 
-- **BYO LLM**:任何 OpenAI 兼容端点(含 Ollama / LM Studio / vLLM),另支持 Anthropic / Gemini 原生接口。已确认可用的端点:DeepSeek(`https://api.deepseek.com/v1`)、OpenRouter(`https://openrouter.ai/api/v1`)
-- **Headless 核心**:所有能力都通过版本化的 `/api/v1` HTTP + WebSocket API 提供,Web UI、CLI、IM 渠道都是它的客户端
-- **本地文件、邮件、语音、定时任务**,工具按风险分级,危险操作默认需人工确认
-- **渠道**:1.0 支持微信(企业微信推迟,排期另定)
-- **知识地图**:邮件、文档、小说、人物等汇入统一条目索引,可逐层钻取浏览
-- **长期记忆**:有类型、可更替、带出处;回答时附可信度说明(可靠 / 可能过时 / 有冲突 / 推断);凭据一律拒存,敏感信息写入前脱敏;可以反馈「有用 / 过时 / 错误 / 不该记」,也可以随时忘记
-- **按需使用内存**:定位是像 QQ、微信那样的个人 app,内存按实际需要使用;CI 只测量报告,不设内存门禁
+空闲时的主屏(亮色主题):
+
+![空闲状态的主屏](docs/images/readme-main.png)
+
+工作中的工作台:左边是对话,右边是工具打开的面板(这里是「代码」面板显示测试输出):
+
+![工作状态的工作台](docs/images/readme-workbench.png)
+
+## 特性
+
+- **模型**:任何 OpenAI 兼容端点(含 Ollama / LM Studio / vLLM),另支持 Anthropic / Gemini 原生接口;已确认可用:DeepSeek、OpenRouter。所有能力都通过版本化的 `/api/v1` HTTP + WebSocket API 提供,Web UI、CLI、渠道都只是它的客户端。
+- **语音优先主屏**:默认语音输入,连续对话,粒子球随「聆听 / 思考 / 说话」变色;没有任务时只有一个球,工具打开面板时自动让出位置。也可以随时切回文字输入。
+- **工具与审批**:本地文件、邮件、网页与浏览器、定时任务等工具按风险分级,对外发送和危险操作默认需要你批准;平时只带常用工具,其余按工具分组由助手按需开启([工具分组](https://codinglossy.github.io/FatCat-AI/guides/tool-groups/))。
+- **Skills**:内置邮件助手、网页调研、本地文件三个技能,插件也能带技能;在「设置 → 工具 → 技能」查看和开关。
+- **插件和插件市场**:插件以独立进程运行,安装前列出它要的权限;市场使用签名索引,支持升级和回滚。
+- **多智能体与代码代理**:自定义智能体(提示词、模型、工具集、记忆设置),可以把任务委派给其他智能体并行处理;登记编码项目后,助手能看提交、差异并在你批准后跑测试,结果显示在「代码」面板。
+- **长期记忆**:有类型、可更替、带出处;回答附可信度说明(可靠 / 可能过时 / 有冲突 / 推断);凭据一律拒存,敏感信息写入前脱敏;可以反馈、可以随时忘记。
+- **知识地图**:邮件、文档、人物等汇入统一条目索引;可以在粒子球上拖动浏览,也可以随时切回树形分类浏览器。
+- **渠道:微信和 QQ**:在微信或 QQ 私聊里和助手对话、批准操作、浏览知识地图。
+- **多用户 2.0**:第一个账户是管理员,可以用邀请码添加家人;每个账户的会话、记忆和密钥彼此隔离,能操作服务器本机的能力只给管理员。
+- **客户端**:Web(可安装为 PWA,离线可读)、桌面应用(Windows / macOS / Linux)、命令行。
+- **中英文**:界面和文档站都有中文和英文。
+- **安全**:默认只监听 127.0.0.1;密钥文件可用 `master.key` 加密(AES-256-GCM);支持 TOTP 两步验证。
+- **性能**:各场景(500 轮长会话、1 万封邮件同步、多账户并发等)的内存峰值都在 200 MiB 以内,见[性能基线](docs/milestones/perf-baseline.md)。
+- **可访问性**:进行中(键盘操作、屏幕阅读器),见 [ADR 0055](docs/adr/0055-accessibility.md)。
 
 ## 零遥测承诺
 
@@ -22,7 +40,7 @@ FatCat-AI **不包含任何**统计或崩溃上报代码。程序只会连接你
 
 ## 快速开始
 
-最快的方式是 Docker(需要 Docker 24 或更高,含 Compose v2;机器内存建议 2 GB 以上,不配置渠道时空闲约 110 MiB,仅供参考):
+最快的方式是 Docker(需要 Docker 24 或更高,含 Compose v2;机器内存建议 2 GB 以上,不配置渠道时空闲约 120 MiB,仅供参考):
 
 ```bash
 git clone https://github.com/CodingLossy/FatCat-AI.git
@@ -31,14 +49,14 @@ docker compose -f docker/docker-compose.yml up -d --build
 docker compose -f docker/docker-compose.yml logs fatcat-ai | grep -i 'setup code'   # 取一次性设置码
 ```
 
-1. **首次登录**:打开 <http://127.0.0.1:8787>,按提示创建主人账户(1.0 只有一个账户),「设置码」填上一步日志里的那串字符。
+1. **首次登录**:打开 <http://127.0.0.1:8787>,按提示创建第一个账户,「设置码」填上一步日志里的那串字符。第一个账户是管理员,之后可以邀请家人,见[家庭账户](https://codinglossy.github.io/FatCat-AI/guides/accounts/)。
 2. **添加模型配置档**:「设置 → 模型配置档」。可以用任何 OpenAI 兼容端点或本地 Ollama;密钥只从环境变量或数据目录里的 `secrets.yaml` 读取(见下面「本地开发」和「Docker」两节的写法),页面和 API 都不接收明文。看到「密钥: 已设置」后就可以对话。
-3. **(可选)绑定微信**:「设置 → 渠道」添加微信渠道并扫码,步骤见下面的「5. 接入微信」。1.0 只含微信渠道,企业微信推迟、排期另定。
+3. **(可选)绑定微信或 QQ**:「设置 → 工作台 → 渠道」添加渠道,步骤见下面的「5. 接入渠道」。
 4. **要放到公网**:不要直接暴露 8787 端口。按 [docs/deploy/docker.md](docs/deploy/docker.md)(Caddy 自动 HTTPS、内存配置建议、DNSPod 示例)部署,并先开启两步验证和密钥文件加密。
 
-> 预构建镜像(GHCR,amd64 / arm64)在 1.0 正式发布后提供;发布前请用上面的 `--build` 从源码构建。
+> 预构建镜像(GHCR,amd64 / arm64)在首个正式版发布后提供;发布前请用上面的 `--build` 从源码构建。
 
-下面是本地开发的写法。需要 Node.js 24 LTS 或更高版本与 pnpm 10(`corepack enable` 即可启用)。可以:接入任意 OpenAI 兼容端点(含 Ollama / DeepSeek / OpenRouter)以及 Anthropic、Gemini 原生接口流式对话,刷新页面后续看进行中的回复,让助手记住你说的事(普通事实直接记住、可以撤销,涉及敏感信息或更替画像时需要你批准),并用 Web UI、命令行或 curl 使用。
+下面是本地开发的写法。需要 Node.js 24 LTS 或更高版本与 pnpm 10(`corepack enable` 即可启用)。
 
 ### 1. 本地开发启动
 
@@ -78,7 +96,7 @@ pnpm dev
 
 - 第一次运行 `pnpm dev` 会先构建依赖包(`packages/*`),所以要多等一会儿;之后只会重新构建有改动的包。
 - 核心服务:<http://127.0.0.1:8787/healthz>
-- Web UI:<http://127.0.0.1:5173>。按提示创建主人账户(1.0 只有一个账户),到「设置 → 模型配置档」添加配置档,密钥引用填 `env:DEEPSEEK_API_KEY`(本地 Ollama 留空),看到「密钥: 已设置」后就可以开始对话。
+- Web UI:<http://127.0.0.1:5173>。按提示创建第一个账户(管理员),到「设置 → 模型配置档」添加配置档,密钥引用填 `env:DEEPSEEK_API_KEY`(本地 Ollama 留空),看到「密钥: 已设置」后就可以开始对话。
 - 本地运行时核心服务默认不托管 Web UI:没有设置 `FATCAT_AI_WEB_DIR` 时,<http://127.0.0.1:8787/> 返回 404,这是正常的,`pnpm dev` 下请用 5173 端口。想让 8787 端口直接提供 Web UI(例如 `pnpm build` 后用 `pnpm --filter @fatcat-ai/server start` 运行,它会同时带上内存参数 `--max-semi-space-size=8`),先把 `FATCAT_AI_WEB_DIR` 设为 `apps/web/dist` 的绝对路径。Docker 镜像已经设置好。
 
 不想用环境变量时,也可以把密钥写进数据目录(默认 `~/.fatcat-ai`,Windows 为 `%USERPROFILE%\.fatcat-ai`)下的 `secrets.yaml`,每行一个 `NAME: value`,配置档里引用 `file:NAME`。文件修改后立即生效,不需要重启。服务器自己写入这个文件时(例如微信登录令牌),在 Windows 上会去掉继承来的访问项,只保留当前用户的完全控制;做不到时记一条警告,文件仍会留下。
@@ -108,67 +126,16 @@ printf 'DEEPSEEK_API_KEY: "%s"\n' '<你的密钥>' | \
 
 默认只监听 127.0.0.1;从其他机器访问请经反向代理并启用 HTTPS。从其他机器或经过反向代理初始化时,需要启动日志里打印的一次性设置码(`docker compose -f docker/docker-compose.yml logs`)。
 
-### 3. 用 curl 完成一次对话(不开 Web UI)
+### 3. 用 curl 或 PowerShell 调用 API
 
-所有功能都在版本化的 `/api/v1` 里,OpenAPI 文档在 `/api/v1/openapi.json`(需要鉴权)。下面的例子先用密码初始化,再换成个人访问令牌,之后的请求都带 `Authorization: Bearer`,不需要 CSRF 令牌。
-
-```bash
-API=http://127.0.0.1:8787/api/v1
-
-# 初始化主人账户(本机直连不需要设置码);会话 Cookie 存进 jar.txt
-curl -s -c jar.txt -X POST $API/auth/setup -H 'content-type: application/json' \
-  -d '{"username":"owner","password":"correct horse battery staple"}' > setup.json
-CSRF=$(sed -E 's/.*"csrfToken":"([^"]+)".*/\1/' setup.json)
-
-# 换取个人访问令牌(明文只返回这一次)
-TOKEN=$(curl -s -b jar.txt -X POST $API/tokens -H "x-csrf-token: $CSRF" -H 'content-type: application/json' \
-  -d '{"name":"curl"}' | sed -E 's/.*"token":"([^"]+)".*/\1/')
-AUTH="authorization: Bearer $TOKEN"
-
-# 添加模型配置档;返回的 keyStatus 为 present 表示服务器读到了密钥
-curl -s -X POST $API/models -H "$AUTH" -H 'content-type: application/json' \
-  -d '{"label":"deepseek","kind":"openai-compatible","baseURL":"https://api.deepseek.com/v1","apiKeyRef":"env:DEEPSEEK_API_KEY","model":"deepseek-flash","purpose":["chat","cheap"]}'
-
-# 新建会话并发送消息;-N 让回复按 SSE 事件流式输出
-SID=$(curl -s -X POST $API/sessions -H "$AUTH" -H 'content-type: application/json' -d '{}' \
-  | sed -E 's/.*"id":"([^"]+)".*/\1/')
-curl -N -X POST $API/sessions/$SID/messages -H "$AUTH" -H 'content-type: application/json' \
-  -d '{"text":"记住:我住在杭州"}'
-```
-
-当事件流里出现 `approval-required`(例如模型想调用 `memory.save` 写入记忆),运行会暂停,等你在另一个终端里批准或拒绝:
-
-```bash
-curl -s -X POST $API/approvals/<callId> -H "$AUTH" -H 'content-type: application/json' -d '{"decision":"approve"}'
-```
-
-断线后可以续看同一次运行:`curl -N $API/runs/<runId>/events -H "$AUTH" -H 'last-event-id: 0'`。
-
-Windows PowerShell 中的同一流程(流式部分用系统自带的 `curl.exe`):
-
-```powershell
-$api = 'http://127.0.0.1:8787/api/v1'
-$s = New-Object Microsoft.PowerShell.Commands.WebRequestSession
-$setup = Invoke-RestMethod -Method Post "$api/auth/setup" -WebSession $s -ContentType 'application/json' `
-    -Body '{"username":"owner","password":"correct horse battery staple"}'
-$tok = Invoke-RestMethod -Method Post "$api/tokens" -WebSession $s -Headers @{ 'X-CSRF-Token' = $setup.csrfToken } `
-    -ContentType 'application/json' -Body '{"name":"powershell"}'
-$h = @{ Authorization = "Bearer $($tok.token)" }
-Invoke-RestMethod -Method Post "$api/models" -Headers $h -ContentType 'application/json' -Body (@{
-    label = 'deepseek'; kind = 'openai-compatible'; baseURL = 'https://api.deepseek.com/v1'
-    apiKeyRef = 'env:DEEPSEEK_API_KEY'; model = 'deepseek-flash'; purpose = @('chat', 'cheap')
-} | ConvertTo-Json)
-$sid = (Invoke-RestMethod -Method Post "$api/sessions" -Headers $h -ContentType 'application/json' -Body '{}').id
-'{"text":"Hello"}' | curl.exe -N -X POST "$api/sessions/$sid/messages" -H "Authorization: Bearer $($tok.token)" `
-    -H 'content-type: application/json' --data-binary '@-'
-```
+所有功能都在版本化的 `/api/v1` 里,OpenAPI 文档在 `/api/v1/openapi.json`(需要鉴权),不开 Web UI 也能完成初始化、添加模型和流式对话。完整的 curl 与 PowerShell 示例见 [docs/deploy/api-curl.md](docs/deploy/api-curl.md)。
 
 ### 4. 命令行客户端
 
 不需要 Web UI 也能完成初始化与对话(`pnpm build` 后在仓库根目录运行 `node apps/cli/dist/bin.js …`,下面示例中的 `fatcat-ai` 都可以这样替换):
 
 ```bash
-fatcat-ai setup -u owner          # 创建主人账户并保存个人访问令牌(~/.fatcat-ai/cli.json,权限 0600)
+fatcat-ai setup -u owner          # 创建第一个账户并保存个人访问令牌(~/.fatcat-ai/cli.json,权限 0600)
 fatcat-ai models add --label deepseek --base-url https://api.deepseek.com/v1 --model deepseek-flash --key-ref env:DEEPSEEK_API_KEY
 fatcat-ai ask "用三句话解释 AGPL 第 13 条"
 fatcat-ai chat                    # 交互式聊天:/new /model /retry /exit,Ctrl+C 中断当前回复
@@ -176,18 +143,35 @@ fatcat-ai chat                    # 交互式聊天:/new /model /retry /exit,Ctr
 
 Anthropic / Gemini 用 `--kind anthropic` 或 `--kind gemini`(不需要 `--base-url`)。需要审批的工具调用(如 `memory.save`)会在终端里询问,非交互时默认拒绝,除非加 `--approve-tools`。
 
-### 5. 接入微信
+### 5. 接入渠道
 
-1. 设置 → 渠道:添加一个微信渠道并启用,点「扫码登录」,用要当作助手的微信账号扫码并在手机上确认。
-2. 登录令牌保存在数据目录的 `secrets.yaml`(键名 `ILINK_TOKEN_<渠道 id>`)。服务器写入前会把原文件复制到 `backups/secrets-<UTC 时间>.yaml`(密钥文件已加密时是 `.yaml.enc`,密文原样备份)(权限 600,只保留最近 5 份),只改这一行;`secrets.yaml` 解析失败时不写入。在 Windows 上写完后会去掉继承来的访问项,只给当前用户完全控制。删除渠道时同样只删这一行。
-3. 点「生成配对码」,用你自己的微信私聊助手账号发送「绑定 123456」。之后只有你的私聊消息会进入对话;需要确认的操作回复「确认 K7」或「拒绝 K7」。发送 `/clear` 或「清空」只清空这个渠道的当前会话,记忆不会删除。发送 `/map` 浏览知识地图(回复编号下钻、`0` 返回、「下一页」翻页;只显示标题与摘要,正文请在 Web 打开)。Web 的会话列表可以删除单条对话,或「清空全部对话」(同样保留记忆)。
-4. 登录失效时渠道显示「需要扫码登录」,重新扫码即可。暂不支持图片、文件和需要输入 PIN 的登录。
+**微信**(详见[接入微信](https://codinglossy.github.io/FatCat-AI/guides/channels/)):
+
+1. 「设置 → 工作台 → 渠道」添加一个微信渠道并启用,点「扫码登录」,用要当作助手的微信账号扫码并在手机上确认。登录令牌只写进数据目录的 `secrets.yaml`,写入前自动备份。
+2. 点「生成配对码」,用你自己的微信私聊助手账号发送「绑定 123456」。之后只有你的私聊消息会进入对话。
+3. 需要批准的操作回复「确认 K7」或「拒绝 K7」;`/clear` 清空当前会话(记忆保留),`/map` 浏览知识地图。
+4. 登录失效时渠道显示「需要扫码登录」,重新扫码即可。
+
+**QQ**(官方机器人,只处理私聊;详见[接入 QQ](https://codinglossy.github.io/FatCat-AI/guides/qq/)):
+
+1. 在 QQ 开放平台创建机器人,开通单聊权限,记下 AppID 和 AppSecret。
+2. 「设置 → 工作台 → 渠道」类型选「QQ」并添加,在「QQ 机器人凭据」里填入 AppID 和 AppSecret,保存后启用。
+3. 和微信一样生成配对码,用你自己的 QQ 私聊机器人发送「绑定 123456」。
 
 ### 开发
 
 `pnpm lint`、`pnpm typecheck`、`pnpm test`(Vitest)、`pnpm build` 后运行 `pnpm test:e2e`(Playwright 冒烟,首次需 `pnpm --filter @fatcat-ai/web exec playwright install chromium`)。完整约定见 [AGENTS.md](AGENTS.md),更新记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 参与开发请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+## 文档与架构
+
+- [文档站](https://codinglossy.github.io/FatCat-AI/):快速开始、模型配置、渠道、家庭账户、插件开发、API 参考。
+- [AGENTS.md](AGENTS.md):目录结构、常用命令和贡献约定。
+- [开发计划](docs/plan/FatCat-AI-开发计划.md):路线图和已定决策。
+- [docs/adr/](docs/adr/):设计记录(ADR)。
+- 部署:[Docker 一键部署](docs/deploy/docker.md)、[桌面应用](docs/deploy/desktop.md)。
+- [性能基线](docs/milestones/perf-baseline.md):各场景的耗时和内存测量结果。
 
 ## 许可证
 

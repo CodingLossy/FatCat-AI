@@ -15,6 +15,7 @@ path = [
     "apps/desktop/src-tauri/icons/*.png",
     "apps/desktop/src-tauri/icons/tray/*.png",
     "apps/web/public/icons/*.png",
+    "docs/images/*.png",
     "apps/web/public/manifest.webmanifest",
     "apps/desktop/src-tauri/icons/*.icns",
     "apps/desktop/src-tauri/icons/*.ico",
