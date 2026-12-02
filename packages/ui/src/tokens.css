@@ -33,6 +33,10 @@
     --surface-2: var(--fc-slate);
     --border: var(--fc-border-grey);
     --accent: var(--fc-ice-cyan);
+    /* keyboard focus ring (ADR 0055 §3): follows each theme's accent, which is at least 3:1 against
+       the theme's background and surface (tech 10:1, nature 10.8:1, cat 5.4:1) */
+    --focus-outline: var(--accent);
+    --focus-outline-width: 2px;
     --fg: var(--fc-silver);
     --muted: var(--fc-muted);
     /* legacy name kept so existing CSS recolours without edits (design doc 14): panel = surface */

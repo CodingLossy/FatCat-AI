@@ -75,7 +75,7 @@ export function ApprovalActions({
     };
 
     return (
-        <div className="approval">
+        <div className="approval" data-approval-actions="">
             <span className="small">{t('tool.approvalNeeded')}</span>
             {risk ? <span className={`badge risk-${risk}`}>{t(`risk.${risk}`)}</span> : null}
             {rememberable ? (

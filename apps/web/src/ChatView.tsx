@@ -22,6 +22,7 @@ import {
     type MutableRefObject,
     useCallback,
     useEffect,
+    useLayoutEffect,
     useRef,
     useState,
 } from 'react';
@@ -174,6 +175,9 @@ function MessageImages({ message }: { message: Message }) {
     );
 }
 
+/** 卸载时输入框是否有焦点(见 ChatView 里的 useLayoutEffect)。 */
+let composerHadFocus = false;
+
 export function ChatView({
     sessionId,
     onSessionsChanged,
@@ -314,6 +318,16 @@ export function ChatView({
     /** 长按已经打开了弹窗:接下来那次 click 不再当成点球。 */
     const swallowClick = useRef(false);
     const textarea = useRef<HTMLTextAreaElement>(null);
+    // 新对话发出第一条消息后换成会话地址,ChatView 会重新挂载:输入框原来有焦点的,新的输入框接着拿焦点,
+    // 键盘用户不会掉回页面开头(ADR 0055 第 3 节)
+    useLayoutEffect(() => {
+        const el = textarea.current;
+        if (composerHadFocus && el && document.activeElement === document.body) el.focus({ preventScroll: true });
+        composerHadFocus = false;
+        return () => {
+            composerHadFocus = el !== null && document.activeElement === el;
+        };
+    }, []);
     // 连续对话(ADR 0049 第 2 节):麦克风由 conversation.ts 管,这里只管转写、排队发送和朗读
     const conversation = useConversation();
     const liveRef = useRef<LiveTurn | null>(null);
