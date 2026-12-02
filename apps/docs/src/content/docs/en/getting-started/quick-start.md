@@ -5,7 +5,7 @@ description: Run it with Docker in a few minutes, or start from source.
 
 ## Start with Docker
 
-You need Docker 24 or later with Compose v2. 2 GB or more of memory is suggested; idle use is about 110 MiB with no channels, for reference only.
+You need Docker 24 or later with Compose v2. 2 GB or more of memory is suggested; idle use is about 120 MiB with no channels, for reference only.
 
 ```bash
 git clone https://github.com/CodingLossy/FatCat-AI.git
@@ -15,7 +15,7 @@ docker compose -f docker/docker-compose.yml logs fatcat-ai | grep -i 'setup code
 ```
 
 1. **First sign-in.** Open <http://127.0.0.1:8787>, create the owner account (1.0 has exactly one account) and paste the setup code from the log.
-2. **Add a model profile.** Settings → Model profiles, see [Configure a model](/FatCat-AI/en/getting-started/models/). Start chatting once it shows "Key: Set".
+2. **Add a model profile.** Settings → Models & Voice → Overview & models, see [Configure a model](/FatCat-AI/en/getting-started/models/). Start chatting once it shows "Key: Set".
 3. **(Optional) Bind WeChat.** Settings → Channels, add a WeChat channel and scan the QR code. 1.0 includes the WeChat channel only; WeCom is postponed.
 4. **Going public.** Do not expose port 8787 directly. Follow the [Docker deployment guide](/FatCat-AI/en/guides/docker/) (Caddy with automatic HTTPS) and turn on two-step verification and secrets encryption first.
 

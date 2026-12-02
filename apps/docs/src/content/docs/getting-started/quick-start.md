@@ -5,7 +5,7 @@ description: 用 Docker 在几分钟内跑起来,或从源码启动。
 
 ## 用 Docker 启动
 
-需要 Docker 24 或更高(含 Compose v2)。建议 2 GB 以上内存;不配置渠道时空闲约 110 MiB,仅供参考。
+需要 Docker 24 或更高(含 Compose v2)。建议 2 GB 以上内存;不配置渠道时空闲约 120 MiB,仅供参考。
 
 ```bash
 git clone https://github.com/CodingLossy/FatCat-AI.git
@@ -15,7 +15,7 @@ docker compose -f docker/docker-compose.yml logs fatcat-ai | grep -i 'setup code
 ```
 
 1. **首次登录**:打开 <http://127.0.0.1:8787>,按提示创建主人账户(1.0 只有一个账户),「设置码」填日志里的那串字符。
-2. **添加模型配置档**:「设置 → 模型配置档」,见[配置模型](/FatCat-AI/getting-started/models/)。看到「密钥: 已设置」后就可以开始对话。
+2. **添加模型配置档**:「设置 → 模型与语音 → 概览与模型」,见[配置模型](/FatCat-AI/getting-started/models/)。看到「密钥: 已设置」后就可以开始对话。
 3. **(可选)绑定微信**:「设置 → 渠道」添加微信渠道并扫码。1.0 只含微信渠道,企业微信推迟。
 4. **要放到公网**:不要直接暴露 8787 端口,按 [Docker 部署指南](/FatCat-AI/guides/docker/)用 Caddy 自动 HTTPS,并先开启两步验证和密钥文件加密。
 
