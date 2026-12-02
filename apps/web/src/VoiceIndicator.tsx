@@ -52,10 +52,12 @@ export function VoiceIndicator({
         };
     }, [theme]);
 
-    // 应用内切换主题改的是 <html data-theme>:换成新主题的主视觉
+    // 应用内切换主题改的是 <html data-theme>:换成新主题的主视觉(挂载时补读一次,避免错过首帧写入)
     useEffect(() => {
         const root = document.documentElement;
-        const observer = new MutationObserver(() => setTheme(resolveTheme(root.dataset.theme)));
+        const sync = () => setTheme(resolveTheme(root.dataset.theme));
+        sync();
+        const observer = new MutationObserver(sync);
         observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
         return () => observer.disconnect();
     }, []);

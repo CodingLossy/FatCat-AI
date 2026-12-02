@@ -277,7 +277,7 @@ test('语音优先:点按说话、字幕、文字弹窗发送后收起(ADR 0049 
     await expect(talk).toHaveAttribute('aria-label', /^点一下开始说话/);
     await expect(page.getByTestId('voice-keyboard')).toHaveCount(0);
     await expect(page.getByTestId('voice-history')).toHaveCount(0);
-    await expect(page.locator('.wb-capsule')).toBeHidden();
+    await expect(page.locator('.wb-topbar')).toBeHidden();
     await expect(page.getByTestId('wb-logo')).toBeVisible();
     await expect(page.getByRole('textbox', { name: /^输入消息/ })).toHaveCount(0);
     await expect(page.getByTestId('voice-button')).toHaveCount(0);
@@ -546,7 +546,7 @@ test('极简主界面:三套主题的空闲 / 聆听 / 思考,手机不横向溢
         const talk = page.getByTestId('voice-talk');
         await expect(talk).toBeVisible();
         // 主界面上没有胶囊、代理下拉、说话 / 打字按钮和「查看完整对话」
-        await expect(page.locator('.wb-capsule')).toBeHidden();
+        await expect(page.locator('.wb-topbar')).toBeHidden();
         await expect(page.locator('.wb-side')).toBeHidden();
         await expect(page.getByTestId('agent-picker')).toHaveCount(0);
         await expect(page.getByTestId('voice-status')).toHaveText('FatCat');
@@ -744,9 +744,11 @@ test('连续语音默认开着、球的状态色:三套主题的聆听 / 检测�
     await expect(mobile.getByTestId('mic-on')).toBeVisible();
 
     // 从球下方往上滑:打开完整对话,里面有「收起」
-    await touchAt('touchStart', cx, cy + box.height / 2 + 80);
-    for (let i = 1; i <= 5; i++) await touchAt('touchMove', cx, cy + box.height / 2 + 80 - i * 40);
-    await touchAt('touchEnd', cx, cy + box.height / 2 - 120);
+    // (工作台 v2 的主题球铺满语音舞台,起点限制在视口内,否则触摸点落在屏幕外收不到事件)
+    const swipeY = Math.min(cy + box.height / 2 + 80, 844 - 20);
+    await touchAt('touchStart', cx, swipeY);
+    for (let i = 1; i <= 5; i++) await touchAt('touchMove', cx, swipeY - i * 40);
+    await touchAt('touchEnd', cx, swipeY - 200);
     await expect(mobile.getByTestId('voice-history')).toBeVisible();
     expect(await mobile.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await mobile.waitForTimeout(300);

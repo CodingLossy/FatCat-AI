@@ -5,7 +5,9 @@ import type { ApprovalWarning, KbSearchOutput } from '@fatcat-ai/shared';
 import { useState } from 'react';
 import { api, errorText } from './api.js';
 import { ApprovalActions } from './ApprovalActions.js';
+import { Icon } from './Icon.js';
 import { useI18n } from './i18n.js';
+import { toolArg } from './workbench-model.js';
 import { visibleText } from './visualizers/sanitize.js';
 import type { LiveTool } from './live-turn.js';
 import { DiffView } from './visualizers/DiffView.js';
@@ -38,60 +40,109 @@ export function ApprovalWarnings({ warnings }: { warnings?: ApprovalWarning[] | 
 
 export function ToolCard({ tool, live = false }: { tool: LiveTool; live?: boolean }) {
     const { t } = useI18n();
+    const [expanded, setExpanded] = useState(false);
     const pending = live && tool.approval && !tool.approval.decision;
     const resolved = tool.approval?.decision;
+    const hasError = Boolean(tool.result?.error);
+    const hasRich =
+        Boolean(tool.result && !tool.result.error) &&
+        (tool.name === 'kb.search' ||
+            MAIL_TEXT_TOOLS.includes(tool.name) ||
+            tool.name === 'mail.draft' ||
+            MEMORY_READ_TOOLS.includes(tool.name) ||
+            MEMORY_WRITE_TOOLS.includes(tool.name));
+    const compact = !pending && !hasError && !hasRich && !expanded;
+    const arg = toolArg(tool.input);
+    const decisionText = resolved
+        ? tool.approval?.reason === 'expired'
+            ? t('tool.expired')
+            : resolved === 'approve'
+              ? t('tool.approved')
+              : t('tool.rejected')
+        : null;
 
     return (
         <div
-            className={`tool-card${pending ? ' pending' : ''}${pending && tool.approval?.warnings?.length ? ' warned' : ''}`}
+            className={`tool-card${compact ? ' compact' : ''}${pending ? ' pending' : ''}${pending && tool.approval?.warnings?.length ? ' warned' : ''}`}
             data-call-id={tool.callId}
         >
-            <div className="tool-title">{t('tool.call', { name: tool.name })}</div>
-            {tool.approval ? <p className="tool-summary">{tool.approval.summary}</p> : null}
-            {pending ? <ApprovalWarnings warnings={tool.approval?.warnings} /> : null}
-            {tool.approval && tool.name === 'code.run' ? <AddedArgs input={tool.input} /> : null}
-            {pending && tool.name === 'fs.write' ? (
-                <DiffView preview={tool.approval?.preview} fallbackContent={contentOf(tool.input)} />
-            ) : null}
-            <details>
-                <summary className="small muted">input</summary>
-                <pre>{show(tool.input)}</pre>
-            </details>
-            {pending ? (
-                <ApprovalActions
-                    callId={tool.callId}
-                    risk={tool.approval?.risk}
-                    toolName={tool.name}
-                    input={tool.input}
-                />
-            ) : resolved ? (
-                <p className="small decision">
-                    {tool.approval?.reason === 'expired'
-                        ? t('tool.expired')
-                        : resolved === 'approve'
-                          ? t('tool.approved')
-                          : t('tool.rejected')}
-                </p>
-            ) : null}
-            {tool.result ? (
-                tool.result.error ? (
-                    <p className="error small">{t('tool.error', { msg: tool.result.error })}</p>
-                ) : (
-                    <>
-                        {tool.name === 'kb.search' ? <Citations output={tool.result.output} /> : null}
-                        {MAIL_TEXT_TOOLS.includes(tool.name) ? <MailCard output={tool.result.output} /> : null}
-                        {tool.name === 'mail.draft' ? <MailDraftCard output={tool.result.output} /> : null}
-                        {MEMORY_READ_TOOLS.includes(tool.name) ? <MemoryCard output={tool.result.output} /> : null}
-                        {MEMORY_WRITE_TOOLS.includes(tool.name) ? (
-                            <RememberedNotice input={tool.input} output={tool.result.output} />
-                        ) : null}
-                        <details>
-                            <summary className="small muted">{t('tool.result')}</summary>
-                            <pre>{show(tool.result.output)}</pre>
-                        </details>
-                    </>
-                )
-            ) : null}
+            <div className="tool-head">
+                <div className="tool-title">
+                    {!pending && tool.result && !hasError ? (
+                        <span className="tool-ok-icon" aria-hidden="true">
+                            <Icon name="check" size={16} />
+                        </span>
+                    ) : null}
+                    <span>{t('tool.call', { name: tool.name })}</span>
+                    {arg ? <code className="tool-arg">{arg}</code> : null}
+                    {decisionText ? (
+                        <span className={`tool-decision-pill ${resolved === 'approve' ? 'ok' : 'warn'}`}>
+                            {decisionText}
+                        </span>
+                    ) : null}
+                </div>
+                {!pending && !hasError && !hasRich ? (
+                    <button
+                        type="button"
+                        className="tool-toggle"
+                        aria-expanded={expanded}
+                        onClick={() => setExpanded((open) => !open)}
+                    >
+                        {expanded ? t('tool.collapse') : t('tool.details')}
+                    </button>
+                ) : null}
+            </div>
+            {compact ? null : (
+                <>
+                    {tool.approval ? <p className="tool-summary">{tool.approval.summary}</p> : null}
+                    {pending ? <ApprovalWarnings warnings={tool.approval?.warnings} /> : null}
+                    {tool.approval && tool.name === 'code.run' ? <AddedArgs input={tool.input} /> : null}
+                    {pending && tool.name === 'fs.write' ? (
+                        <DiffView preview={tool.approval?.preview} fallbackContent={contentOf(tool.input)} />
+                    ) : null}
+                    <details>
+                        <summary className="small muted">input</summary>
+                        <pre>{show(tool.input)}</pre>
+                    </details>
+                    {pending ? (
+                        <ApprovalActions
+                            callId={tool.callId}
+                            risk={tool.approval?.risk}
+                            toolName={tool.name}
+                            input={tool.input}
+                        />
+                    ) : resolved ? (
+                        <p className="small decision">
+                            {tool.approval?.reason === 'expired'
+                                ? t('tool.expired')
+                                : resolved === 'approve'
+                                  ? t('tool.approved')
+                                  : t('tool.rejected')}
+                        </p>
+                    ) : null}
+                    {tool.result ? (
+                        tool.result.error ? (
+                            <p className="error small">{t('tool.error', { msg: tool.result.error })}</p>
+                        ) : (
+                            <>
+                                {tool.name === 'kb.search' ? <Citations output={tool.result.output} /> : null}
+                                {MAIL_TEXT_TOOLS.includes(tool.name) ? <MailCard output={tool.result.output} /> : null}
+                                {tool.name === 'mail.draft' ? <MailDraftCard output={tool.result.output} /> : null}
+                                {MEMORY_READ_TOOLS.includes(tool.name) ? (
+                                    <MemoryCard output={tool.result.output} />
+                                ) : null}
+                                {MEMORY_WRITE_TOOLS.includes(tool.name) ? (
+                                    <RememberedNotice input={tool.input} output={tool.result.output} />
+                                ) : null}
+                                <details>
+                                    <summary className="small muted">{t('tool.result')}</summary>
+                                    <pre>{show(tool.result.output)}</pre>
+                                </details>
+                            </>
+                        )
+                    ) : null}
+                </>
+            )}
         </div>
     );
 }

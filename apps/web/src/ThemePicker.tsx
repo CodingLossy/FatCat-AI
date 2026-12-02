@@ -9,6 +9,8 @@ import { type KeyboardEvent, useEffect, useRef } from 'react';
 import { useI18n } from './i18n.js';
 
 const NAME_KEY = {
+    dark: 'settings.themeDark',
+    light: 'settings.themeLight',
     tech: 'settings.themeTech',
     nature: 'settings.themeNature',
     cat: 'settings.themeCat',

@@ -19,4 +19,10 @@ commercial terms.
 "FatCat-AI" and its logo are trademarks of 尹绪柏 (Theodore Yin);
 see TRADEMARKS.md.
 
+The decorative theme backdrop images in apps/web/public/themes/
+(tech-pillars.webp, nature-worldtree.webp, cat-editorial.webp) are
+AI-assisted illustrations selected by the project maintainer and provided
+without copyright claim (CC0-1.0); all executable code, shaders, and
+interactive UI components remain under the dual license above.
+
 本项目采用双许可:AGPL-3.0-only(开源版)+ 商业许可(联系 x19169738916@163.com)。

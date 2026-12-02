@@ -18,40 +18,48 @@
 :root {
     color-scheme: dark;
 
-    /* ---- Palette [owner] ---- */
-    --fc-black: #000000; /* Tech theme base: pure black */
-    --fc-obsidian: #121216; /* surface (cards, panels); owner decision 2026-11-19: the brief's #121512 was a typo (green tint) */
-    --fc-slate: #12151e; /* secondary surface (inputs, hover rows, glass cards) */
-    --fc-border-grey: #1f2633; /* 1px hairlines */
-    --fc-ice-cyan: #38bdf8; /* the only accent */
-    --fc-silver: #e2e8ff; /* body text */
-    --fc-muted: #94a3b8; /* secondary text, default icon colour */
+    /* ---- Palette (Tech default: crisp deep-space blue-charcoal 4-step ladder) ---- */
+    --fc-black: #070a10; /* Tech base canvas: deep space navy-charcoal */
+    --fc-sidebar: #0c111b; /* Tech sidebar & secondary rail */
+    --fc-obsidian: #111826; /* Tech primary card & panel surface */
+    --fc-slate: #182235; /* Tech elevated surface (inputs, hover rows, pills) */
+    --fc-hover: #202e46; /* Tech interactive hover surface */
+    --fc-border-grey: rgb(148 184 235 / 11%); /* subtle cool 1px hairlines */
+    --fc-ice-cyan: #38bdf8; /* primary accent */
+    --fc-silver: #eaf0fa; /* primary body text */
+    --fc-silver-2: #aebcd4; /* secondary body text */
+    --fc-muted: #7285a3; /* muted text, default icon colour */
 
     /* ---- Semantic colours ---- */
     --bg: var(--fc-black);
+    --sidebar: var(--fc-sidebar);
     --surface: var(--fc-obsidian);
     --surface-2: var(--fc-slate);
+    --surface-hover: var(--fc-hover);
     --border: var(--fc-border-grey);
     --accent: var(--fc-ice-cyan);
-    /* keyboard focus ring (ADR 0055 §3): follows each theme's accent, which is at least 3:1 against
-       the theme's background and surface (tech 10:1, nature 10.8:1, cat 5.4:1) */
+    /* keyboard focus ring (ADR 0055 §3): follows each theme's accent. Lowest contrast against the theme's
+       background, sidebar and surfaces (surface-hover is the lowest everywhere): tech 6.4:1, dark 6.6:1,
+       light 4.9:1, nature 7.8:1, cat 3.7:1; all at least 3:1 (WCAG 2.2 non-text contrast, checked in tokens.test.ts) */
     --focus-outline: var(--accent);
     --focus-outline-width: 2px;
     --fg: var(--fc-silver);
+    --fg-2: var(--fc-silver-2);
     --muted: var(--fc-muted);
-    /* legacy name kept so existing CSS recolours without edits (design doc 14): panel = surface */
+    /* legacy name kept so existing CSS recolours without edits: panel = surface */
     --panel: var(--surface);
 
-    /* [proposed] text on an accent-filled surface (primary button): base colour, 9.5:1 on the accent */
-    --accent-fg: var(--fc-black);
-    /* [proposed] 1px border for interactive controls; --border alone is only 1.27:1 against the base, below the 3:1
-       non-text contrast target (WCAG 1.4.11) that inputs, buttons and switches need */
-    --border-strong: #5b687c;
-    /* [proposed] focus ring: the accent, 2px, offset 2px; never a glow */
+    /* text on an accent-filled surface (primary button) */
+    --accent-fg: #04131e;
+    /* 1px border for interactive controls (WCAG 1.4.11 non-text contrast) */
+    --border-strong: rgb(148 184 235 / 22%);
+    /* focus ring: the accent, 2px, offset 2px */
     --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
-    /* [proposed] accent tints for selected rows and the AI-operated element outline in the browser panel */
-    --accent-weak: rgb(56 189 248 / 14%);
-    --accent-line: rgb(56 189 248 / 55%);
+    /* accent tints for selected rows and active states */
+    --accent-weak: rgb(56 189 248 / 13%);
+    --accent-line: rgb(56 189 248 / 45%);
+    --code-bg: #0a0f18;
+    --topbar-bg: rgb(7 10 16 / 88%);
 
     /* [proposed] semantic colours kept deliberately desaturated; used for diffs, errors and warnings only, never as
        decoration. The accent stays the only chromatic brand colour. */
@@ -125,12 +133,12 @@
     --nature-state-thinking: #c39af2;
     --nature-state-speaking: #4a9cff;
 
-    /* ---- Cat hero palette [owner]: orange line drawing, small sparks on the line, cocoa whiskers, paw pink ---- */
-    --cat-line: #f28c38;
-    --cat-spark: #ffb061;
-    --cat-spark-core: #ffffff;
+    /* ---- Cat hero palette: rich tangerine outline for clear readability on cream ---- */
+    --cat-line: #de7226;
+    --cat-spark: #f59c42;
+    --cat-spark-core: #fff9f2;
     --cat-whisker: #3b2a20;
-    --cat-paw: #f6b6b0;
+    --cat-paw: #e89990;
     /* cat state colours, tinted onto the outline and sparks; deeper than the dark themes to read on cream */
     --cat-state-listening: #5b9bd8;
     --cat-state-heard: #1f9d55;
@@ -188,31 +196,120 @@
 }
 
 /*
- * Nature: a misty night forest (#050806 to #0B1410 [owner]), dark-green frosted glass panels, serif titles, a warm gold
- * accent and leaf-shaped slider and switch thumbs. Same token names as :root; anything not listed keeps the Tech value.
+ * Standard Dark: neutral, restrained charcoal workbench palette without extra visual texture.
+ */
+:root[data-theme='dark'] {
+    color-scheme: dark;
+    --bg: #0c0e12;
+    --sidebar: #11141a;
+    --surface: #161a22;
+    --surface-2: #1d222d;
+    --surface-hover: #242b38;
+    --border: rgb(255 255 255 / 8%);
+    --border-strong: rgb(255 255 255 / 16%);
+    --accent: #38bdf8;
+    --accent-fg: #06131c;
+    --accent-weak: rgb(56 189 248 / 12%);
+    --accent-line: rgb(56 189 248 / 40%);
+    --fg: #eef1f6;
+    --fg-2: #b4bccb;
+    --muted: #7a8599;
+    --code-bg: #101319;
+    --topbar-bg: rgb(12 14 18 / 88%);
+    --glass-bg: rgb(22 26 34 / 82%);
+    --texture: none;
+}
+
+/*
+ * Standard Light: clean, high-contrast daylight workbench palette.
+ */
+:root[data-theme='light'] {
+    color-scheme: light;
+    --bg: #f8f9fb;
+    --sidebar: #f1f3f7;
+    --surface: #ffffff;
+    --surface-2: #eef1f6;
+    --surface-hover: #e5e9f1;
+    --border: rgb(15 23 42 / 10%);
+    --border-strong: rgb(15 23 42 / 22%);
+    --accent: #0369a1;
+    --accent-fg: #ffffff;
+    --accent-weak: rgb(3 105 161 / 10%);
+    --accent-line: rgb(3 105 161 / 42%);
+    --fg: #111827;
+    --fg-2: #374151;
+    --muted: #4b5563;
+    --code-bg: #f3f5f8;
+    --topbar-bg: rgb(248 249 251 / 90%);
+    --danger: #dc2626;
+    --danger-bg: rgb(220 38 38 / 10%);
+    --ok: #15803d;
+    --ok-bg: rgb(21 128 61 / 12%);
+    --warn: #b45309;
+    --on-danger: #ffffff;
+    --on-warn: #ffffff;
+    --shadow-card: 0 4px 16px rgb(15 23 42 / 6%);
+    --shadow-drawer: 0 0 24px rgb(15 23 42 / 14%);
+    --shadow-panel: 0 10px 28px rgb(15 23 42 / 10%);
+    --scrim: rgb(15 23 42 / 32%);
+    --glass-bg: rgb(255 255 255 / 88%);
+    --glass-blur: 12px;
+    --texture: none;
+    --glow-color: #0284c7;
+    --bubble-bg: #ffffff;
+
+    --hero-star-a: #0f172a;
+    --hero-star-b: #4f46e5;
+    --hero-star-c: #0284c7;
+    --hero-fog: #0284c7;
+    --hero-line: #334155;
+
+    --code-keyword: #7c3aed;
+    --code-string: #15803d;
+    --code-number: #b45309;
+    --code-title: #0369a1;
+    --code-comment: #64748b;
+}
+
+:root[data-theme='tech'] {
+    --texture:
+        radial-gradient(65% 45% at 78% 0%, rgb(56 189 248 / 8%) 0%, transparent 72%),
+        radial-gradient(50% 40% at 18% 100%, rgb(139 92 246 / 5%) 0%, transparent 70%);
+    --radius-control: 6px;
+    --radius-card: 10px;
+}
+
+/*
+ * Nature: a misty night forest (#070d0a to #101d16), dark-green organic surfaces, serif titles, warm amber-gold
+ * accent and leaf-shaped slider and switch thumbs.
  */
 :root[data-theme='nature'] {
-    --bg: #050806;
-    --surface: #0d1711;
-    --surface-2: #122019;
-    --border: #1f3328;
-    --border-strong: #567563;
+    --bg: #070d0a;
+    --sidebar: #0b140f;
+    --surface: #101d16;
+    --surface-2: #17281e;
+    --surface-hover: #1f3528;
+    --border: rgb(166 217 154 / 13%);
+    --border-strong: rgb(232 194 122 / 26%);
     --accent: #e8c27a;
-    --fg: #e6efe0;
-    --muted: #9fb5a4;
-    --accent-fg: #050806;
+    --fg: #edf5ea;
+    --fg-2: #c2d4c1;
+    --muted: #8ea693;
+    --code-bg: #0a120d;
+    --topbar-bg: rgb(7 13 10 / 88%);
+    --accent-fg: #070d0a;
     --accent-weak: rgb(232 194 122 / 14%);
-    --accent-line: rgb(232 194 122 / 55%);
-    --on-danger: #050806;
-    --on-warn: #050806;
+    --accent-line: rgb(232 194 122 / 46%);
+    --on-danger: #070d0a;
+    --on-warn: #070d0a;
     --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
 
-    --shadow-card: 0 8px 28px rgb(0 0 0 / 40%);
-    --shadow-panel: 0 10px 36px rgb(0 0 0 / 50%);
-    --glass-bg: rgb(13 23 17 / 68%);
-    --glass-blur: 16px;
+    --shadow-card: 0 8px 28px rgb(0 0 0 / 38%);
+    --shadow-panel: 0 12px 36px rgb(0 0 0 / 48%);
+    --glass-bg: rgb(16 29 22 / 76%);
+    --glass-blur: 14px;
 
-    --radius-control: 8px;
+    --radius-control: 10px;
     --radius-card: 16px;
     --font-display:
         'Iowan Old Style', 'Palatino Linotype', Georgia, 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'SimSun',
@@ -248,16 +345,24 @@
     color-scheme: light;
 
     --bg: #fff6ec;
+    --sidebar: #f6e9da;
     --surface: #fffdf9;
-    --surface-2: #fbebdd;
-    --border: #ebd6c4;
-    --border-strong: #9a7b66;
-    --accent: #a8463f;
+    --surface-2: #f3e1ce;
+    --surface-hover: #ebd4bc;
+    --border: rgb(91 58 38 / 12%);
+    --border-strong: rgb(91 58 38 / 24%);
+    --accent: #b5483f;
     --fg: #3b2a20;
-    --muted: #6b5143;
+    --fg-2: #5c4537;
+    --muted: #7d6252;
+    --code-bg: #faf0e5;
+    --topbar-bg: rgb(255 249 242 / 90%);
+    --hero-star-a: #3b2a20;
+    --hero-star-b: #b5483f;
+    --hero-star-c: #de7226;
     --accent-fg: #ffffff;
-    --accent-weak: rgb(246 182 176 / 45%);
-    --accent-line: rgb(168 70 63 / 55%);
+    --accent-weak: rgb(222 114 38 / 13%);
+    --accent-line: rgb(181 72 63 / 42%);
     --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
 
     --danger: #b3261e;

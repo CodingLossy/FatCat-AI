@@ -119,3 +119,26 @@ test('模型菜单:方向键移动,Esc 关闭后焦点回到按钮', async ({ pa
     await expect(menu).toHaveCount(0);
     await expect(pill).toBeFocused();
 });
+
+test('主题菜单:Esc 关闭后焦点回到按钮', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 820 });
+    await page.goto(s!.base);
+    await page.getByLabel('用户名').fill('owner');
+    await page.getByLabel('密码', { exact: true }).fill(PASSWORD);
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('link', { name: '新对话' })).toBeVisible();
+
+    const button = page.getByTestId('topbar-theme-btn');
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await tabTo(page, button);
+    await page.keyboard.press('Enter');
+    const menu = page.getByRole('listbox', { name: '主题' });
+    await expect(menu).toBeVisible();
+    await expect(menu.getByRole('option').first()).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(menu.getByRole('option').nth(1)).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+    await expect(button).toBeFocused();
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+});

@@ -35,6 +35,8 @@ export interface Hero {
 export interface HeroOptions {
     /** 不给时读取 prefers-reduced-motion;减少动态时每次变化只画一帧静态图。 */
     reducedMotion?: boolean;
+    /** 是否绘制该主题的高清装饰底图(标深 / 标浅保持纯代码星尘球,不加载科技底图)。 */
+    backdrop?: boolean;
 }
 
 export type HeroFactory = (canvas: HTMLCanvasElement, options: HeroOptions) => Hero | null;
@@ -45,8 +47,10 @@ const FACTORIES: Partial<Record<ThemeId, HeroFactory>> = {
     cat: createCatHero,
 };
 
-/** Canvas 不可用时返回 null,调用方只显示文字。主题没有自己的实现时用科技的。 */
+/** Canvas 不可用时返回 null,调用方只显示文字。主题没有自己的实现时用科技的纯星尘球(不带星云柱底图)。 */
 export function createHero(theme: unknown, canvas: HTMLCanvasElement, options: HeroOptions = {}): Hero | null {
-    const factory = FACTORIES[resolveTheme(theme)] ?? createTechHero;
-    return factory(canvas, options);
+    const resolved = resolveTheme(theme);
+    const factory = FACTORIES[resolved] ?? createTechHero;
+    const backdrop = options.backdrop ?? (resolved === 'tech' || resolved === 'nature' || resolved === 'cat');
+    return factory(canvas, { ...options, backdrop });
 }

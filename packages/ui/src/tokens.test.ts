@@ -27,11 +27,19 @@ describe('design tokens', () => {
         expect(offenders).toEqual([]);
     });
 
-    it('科技是默认主题(:root),不再有浅色 / 跟随系统的色板', () => {
+    it('科技是默认主题(:root),并包含标深 / 标浅与完整主题引擎 token', () => {
         const css = stripComments(readFileSync(join(here, 'tokens.css'), 'utf8'));
         expect(css).toMatch(/--bg:\s*var\(--fc-black\)/);
-        expect(css).not.toMatch(/prefers-color-scheme|data-theme='light'/);
+        expect(css).toContain(":root[data-theme='dark']");
+        expect(css).toContain(":root[data-theme='light']");
         for (const name of [
+            '--sidebar',
+            '--surface',
+            '--surface-2',
+            '--surface-hover',
+            '--fg-2',
+            '--topbar-bg',
+            '--code-bg',
             '--radius-control',
             '--border-width',
             '--shadow-panel',
@@ -48,10 +56,52 @@ describe('design tokens', () => {
         }
     });
 
-    it('surface 是 #121216(业主 2026-11-19:原稿的 #121512 是笔误),且旧变量 --panel 映射到 --surface', () => {
+    it('表面色阶不使用原稿笔误 #121512,且旧变量 --panel 映射到 --surface', () => {
         const css = stripComments(readFileSync(join(here, 'tokens.css'), 'utf8'));
-        expect(css).toMatch(/--fc-obsidian:\s*#121216/);
         expect(css).not.toMatch(/#121512/);
         expect(css).toMatch(/--panel:\s*var\(--surface\)/);
+    });
+
+    it('键盘焦点外圈(--focus-outline = 强调色)在每套主题的背景与各层表面上都 ≥ 3:1(ADR 0055 第 3 节)', () => {
+        const css = stripComments(readFileSync(join(here, 'tokens.css'), 'utf8'));
+        const block = (selector: string) => {
+            const start = css.indexOf(selector);
+            return css.slice(start, css.indexOf('\n}', start));
+        };
+        const root = block(':root {');
+        const palette = Object.fromEntries(
+            [...root.matchAll(/(--fc-[\w-]+):\s*(#[0-9a-fA-F]{6})/g)].map((m) => [m[1], m[2]]),
+        );
+        const KEYS = ['--accent', '--bg', '--sidebar', '--surface', '--surface-2', '--surface-hover'];
+        const read = (text: string) => {
+            const out: Record<string, string> = {};
+            for (const [, key, value] of text.matchAll(/(--[\w-]+):\s*([^;]+);/g)) {
+                if (!KEYS.includes(key!)) continue;
+                const ref = /^var\((--fc-[\w-]+)\)$/.exec(value!.trim());
+                out[key!] = ref ? palette[ref[1]!]! : value!.trim();
+            }
+            return out;
+        };
+        const luminance = (hex: string) => {
+            const [r, g, b] = [1, 3, 5].map((i) => {
+                const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+                return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+        };
+        const ratio = (a: string, b: string) => {
+            const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+            return (hi! + 0.05) / (lo! + 0.05);
+        };
+        expect(root).toContain('--focus-outline: var(--accent)');
+        const base = read(root);
+        const lowest: Record<string, number> = {};
+        for (const theme of ['tech', 'dark', 'light', 'nature', 'cat']) {
+            const colors = { ...base, ...(theme === 'tech' ? {} : read(block(`:root[data-theme='${theme}']`))) };
+            const accent = colors['--accent']!;
+            expect(accent, theme).toMatch(/^#[0-9a-fA-F]{6}$/);
+            lowest[theme] = Math.min(...KEYS.slice(1).map((key) => ratio(accent, colors[key]!)));
+        }
+        for (const [theme, value] of Object.entries(lowest)) expect(value, theme).toBeGreaterThanOrEqual(3);
     });
 });
