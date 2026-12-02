@@ -115,3 +115,9 @@
 - `scripts/perf/concurrency.mjs`:管理员加两个受邀成员,共 3 个账号;管理员的模型设为共享。每个账号接一个微信渠道(假 iLink,每个机器人一个 token)、一个 QQ 渠道(假 QQ 开放平台,`qq-redirect.mjs` 把 `api.bot.qq.com` 和网关地址改到本机)和一个网页会话,共 9 个来源。每个来源闭环发 20 条,两条之间至少隔 3.2 s(渠道限流是每分钟 20 条,不能触发);假模型每轮 300 ms。检查模型轮数够数、没有被限流的消息,然后报告各渠道的回复耗时 P50 / P95、网页消息在 `run-started` 前的等待、排队次数和 RSS。
 - 同一脚本再跑一轮 `FATCAT_AI_MAX_RUNS_PER_ACCOUNT=4`、`FATCAT_AI_MAX_RUNS=12`(报告名 `concurrency-4x12`),看调高运行上限的效果。工作流里两轮在同一个 job。
 - 本机第一次跑(Linux x64,Node 24,180 条):默认上限下全部 P50 402 ms、P95 703 ms,网页消息 25 次排队、开始前等待 P95 366 ms,RSS 131 → 峰值 137 MiB,30 s 后 133 MiB;调到 4 / 12 后 P95 406 ms,不再排队,RSS 峰值 145 MiB。默认上限下每个账号 3 个来源抢 2 个运行名额,多出来的一轮等一个模型轮次,符合 FairQueue 的设计,不算缺陷。
+
+### PR 5 `perf/backup-and-record`
+
+- `scripts/perf/backup.mjs`:先造 1 万条记忆、9600 个文件、200 轮会话的数据目录;删除一个空的受邀账户来触发服务器进程里的在线备份(`backupDatabase`,和升级前备份是同一个函数,不为测试另开接口),同时每 10 ms 发一个 GET,一直发到删除完成;再把数据目录复制到新目录、用这份备份替换 `db.sqlite`,测启动到 `/healthz` 正常的耗时,并核对记忆和会话。和 2.5 节不同:没有直接复用 2.2、2.3 跑完的数据目录(那几个 job 各自独立),而是在同一个脚本里造同样规模的数据。
+- `scripts/perf/lib.mjs`:`startServer` 加第三个参数 `{ prepare, waitMs }`,返回 `startMs`。
+- 全部数值(GitHub runner 上 `dedb9c4` 的那次运行)记进 `.github/perf-baseline.json`;结论写在 `docs/milestones/perf-baseline.md`。备份 job 合并后第一次在 main 上跑完再补它的记录值。

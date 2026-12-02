@@ -124,3 +124,20 @@ jobs:
           FATCAT_AI_MAX_RUNS_PER_ACCOUNT: '4'
           FATCAT_AI_MAX_RUNS: '12'
           REPORT_NAME: concurrency-4x12
+
+  backup:
+    name: Online backup and restore (ADR 0054)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      # 1 万条记忆 + 9600 个文件 + 200 轮会话;删账户触发在线备份,同时发 GET,再从备份恢复并启动
+      - name: Time an online backup under requests and a restore from it
+        run: pnpm perf:backup
