@@ -3,7 +3,7 @@ title: Configure a model
 description: Add a model profile for an OpenAI-compatible endpoint, a common provider or a local Ollama, and learn how keys are stored.
 ---
 
-FatCat-AI ships no model of its own. You need at least one **model profile**: add it under Settings → Model profiles, or with `fatcat-ai models add`.
+FatCat-AI ships no model of its own. You need at least one **model profile**: add it under Settings → Models & Voice → Overview & models, or with `fatcat-ai models add`.
 
 ## What a profile contains
 

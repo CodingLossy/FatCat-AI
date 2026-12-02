@@ -3,7 +3,7 @@ title: 配置模型
 description: 添加模型配置档:OpenAI 兼容端点、国内常见服务、本地 Ollama,以及密钥怎么存。
 ---
 
-FatCat-AI 自己不带模型,你需要至少一个**模型配置档**。在「设置 → 模型配置档」添加,或用命令行 `fatcat-ai models add`。
+FatCat-AI 自己不带模型,你需要至少一个**模型配置档**。在「设置 → 模型与语音 → 概览与模型」添加,或用命令行 `fatcat-ai models add`。
 
 ## 一个配置档包含什么
 
