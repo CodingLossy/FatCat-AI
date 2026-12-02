@@ -60,6 +60,10 @@ All notable user-visible changes are listed here. The format follows [Keep a Cha
 
 - Windows: a `server.lock` left behind when the server was killed (for example by `node --watch`, which uses `TerminateProcess`) no longer blocks `secrets migrate` / `rekey` once Windows has given its process id to another program. The lock now records the server's program name and the check compares it with `tasklist`; an older lock without the name, or a failed lookup, is still treated as a running server. When the lock is treated as running, the `secrets migrate` / `rekey` error now names the full lock file path and says it can be deleted by hand after confirming the server has exited; program names are compared case-insensitively (`NODE.EXE` = `node.exe`).
 
+#### Performance
+
+- Long chats no longer re-read the whole conversation every turn (ADR 0054, finding 1): building the model context now reads only the messages after the latest summary, filters out replaced replies in the database query, and database migration 0027 adds an index on `parent_message_id` (index only, no data changes; the database is backed up first as usual). In the 500-turn benchmark the cost of turn 500 drops from 67 ms to 36 ms. The remaining growth comes from summaries piling up and is tracked separately. (English pending proofreading.) Chinese summary: 长会话不再每轮读整个会话:组装上下文只读最新摘要之后的消息,在数据库查询里排除被替代的回复,迁移 0027 给 `parent_message_id` 加索引(只加索引、不改数据,照常先备份)。500 轮压测里第 500 轮的开销从 67 ms 降到 36 ms;剩下的增长来自摘要累积,另行处理。
+
 ### M12 · UI redesign (in progress)
 
 #### Added
