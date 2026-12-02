@@ -1051,6 +1051,7 @@ export const en: Record<Key, string> = {
     'plugins.market.err.index_fake_ip_blocked':
         'The index host resolved into the fake-IP range (a proxy in fake-IP mode) and was blocked as an internal address.',
     'wb.cmd.sidebar': 'Expand / collapse sidebar',
+    'wb.cmd.approval': 'Go to the pending approval',
     'wb.cmd.closePanel': 'Collapse panel',
     'wb.closePanel': 'Close panel',
     'wb.pages': 'Pages',

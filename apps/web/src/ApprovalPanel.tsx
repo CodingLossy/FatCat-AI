@@ -71,7 +71,7 @@ export function ApprovalPanel({
         <div className="approval-panel" role="region" aria-label={t('approvals.title')}>
             <div className="approval-banner" role="status">
                 <strong>{t('approvals.banner', { n: others.length })}</strong>
-                <button type="button" onClick={() => setOpen(!open)}>
+                <button type="button" data-approval-review="" onClick={() => setOpen(!open)}>
                     {open ? t('approvals.hide') : t('approvals.review')}
                 </button>
             </div>

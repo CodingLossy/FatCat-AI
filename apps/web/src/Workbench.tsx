@@ -25,6 +25,7 @@ import { buildCodeView } from './code-panel.js';
 import { browserController } from './browser-session.js';
 import { ChatView, type ChatActivity } from './ChatView.js';
 import { FileTree, PreviewBody } from './FilePanel.js';
+import { focusFirstApproval, isApprovalShortcut, useDialogFocus } from './focus.js';
 import { Footer } from './Footer.js';
 import {
     buildWorkspace,
@@ -187,8 +188,14 @@ export function Workbench({
     const [picked, setPicked] = useState<string | null>(null);
     const [opened, setOpened] = useState<FilePreview | null>(null);
     const [modelOpen, setModelOpen] = useState(false);
+    const paletteRef = useRef<HTMLDivElement>(null);
+    const confirmRef = useRef<HTMLDivElement>(null);
+    const cancelRef = useRef<HTMLButtonElement>(null);
+    const modelMenuRef = useRef<HTMLUListElement>(null);
+    const modelButtonRef = useRef<HTMLButtonElement>(null);
     const [themeOpen, setThemeOpen] = useState(false);
     const themeRef = useRef<HTMLDivElement>(null);
+    const themeMenuRef = useRef<HTMLUListElement>(null);
     const [fallbackProfiles, setFallbackProfiles] = useState<ModelProfile[]>([]);
     const [coreUp, setCoreUp] = useState<boolean | null>(null);
     const [clicked, setClicked] = useState<{ path: string; line: number } | null>(null);
@@ -235,6 +242,9 @@ export function Workbench({
             saveCollapsed(!value);
             return !value;
         });
+    }, []);
+    const jumpToApproval = useCallback(() => {
+        focusFirstApproval();
     }, []);
 
     const tools = useMemo(() => toolsFromTranscript(activity?.messages ?? [], activity?.live ?? null), [activity]);
@@ -327,6 +337,9 @@ export function Workbench({
             } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
                 e.preventDefault();
                 toggleSidebar();
+            } else if (isApprovalShortcut(e)) {
+                e.preventDefault();
+                jumpToApproval();
             } else if (e.key === 'Escape' && !e.defaultPrevented) {
                 // 先关抽屉、菜单和搜索,再收起面板
                 if (drawer) closeDrawer(true);
@@ -338,7 +351,13 @@ export function Workbench({
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [drawer, closeDrawer, themeOpen, modelOpen, pending, panel.open, toggleSidebar]);
+    }, [drawer, closeDrawer, jumpToApproval, themeOpen, modelOpen, pending, panel.open, toggleSidebar]);
+
+    // 命令面板和确认框是模态对话框,模型菜单和主题菜单是弹出层:焦点进去、Esc 关闭、焦点回到打开它的元素(ADR 0055 第 3 节)
+    useDialogFocus(paletteRef, searchOpen, { modal: true, initial: searchRef, onClose: () => setSearchOpen(false) });
+    useDialogFocus(confirmRef, pending !== null, { modal: true, initial: cancelRef, onClose: () => setPending(null) });
+    useDialogFocus(modelMenuRef, modelOpen, { onClose: () => setModelOpen(false) });
+    useDialogFocus(themeMenuRef, themeOpen, { onClose: () => setThemeOpen(false) });
 
     useEffect(() => {
         if (!themeOpen) return;
@@ -402,15 +421,34 @@ export function Workbench({
         const go = (target: Route) => () => navigate(target);
         const pin = (id: WorkbenchPanel) => () => dispatch({ type: 'pin', panel: id });
         const close = () => dispatch({ type: 'close' });
-        const list: { id: string; label: string; keywords: string; run: () => void }[] = [
+        const list: { id: string; label: string; keywords: string; shortcut?: string; run: () => void }[] = [
             { id: 'new', label: t('nav.newChat'), keywords: 'new chat session', run: go({ name: 'home' }) },
             { id: 'settings', label: t('wb.cmd.settings'), keywords: 'settings', run: go({ name: 'settings' }) },
             { id: 'files', label: t('wb.cmd.panel.files'), keywords: 'files', run: pin('files') },
             { id: 'changes', label: t('wb.cmd.panel.changes'), keywords: 'diff changes', run: pin('changes') },
             { id: 'mail', label: t('wb.cmd.panel.mail'), keywords: 'mail', run: pin('mail') },
             { id: 'memory', label: t('wb.cmd.panel.memory'), keywords: 'memory', run: pin('memory') },
-            { id: 'close-panel', label: t('wb.cmd.closePanel'), keywords: 'close collapse hide panel', run: close },
-            { id: 'sidebar', label: t('wb.cmd.sidebar'), keywords: 'sidebar collapse expand', run: toggleSidebar },
+            {
+                id: 'close-panel',
+                label: t('wb.cmd.closePanel'),
+                keywords: 'close collapse hide panel',
+                shortcut: 'Esc',
+                run: close,
+            },
+            {
+                id: 'sidebar',
+                label: t('wb.cmd.sidebar'),
+                keywords: 'sidebar collapse expand',
+                shortcut: 'Ctrl B',
+                run: toggleSidebar,
+            },
+            {
+                id: 'approval',
+                label: t('wb.cmd.approval'),
+                keywords: 'approval approve reject pending',
+                shortcut: 'Alt Shift A',
+                run: jumpToApproval,
+            },
             { id: 'browser', label: t('wb.cmd.panel.browser'), keywords: 'browser', run: pin('browser') },
             { id: 'code', label: t('wb.cmd.panel.code'), keywords: 'code git commits diff tests', run: pin('code') },
             { id: 'tasks', label: t('nav.tasks'), keywords: 'tasks', run: go({ name: 'tasks' }) },
@@ -464,13 +502,13 @@ export function Workbench({
             });
         }
         return list;
-    }, [activity, chooseModel, onSettings, sessions, settings.voice.autoSpeak, t, toggleSidebar]);
+    }, [activity, chooseModel, jumpToApproval, onSettings, sessions, settings.voice.autoSpeak, t, toggleSidebar]);
 
     const shownFiles = query.trim() ? files : [];
     const shownCommands = matchCommands(commands, query).slice(0, 8);
     type Hit =
         | { kind: 'file'; item: Item }
-        | { kind: 'command'; id: string; label: string; run: () => void }
+        | { kind: 'command'; id: string; label: string; shortcut?: string; run: () => void }
         | { kind: 'ask' };
     const hits: Hit[] = [
         ...shownFiles.map((item) => ({ kind: 'file' as const, item })),
@@ -478,6 +516,7 @@ export function Workbench({
             kind: 'command' as const,
             id: command.id,
             label: command.label,
+            ...(command.shortcut ? { shortcut: command.shortcut } : {}),
             run: command.run,
         })),
         ...(query.trim() ? [{ kind: 'ask' as const }] : []),
@@ -528,6 +567,26 @@ export function Workbench({
         void askRef.current?.(text);
     };
 
+    /** 模型菜单和主题菜单:上下方向键 / Home / End 在选项间移动焦点。 */
+    const onMenuKey = (e: ReactKeyboardEvent<HTMLUListElement>) => {
+        const options = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="option"]')];
+        if (options.length === 0) return;
+        const index = options.indexOf(document.activeElement as HTMLElement);
+        const next =
+            e.key === 'ArrowDown'
+                ? (index + 1) % options.length
+                : e.key === 'ArrowUp'
+                  ? (index - 1 + options.length) % options.length
+                  : e.key === 'Home'
+                    ? 0
+                    : e.key === 'End'
+                      ? options.length - 1
+                      : -1;
+        if (next < 0) return;
+        e.preventDefault();
+        options[next]?.focus();
+    };
+
     const onSearchKey = (e: ReactKeyboardEvent<HTMLInputElement>) => {
         if (e.nativeEvent.isComposing) return;
         if (e.key === 'ArrowDown') {
@@ -539,11 +598,8 @@ export function Workbench({
         } else if (e.key === 'Enter') {
             e.preventDefault();
             activate(activeHit);
-        } else if (e.key === 'Escape') {
-            e.preventDefault();
-            setSearchOpen(false);
-            searchRef.current?.blur();
         }
+        // Esc 由 useDialogFocus 处理:关闭面板并把焦点还给打开它的元素
     };
 
     const allProfiles = activity?.profiles ?? fallbackProfiles;
@@ -871,7 +927,18 @@ export function Workbench({
                                 <span>{t(THEME_LABEL_KEY[currentTheme])}</span>
                             </button>
                             {themeOpen ? (
-                                <ul className="wb-model-menu" role="listbox" aria-label={t('settings.theme')}>
+                                <ul
+                                    ref={themeMenuRef}
+                                    className="wb-model-menu"
+                                    role="listbox"
+                                    aria-label={t('settings.theme')}
+                                    onKeyDown={onMenuKey}
+                                    onBlur={(e) => {
+                                        // 焦点离开菜单(Tab 走出去)就收起;点按钮本身由按钮切换
+                                        const to = e.relatedTarget as Node | null;
+                                        if (!themeRef.current?.contains(to)) setThemeOpen(false);
+                                    }}
+                                >
                                     {THEMES.filter((item) => item.ready).map((item) => (
                                         <li key={item.id} role="presentation">
                                             <button
@@ -890,6 +957,7 @@ export function Workbench({
                         <div className="wb-model">
                             <button
                                 type="button"
+                                ref={modelButtonRef}
                                 className="wb-pill"
                                 aria-haspopup="listbox"
                                 aria-expanded={modelOpen}
@@ -902,7 +970,19 @@ export function Workbench({
                                 <span>{agentName ? `${modelLabel} · ${agentName}` : modelLabel}</span>
                             </button>
                             {modelOpen ? (
-                                <ul className="wb-model-menu" role="listbox">
+                                <ul
+                                    ref={modelMenuRef}
+                                    className="wb-model-menu"
+                                    role="listbox"
+                                    aria-label={t('models.model')}
+                                    onKeyDown={onMenuKey}
+                                    onBlur={(e) => {
+                                        // 焦点离开菜单(Tab 走出去或点了别处)就收起
+                                        const to = e.relatedTarget as Node | null;
+                                        if (!e.currentTarget.contains(to) && to !== modelButtonRef.current)
+                                            setModelOpen(false);
+                                    }}
+                                >
                                     {/* 模型与代理各是一个 group,标题不是可选项(读屏不会把它当成选项) */}
                                     <li role="group" aria-label={t('models.model')}>
                                         <ul>
@@ -980,7 +1060,13 @@ export function Workbench({
                     </div>
                 </header>
                 {searchOpen ? (
-                    <div className="wb-palette" role="dialog" aria-label={t('wb.searchPlaceholder')}>
+                    <div
+                        ref={paletteRef}
+                        className="wb-palette"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label={t('wb.searchPlaceholder')}
+                    >
                         <div className="wb-search">
                             <Icon name="search" size={16} />
                             <input
@@ -990,6 +1076,9 @@ export function Workbench({
                                 aria-label={t('wb.searchPlaceholder')}
                                 aria-expanded={searchOpen}
                                 aria-controls="wb-search-list"
+                                aria-activedescendant={
+                                    hits.length > 0 ? `wb-hit-${Math.min(cursor, hits.length - 1)}` : undefined
+                                }
                                 role="combobox"
                                 onChange={(e) => {
                                     setQuery(e.target.value);
@@ -1027,6 +1116,8 @@ export function Workbench({
                                             <button
                                                 type="button"
                                                 role="option"
+                                                id={`wb-hit-${index}`}
+                                                tabIndex={-1}
                                                 aria-selected={index === cursor}
                                                 className={index === cursor ? 'on' : ''}
                                                 onMouseDown={(e) => e.preventDefault()}
@@ -1037,6 +1128,9 @@ export function Workbench({
                                                     : hit.kind === 'command'
                                                       ? hit.label
                                                       : t('wb.searchAsk', { q: query.trim() })}
+                                                {hit.kind === 'command' && hit.shortcut ? (
+                                                    <kbd className="wb-hit-kbd">{hit.shortcut}</kbd>
+                                                ) : null}
                                             </button>
                                         </li>
                                     ))}
@@ -1049,8 +1143,14 @@ export function Workbench({
                     <div className="wb-main-col">
                         <ApprovalPanel currentSessionId={sessionId} onCount={onApprovals} />
                         {pending ? (
-                            <div className="card wb-confirm" role="dialog">
-                                <p>
+                            <div
+                                ref={confirmRef}
+                                className="card wb-confirm"
+                                role="alertdialog"
+                                aria-modal="true"
+                                aria-labelledby="wb-confirm-text"
+                            >
+                                <p id="wb-confirm-text">
                                     {pending.kind === 'all' ? t('nav.clearSessionsConfirm') : t('chat.deleteConfirm')}
                                 </p>
                                 <div className="row">
@@ -1062,7 +1162,7 @@ export function Workbench({
                                     >
                                         {t('nav.confirm')}
                                     </button>
-                                    <button type="button" onClick={() => setPending(null)}>
+                                    <button type="button" ref={cancelRef} onClick={() => setPending(null)}>
                                         {t('nav.cancel')}
                                     </button>
                                 </div>

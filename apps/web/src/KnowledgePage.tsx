@@ -40,6 +40,7 @@ import {
     typeId,
 } from './knowledge-data.js';
 import { MemoryPage } from './MemoryPage.js';
+import { useDialogFocus } from './focus.js';
 
 type Crumb = { id: string; label: string };
 
@@ -538,7 +539,9 @@ function DetailCard({
     const [error, setError] = useState<string | null>(null);
     const memory = detail.memory;
     const closeRef = useRef<HTMLButtonElement>(null);
-    useEffect(() => closeRef.current?.focus(), []);
+    const cardRef = useRef<HTMLElement>(null);
+    // 打开时焦点到关闭按钮,关闭后回到打开它的条目(ADR 0055 第 3 节);Esc 由页面统一处理
+    useDialogFocus(cardRef, true, { initial: closeRef });
 
     const save = async (e: FormEvent) => {
         e.preventDefault();
@@ -561,7 +564,13 @@ function DetailCard({
     };
 
     return (
-        <aside className="kn-card wb-glass" role="dialog" aria-label={detail.title} data-testid="knowledge-card">
+        <aside
+            ref={cardRef}
+            className="kn-card wb-glass"
+            role="dialog"
+            aria-label={detail.title}
+            data-testid="knowledge-card"
+        >
             <header className="kn-card-head">
                 <h3>{detail.title}</h3>
                 <button

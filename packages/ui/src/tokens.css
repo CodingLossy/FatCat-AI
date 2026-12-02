@@ -38,6 +38,11 @@
     --surface-hover: var(--fc-hover);
     --border: var(--fc-border-grey);
     --accent: var(--fc-ice-cyan);
+    /* keyboard focus ring (ADR 0055 §3): follows each theme's accent. Lowest contrast against the theme's
+       background, sidebar and surfaces (surface-hover is the lowest everywhere): tech 6.4:1, dark 6.6:1,
+       light 4.9:1, nature 7.8:1, cat 3.7:1; all at least 3:1 (WCAG 2.2 non-text contrast, checked in tokens.test.ts) */
+    --focus-outline: var(--accent);
+    --focus-outline-width: 2px;
     --fg: var(--fc-silver);
     --fg-2: var(--fc-silver-2);
     --muted: var(--fc-muted);

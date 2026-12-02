@@ -977,6 +977,7 @@ export const zh = {
     'plugins.market.openNetwork': '去设置:网络与外连 → 允许 fake-IP 段',
     'plugins.market.err.index_fake_ip_blocked': '索引地址被解析到 fake-IP 段(代理的 fake-IP 模式),按内网地址拦截了。',
     'wb.cmd.sidebar': '展开 / 收起侧栏',
+    'wb.cmd.approval': '跳到待处理的审批',
     'wb.cmd.closePanel': '收起面板',
     'wb.closePanel': '收起面板',
     'wb.pages': '页面',

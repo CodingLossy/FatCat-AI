@@ -43,6 +43,12 @@ a {
     color: var(--accent);
 }
 
+/* 统一的键盘焦点外圈(ADR 0055 第 3 节):只在键盘操作时出现,不依赖浏览器默认轮廓 */
+:focus-visible {
+    outline: var(--focus-outline-width) solid var(--focus-outline);
+    outline-offset: 2px;
+}
+
 button,
 .button {
     font: inherit;
@@ -1341,6 +1347,13 @@ td .badge {
 
 .wb-search input:focus {
     outline: none;
+}
+
+.wb-hit-kbd {
+    margin-left: var(--space-3);
+    float: right;
+    color: var(--muted);
+    font-size: var(--text-small);
 }
 
 .wb-search:focus-within {
