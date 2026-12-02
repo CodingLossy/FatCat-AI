@@ -7,6 +7,7 @@ import { App } from './App.js';
 import { registerServiceWorker } from './pwa.js';
 import '@fatcat-ai/ui/tokens.css';
 import './styles.css';
+import './workbench-v2.css';
 
 const root = document.getElementById('root');
 if (root) {

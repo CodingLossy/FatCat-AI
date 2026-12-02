@@ -19,6 +19,7 @@ import {
     tipsFor,
     TREE_BASE,
 } from './nature-model.js';
+import { drawBackdrop, loadBackdrop } from './backdrop.js';
 import {
     type HeroState,
     mixRgb,
@@ -40,6 +41,7 @@ const NATURE_STATES: StateColors = {
 };
 
 interface Palette {
+    bg: string;
     trunk: string;
     canopy: string;
     root: string;
@@ -55,6 +57,7 @@ function readPalette(el: HTMLElement): Palette {
     const trunk = get('--nature-trunk', '#e8c27a');
     const canopy = get('--nature-canopy', '#a6d99a');
     return {
+        bg: get('--bg', '#070d0a'),
         trunk,
         canopy,
         root: get('--nature-root', '#e8c27a'),
@@ -167,6 +170,106 @@ export function createNatureHero(canvas: HTMLCanvasElement, options: HeroOptions
         // 根部微光和根须
         const bx = X(TREE_BASE.x, TREE_BASE.y);
         const by = Y(TREE_BASE.y);
+
+        const treeImg = options.backdrop !== false ? loadBackdrop('/themes/nature-worldtree.webp') : null;
+        if (treeImg) {
+            const lv = level ?? 0;
+            const breathe = reduced ? 1 : 1.01 + 0.01 * Math.sin(t * 0.6) + 0.02 * lv;
+            drawBackdrop(g, treeImg, w, h, {
+                scale: breathe,
+                alpha: knowledge ? 0.56 : 0.94,
+                bgColor: palette.bg,
+                focusY: 0.48,
+            });
+
+            // 思考态与说话态:金色能量光脉沿树干自下而上攀升
+            if (!reduced && (state === 'thinking' || state === 'speaking')) {
+                const veinCount = state === 'thinking' ? 5 : 3;
+                g.save();
+                for (let vi = 0; vi < veinCount; vi++) {
+                    const phase = (t * (state === 'thinking' ? 0.85 : 0.45) + vi / veinCount) % 1;
+                    const vy = h * (0.82 - phase * 0.56);
+                    const vx = w * 0.5 + Math.sin(phase * 6 + vi * 1.4) * Math.min(w, h) * 0.035;
+                    const rad = (6 + lv * 10) * Math.sin(phase * Math.PI);
+                    const glow = g.createRadialGradient(vx, vy, 0, vx, vy, Math.max(2, rad * 2.4));
+                    glow.addColorStop(0, tinted(palette.trunk));
+                    glow.addColorStop(1, 'rgba(0,0,0,0)');
+                    g.globalAlpha = 0.72 * Math.sin(phase * Math.PI);
+                    g.fillStyle = glow;
+                    g.beginPath();
+                    g.arc(vx, vy, Math.max(2, rad * 2.4), 0, Math.PI * 2);
+                    g.fill();
+                }
+                g.restore();
+            }
+
+            // 镜湖水面声波涟漪(聆听 / 检测到人声 / 说话随电平波动)
+            if (!reduced && (state === 'listening' || state === 'speaking' || heroState === 'heard')) {
+                const rippleCount = heroState === 'heard' ? 3 : 2;
+                g.save();
+                g.strokeStyle = tinted(palette.trunk);
+                for (let ri = 0; ri < rippleCount; ri++) {
+                    const p = (t * (heroState === 'heard' ? 1.1 : 0.55) + ri / rippleCount) % 1;
+                    const rx = w * (0.08 + p * (0.28 + lv * 0.14));
+                    const ry = rx * 0.14;
+                    g.lineWidth = (1.6 + lv * 1.2) * (1 - p);
+                    g.globalAlpha = (1 - p) * (heroState === 'heard' ? 0.72 : 0.48);
+                    g.beginPath();
+                    g.ellipse(w * 0.5, h * 0.86, rx, ry, 0, 0, Math.PI * 2);
+                    g.stroke();
+                }
+                g.restore();
+            }
+
+            // 游动流萤
+            if (!knowledge) {
+                g.fillStyle = tinted(palette.firefly);
+                for (const f of FIREFLIES) {
+                    const fx = f.x + Math.sin(t * f.speed * 0.6 + f.phase) * 0.1;
+                    const fy = f.y + Math.cos(t * f.speed * 0.5 + f.phase * 1.7) * 0.06 - lv * 0.08;
+                    const gx = fx * (1 - 0.35 * look.gather);
+                    const gy = fy - (fy + 0.18) * 0.4 * look.gather;
+                    const blink = reduced ? 0.75 : 0.35 + 0.65 * Math.max(0, Math.sin(t * f.speed * 1.7 + f.phase));
+                    const px = w * 0.5 + gx * Math.min(w, h) * 0.52;
+                    const py = h * 0.5 + gy * Math.min(w, h) * 0.46;
+                    g.globalAlpha = 0.22 * blink;
+                    g.beginPath();
+                    g.arc(px, py, 6, 0, Math.PI * 2);
+                    g.fill();
+                    g.globalAlpha = 0.9 * blink;
+                    g.beginPath();
+                    g.arc(px, py, 1.6 + lv * 0.8, 0, Math.PI * 2);
+                    g.fill();
+                }
+            }
+            g.globalAlpha = 1;
+
+            if (knowledge && scene) {
+                if (!reduced && lastLayoutMs && !scene.selectedId)
+                    layoutT += Math.min(0.1, (nowMs - lastLayoutMs) / 1000);
+                lastLayoutMs = nowMs;
+                screen = drawAnchoredKnowledge(
+                    g,
+                    scene,
+                    {
+                        w,
+                        h,
+                        radius: R,
+                        tSec: layoutT,
+                        explode: reduced ? 1 : (nowMs - explodeAt - 250) / 650,
+                        base: { x: w * 0.5, y: h * 0.8 },
+                        style: 'leaf',
+                        rootAt: (i) => {
+                            const b = TREE.branches[tips[i] ?? -1];
+                            return b ? { x: X(b.x1, b.y1), y: Y(b.y1) } : { x: w * 0.5, y: h * 0.42 };
+                        },
+                    },
+                    palette.knowledge,
+                );
+            } else screen = [];
+            g.globalAlpha = 1;
+            return;
+        }
         const glow = g.createRadialGradient(bx, by, 0, bx, by, R * 0.35);
         glow.addColorStop(0, palette.root);
         glow.addColorStop(1, 'transparent');

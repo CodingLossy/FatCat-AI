@@ -33,10 +33,12 @@ import {
 import { DEFAULT_THEME, resolveTheme } from './theme-ids.js';
 
 describe('resolveTheme', () => {
-    it('旧值、未知值和还没做好的主题一律按科技处理;科技本身保持', () => {
-        for (const old of ['system', 'light', 'dark', 'obsidian', 'nebula', '', null, undefined, 3]) {
+    it('未列出的旧值与未知值一律按默认主题处理;标深 / 标浅与主题色板保持', () => {
+        for (const old of ['system', 'obsidian', 'nebula', '', null, undefined, 3]) {
             expect(resolveTheme(old)).toBe(DEFAULT_THEME);
         }
+        expect(resolveTheme('dark')).toBe('dark');
+        expect(resolveTheme('light')).toBe('light');
         expect(resolveTheme('tech')).toBe('tech');
         expect(resolveTheme('nature')).toBe('nature');
         expect(resolveTheme('cat')).toBe('cat');

@@ -251,17 +251,21 @@ export interface CardsProps {
     onManage: () => void;
 }
 
-/** 「模型与语音」概览的五张卡片;每张都由现有接口支撑,没有数据就显示空状态,不写编造的数字。 */
+/** 「模型与语音」概览:上方四列紧凑指标条,下方模型配置卡片;每项均由现有接口支撑,无数据时显示空状态。 */
 export function SettingsCards(props: CardsProps) {
     const { settings, profiles } = props;
     const chat = pickProfile(profiles, settings.defaultChatProfileId, 'chat');
     return (
-        <div className="dash-grid" data-testid="settings-cards">
-            <CoreStatusCard />
-            <LatencyCard profile={chat} />
-            <UsageCard />
-            <VoiceEngineCard {...props} />
-            <ModelConfigCard {...props} />
+        <div className="dash-overview" data-testid="settings-cards">
+            <div className="dash-kpis">
+                <CoreStatusCard />
+                <LatencyCard profile={chat} />
+                <UsageCard />
+                <VoiceEngineCard {...props} />
+            </div>
+            <div className="dash-config-row">
+                <ModelConfigCard {...props} />
+            </div>
         </div>
     );
 }

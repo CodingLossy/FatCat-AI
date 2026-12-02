@@ -72,7 +72,7 @@ async function shot(page: import('@playwright/test').Page, name: string, theme =
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `${theme}-${name}.png`) });
 }
 
-test('科技为默认主题,旧值 light 按科技显示且不改写,主题选择可用键盘', async ({ page }) => {
+test('科技为默认主题,标浅生效且旧值 system 按科技显示不改写,主题选择可用键盘', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 820 });
     await page.goto(base);
     await page.getByLabel('用户名').fill('owner');
@@ -88,8 +88,8 @@ test('科技为默认主题,旧值 light 按科技显示且不改写,主题选�
     await shot(page, 'working');
     await page.keyboard.press('Escape');
 
-    // 旧设置值:服务器照存照返,界面按科技显示
-    const put = await page.evaluate(async () => {
+    // 标浅已正式恢复(ADR 0057):存 light 直接显示 light;旧值 system 照存照返,界面按科技显示
+    const putLight = await page.evaluate(async () => {
         const r = await fetch('/api/v1/settings', {
             method: 'PUT',
             headers: {
@@ -100,7 +100,22 @@ test('科技为默认主题,旧值 light 按科技显示且不改写,主题选�
         });
         return ((await r.json()) as { theme: string }).theme;
     });
-    expect(put).toBe('light');
+    expect(putLight).toBe('light');
+    await page.goto(`${base}/settings`);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+
+    const putSystem = await page.evaluate(async () => {
+        const r = await fetch('/api/v1/settings', {
+            method: 'PUT',
+            headers: {
+                'content-type': 'application/json',
+                'x-csrf-token': /(?:^|; )aip_csrf=([^;]*)/.exec(document.cookie)?.[1] ?? '',
+            },
+            body: JSON.stringify({ theme: 'system' }),
+        });
+        return ((await r.json()) as { theme: string }).theme;
+    });
+    expect(putSystem).toBe('system');
     await page.goto(`${base}/settings`);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'tech');
     await page.getByRole('tab', { name: /工作台/ }).click();
@@ -111,7 +126,7 @@ test('科技为默认主题,旧值 light 按科技显示且不改写,主题选�
     const stored = await page.evaluate(
         async () => ((await (await fetch('/api/v1/settings')).json()) as { theme: string }).theme,
     );
-    expect(stored).toBe('light');
+    expect(stored).toBe('system');
     await tech.click();
     await expect
         .poll(async () =>
