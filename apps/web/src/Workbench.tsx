@@ -4,8 +4,9 @@
 // 桌面宽度的工作台(M12 重做):主视觉铺满窗口;左侧栏有展开 / 收起两态;右侧面板是浮在主视觉上的玻璃卡片,
 // 空闲时不显示,工具调用或 ui.panel 时打开,运行结束 8 秒后自动收起。
 // 900px 以下是手机单栏(narrow):侧栏收成抽屉,底部标签栏(对话 / 文件 / 浏览器 / 设置),面板铺满主区域,只在点标签时打开。
-import type { Item, MetaResponse, Session, Settings } from '@fatcat-ai/shared';
+import type { Item, MetaResponse, ModelProfile, Session, Settings } from '@fatcat-ai/shared';
 import type { IconName } from '@fatcat-ai/ui/icons';
+import { resolveTheme, THEMES, type ThemeId } from '@fatcat-ai/ui/theme-ids';
 import {
     type KeyboardEvent as ReactKeyboardEvent,
     type ReactNode,
@@ -80,6 +81,14 @@ function Link({
         </a>
     );
 }
+
+const THEME_LABEL_KEY: Record<ThemeId, Key> = {
+    dark: 'settings.themeDark',
+    light: 'settings.themeLight',
+    tech: 'settings.themeTech',
+    nature: 'settings.themeNature',
+    cat: 'settings.themeCat',
+};
 
 const SIDE_PANELS: { id: WorkbenchPanel; icon: IconName; label: Key }[] = [
     { id: 'files', icon: 'files', label: 'wb.rail.files' },
@@ -178,6 +187,9 @@ export function Workbench({
     const [picked, setPicked] = useState<string | null>(null);
     const [opened, setOpened] = useState<FilePreview | null>(null);
     const [modelOpen, setModelOpen] = useState(false);
+    const [themeOpen, setThemeOpen] = useState(false);
+    const themeRef = useRef<HTMLDivElement>(null);
+    const [fallbackProfiles, setFallbackProfiles] = useState<ModelProfile[]>([]);
     const [coreUp, setCoreUp] = useState<boolean | null>(null);
     const [clicked, setClicked] = useState<{ path: string; line: number } | null>(null);
     const [pending, setPending] = useState<{ kind: 'one'; id: string } | { kind: 'all' } | null>(null);
@@ -245,8 +257,8 @@ export function Workbench({
             browser.onRequestPanel(() => undefined);
         };
     }, [browser]);
-    // 搜索下拉、模型菜单和确认框会盖在面板上,而原生 webview 总在界面之上:这些浮层打开时先藏起来
-    const overlayOpen = searchOpen || modelOpen || pending !== null || !panel.open;
+    // 搜索下拉、模型菜单、主题菜单和确认框会盖在面板上,而原生 webview 总在界面之上:这些浮层打开时先藏起来
+    const overlayOpen = searchOpen || modelOpen || themeOpen || pending !== null || !panel.open;
     useEffect(() => {
         browser?.setHidden(overlayOpen);
     }, [browser, overlayOpen]);
@@ -282,6 +294,17 @@ export function Workbench({
 
     useEffect(() => {
         let alive = true;
+        void api.models
+            .list()
+            .then((page) => alive && setFallbackProfiles(page.items))
+            .catch(() => undefined);
+        return () => {
+            alive = false;
+        };
+    }, [epoch, settings.defaultChatProfileId]);
+
+    useEffect(() => {
+        let alive = true;
         const tick = () => {
             void fetch('/healthz', { cache: 'no-store' }).then(
                 (res) => alive && setCoreUp(res.ok),
@@ -307,6 +330,7 @@ export function Workbench({
             } else if (e.key === 'Escape' && !e.defaultPrevented) {
                 // 先关抽屉、菜单和搜索,再收起面板
                 if (drawer) closeDrawer(true);
+                else if (themeOpen) setThemeOpen(false);
                 else if (modelOpen) setModelOpen(false);
                 else if (pending) setPending(null);
                 else if (panel.open) dispatch({ type: 'close' });
@@ -314,7 +338,16 @@ export function Workbench({
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [drawer, closeDrawer, modelOpen, pending, panel.open, toggleSidebar]);
+    }, [drawer, closeDrawer, themeOpen, modelOpen, pending, panel.open, toggleSidebar]);
+
+    useEffect(() => {
+        if (!themeOpen) return;
+        const onDown = (e: PointerEvent) => {
+            if (themeRef.current && !themeRef.current.contains(e.target as Node)) setThemeOpen(false);
+        };
+        window.addEventListener('pointerdown', onDown);
+        return () => window.removeEventListener('pointerdown', onDown);
+    }, [themeOpen]);
 
     useEffect(() => {
         if (searchOpen) searchRef.current?.focus();
@@ -337,6 +370,20 @@ export function Workbench({
         }, 200);
         return () => window.clearTimeout(timer);
     }, [query]);
+
+    const currentTheme = resolveTheme(settings.theme);
+    const chooseTheme = useCallback(
+        async (next: ThemeId) => {
+            setThemeOpen(false);
+            if (next === currentTheme) return;
+            try {
+                onSettings(await api.settings.update({ theme: next }));
+            } catch {
+                // 更新失败时保持原主题
+            }
+        },
+        [currentTheme, onSettings],
+    );
 
     const chooseModel = useCallback(
         async (id: string) => {
@@ -499,8 +546,12 @@ export function Workbench({
         }
     };
 
-    const chatProfiles = (activity?.profiles ?? []).filter((profile) => profile.purpose.includes('chat'));
-    const modelLabel = activity?.profile?.label ?? t('wb.noModel');
+    const allProfiles = activity?.profiles ?? fallbackProfiles;
+    const chatProfiles = allProfiles.filter((profile) => profile.purpose.includes('chat'));
+    const fallbackProfile =
+        chatProfiles.find((profile) => profile.id === settings.defaultChatProfileId) ?? chatProfiles[0] ?? null;
+    const activeProfile = activity?.profile ?? fallbackProfile;
+    const modelLabel = activeProfile?.label ?? t('wb.noModel');
     // 手机上代理选择收进模型胶囊的菜单:第一项是「不使用代理」
     const agentChoices = (activity?.agents ?? []).length
         ? [{ id: '', name: t('agents.pickerNone') }, ...(activity?.agents ?? [])]
@@ -634,92 +685,110 @@ export function Workbench({
                     </button>
                 </div>
                 <Link to={{ name: 'home' }} className="wb-side-item wb-new" label={t('nav.newChat')}>
-                    <Icon name="chat" size={20} />
+                    <Icon name="chat" size={16} />
                     <span className="wb-side-text">{t('nav.newChat')}</span>
                 </Link>
-                <nav className="wb-side-group" aria-label={t('wb.railLabel')}>
-                    {/* 记忆面板仍可由 ui.panel 或命令打开 */}
-                    {sidePanels.map((item) => (
-                        <button
-                            key={item.id}
-                            type="button"
-                            className={`wb-side-item${panel.open && panel.panel === item.id ? ' on' : ''}`}
-                            aria-label={t(item.label)}
-                            aria-pressed={panel.open && panel.panel === item.id}
-                            title={t(item.label)}
-                            onClick={() => dispatch({ type: 'pin', panel: item.id })}
-                        >
-                            <Icon name={item.icon} size={20} />
-                            <span className="wb-side-text">{t(item.label)}</span>
-                        </button>
-                    ))}
-                </nav>
-                {sessions.length > 0 ? (
-                    <ul className="wb-sessions" aria-label={t('wb.sessions')}>
-                        {sessions.map((session) => {
-                            const title = session.title || t('nav.untitled');
-                            return (
-                                <li key={session.id}>
-                                    <Link
-                                        to={{ name: 'session', id: session.id }}
-                                        className={session.id === sessionId ? 'on' : ''}
-                                        label={title}
-                                    >
-                                        {title}
-                                    </Link>
-                                    <button
-                                        type="button"
-                                        className="link small"
-                                        aria-label={`${t('chat.delete')}: ${title}`}
-                                        onClick={() => setPending({ kind: 'one', id: session.id })}
-                                    >
-                                        {t('nav.deleteSession')}
-                                    </button>
-                                </li>
-                            );
-                        })}
-                        <li>
-                            <button type="button" className="link small" onClick={() => setPending({ kind: 'all' })}>
-                                {t('nav.clearSessions')}
+                {narrow ? (
+                    <nav className="wb-side-group" aria-label={t('wb.railLabel')}>
+                        {/* 手机抽屉保留面板快捷入口 */}
+                        {sidePanels.map((item) => (
+                            <button
+                                key={item.id}
+                                type="button"
+                                className={`wb-side-item${panel.open && panel.panel === item.id ? ' on' : ''}`}
+                                aria-label={t(item.label)}
+                                aria-pressed={panel.open && panel.panel === item.id}
+                                title={t(item.label)}
+                                onClick={() => dispatch({ type: 'pin', panel: item.id })}
+                            >
+                                <Icon name={item.icon} size={16} />
+                                <span className="wb-side-text">{t(item.label)}</span>
                             </button>
-                        </li>
-                    </ul>
-                ) : (
-                    <span className="wb-side-fill" />
-                )}
-                <nav className="wb-side-group wb-side-foot" aria-label={t('wb.pages')}>
-                    {pageLinks.map((item) => (
-                        <Link
-                            key={item.label}
-                            to={item.to}
+                        ))}
+                    </nav>
+                ) : null}
+                <div className="wb-side-section">
+                    <span className="wb-side-label wb-side-text">{t('wb.group.sessions')}</span>
+                    {sessions.length > 0 ? (
+                        <ul className="wb-sessions" aria-label={t('wb.sessions')}>
+                            {sessions.map((session) => {
+                                const title = session.title || t('nav.untitled');
+                                return (
+                                    <li key={session.id}>
+                                        <Link
+                                            to={{ name: 'session', id: session.id }}
+                                            className={session.id === sessionId ? 'on' : ''}
+                                            label={title}
+                                        >
+                                            {title}
+                                        </Link>
+                                        <button
+                                            type="button"
+                                            className="link small"
+                                            aria-label={`${t('chat.delete')}: ${title}`}
+                                            onClick={() => setPending({ kind: 'one', id: session.id })}
+                                        >
+                                            {t('nav.deleteSession')}
+                                        </button>
+                                    </li>
+                                );
+                            })}
+                            <li className="wb-sessions-clear">
+                                <button
+                                    type="button"
+                                    className="link small"
+                                    onClick={() => setPending({ kind: 'all' })}
+                                >
+                                    {t('nav.clearSessions')}
+                                </button>
+                            </li>
+                        </ul>
+                    ) : (
+                        <span className="wb-side-fill" />
+                    )}
+                </div>
+                <div className="wb-side-foot">
+                    <span className="wb-side-label wb-side-text">{t('wb.group.system')}</span>
+                    <nav className="wb-side-group" aria-label={t('wb.pages')}>
+                        {pageLinks.map((item) => (
+                            <Link
+                                key={item.label}
+                                to={item.to}
+                                className="wb-side-item"
+                                label={t(item.label)}
+                                current={
+                                    route.name === item.to.name ||
+                                    (item.to.name === 'knowledge' &&
+                                        (route.name === 'items' || route.name === 'memory'))
+                                }
+                            >
+                                <Icon name={item.icon} size={16} />
+                                <span className="wb-side-text">{t(item.label)}</span>
+                            </Link>
+                        ))}
+                        <button
+                            type="button"
                             className="wb-side-item"
-                            label={t(item.label)}
-                            current={
-                                route.name === item.to.name ||
-                                (item.to.name === 'knowledge' && (route.name === 'items' || route.name === 'memory'))
-                            }
+                            aria-label={t('auth.logout')}
+                            title={t('auth.logout')}
+                            onClick={() => void onLogout()}
                         >
-                            <Icon name={item.icon} size={20} />
-                            <span className="wb-side-text">{t(item.label)}</span>
-                        </Link>
-                    ))}
-                    <button
-                        type="button"
-                        className="wb-side-item"
-                        aria-label={t('auth.logout')}
-                        title={t('auth.logout')}
-                        onClick={() => void onLogout()}
-                    >
-                        <Icon name="lock" size={20} />
-                        <span className="wb-side-text">{t('auth.logout')}</span>
-                    </button>
-                    {narrow && canInstall ? (
-                        <button type="button" className="wb-side-item" onClick={() => void install()}>
-                            <Icon name="paw" size={20} />
-                            <span className="wb-side-text">{t('pwa.install')}</span>
+                            <Icon name="lock" size={16} />
+                            <span className="wb-side-text">{t('auth.logout')}</span>
                         </button>
-                    ) : null}
-                </nav>
+                        {narrow && canInstall ? (
+                            <button type="button" className="wb-side-item" onClick={() => void install()}>
+                                <Icon name="paw" size={16} />
+                                <span className="wb-side-text">{t('pwa.install')}</span>
+                            </button>
+                        ) : null}
+                    </nav>
+                    <div className="wb-side-status wb-side-text">
+                        <span className={`wb-status-dot${coreUp === false ? ' down' : ''}`} aria-hidden="true" />
+                        <span>{coreUp === false ? t('wb.statusDown') : t('wb.statusOk')}</span>
+                        {serverVersion ? <small>v{serverVersion}</small> : null}
+                    </div>
+                </div>
                 {/* 极简主界面隐藏页脚:许可证与源码链接放进抽屉(AGPL 第 13 条要能找到源码) */}
                 {narrow || minimal ? <Footer meta={meta} /> : null}
             </aside>
@@ -739,93 +808,173 @@ export function Workbench({
                         <Icon name="paw" size={20} />
                     </button>
                 ) : null}
-                <header className="wb-capsule" hidden={minimal}>
-                    {narrow ? (
+                <header className="wb-topbar" hidden={minimal}>
+                    <div className="wb-topbar-left">
+                        {narrow ? (
+                            <button
+                                type="button"
+                                ref={minimal ? undefined : menuRef}
+                                className="wb-capsule-btn wb-menu"
+                                aria-label={t('nav.menu')}
+                                aria-expanded={drawer}
+                                aria-controls="wb-side"
+                                onClick={() => setDrawerAt(drawer ? null : routeKey)}
+                            >
+                                <Icon name="menu" size={20} />
+                            </button>
+                        ) : null}
+                        <span className="wb-topbar-title" title={sessionTitle}>
+                            {sessionTitle}
+                        </span>
+                    </div>
+                    <div className="wb-topbar-right">
                         <button
                             type="button"
-                            ref={minimal ? undefined : menuRef}
-                            className="wb-capsule-btn wb-menu"
-                            aria-label={t('nav.menu')}
-                            aria-expanded={drawer}
-                            aria-controls="wb-side"
-                            onClick={() => setDrawerAt(drawer ? null : routeKey)}
+                            className="wb-top-btn wb-top-search"
+                            aria-label={t('wb.searchPlaceholder')}
+                            title={`${t('wb.searchPlaceholder')} (${t('wb.kbd')})`}
+                            onClick={() => setSearchOpen(true)}
                         >
-                            <Icon name="menu" size={20} />
+                            <Icon name="search" size={16} />
+                            {!narrow ? <kbd aria-hidden="true">{t('wb.kbd')}</kbd> : null}
                         </button>
-                    ) : null}
-                    <span className="wb-capsule-title" title={sessionTitle}>
-                        {sessionTitle}
-                        {serverVersion ? <small> v{serverVersion}</small> : null}
-                    </span>
-                    <button
-                        type="button"
-                        className="wb-capsule-btn"
-                        aria-label={t('wb.searchPlaceholder')}
-                        title={`${t('wb.searchPlaceholder')} (${t('wb.kbd')})`}
-                        onClick={() => setSearchOpen(true)}
-                    >
-                        <Icon name="search" size={16} />
-                    </button>
-                    <div className="wb-model">
-                        <button
-                            type="button"
-                            className="wb-pill"
-                            aria-haspopup="listbox"
-                            aria-expanded={modelOpen}
-                            onClick={() => setModelOpen((open) => !open)}
-                        >
-                            <Icon name="cat" size={16} />
-                            {agentName ? `${modelLabel} · ${agentName}` : modelLabel}
-                        </button>
-                        {modelOpen ? (
-                            <ul className="wb-model-menu" role="listbox">
-                                {/* 模型与代理各是一个 group,标题不是可选项(读屏不会把它当成选项) */}
-                                <li role="group" aria-label={t('models.model')}>
-                                    <ul>
-                                        {chatProfiles.length === 0 ? (
-                                            <li role="presentation" className="muted">
-                                                {t('wb.noModel')}
-                                            </li>
-                                        ) : null}
-                                        {chatProfiles.map((profile) => (
-                                            <li key={profile.id} role="presentation">
-                                                <button
-                                                    type="button"
-                                                    role="option"
-                                                    aria-selected={profile.id === activity?.profile?.id}
-                                                    onClick={() => void chooseModel(profile.id)}
-                                                >
-                                                    {profile.label}
-                                                </button>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </li>
-                                {narrow && agentChoices.length > 1 ? (
-                                    <li role="group" aria-label={t('agents.picker')}>
-                                        <span className="wb-search-label" aria-hidden="true">
-                                            {t('agents.picker')}
-                                        </span>
+                        {!narrow && !pageView && (activity?.agents.length ?? 0) > 0 ? (
+                            <label className="wb-top-agent" aria-label={t('agents.picker')}>
+                                <select
+                                    value={activity?.agentId ?? ''}
+                                    onChange={(e) => activity?.chooseAgent(e.target.value)}
+                                    data-testid="agent-picker"
+                                >
+                                    <option value="">{t('agents.pickerNone')}</option>
+                                    {activity?.agents.map((a) => (
+                                        <option key={a.id} value={a.id}>
+                                            {a.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                        ) : null}
+                        <div ref={themeRef} className="wb-model wb-theme-switch">
+                            <button
+                                type="button"
+                                className="wb-top-btn"
+                                title={t('settings.theme')}
+                                aria-haspopup="listbox"
+                                aria-expanded={themeOpen}
+                                onClick={() => {
+                                    setModelOpen(false);
+                                    setThemeOpen((open) => !open);
+                                }}
+                                data-testid="topbar-theme-btn"
+                            >
+                                <span>{t(THEME_LABEL_KEY[currentTheme])}</span>
+                            </button>
+                            {themeOpen ? (
+                                <ul className="wb-model-menu" role="listbox" aria-label={t('settings.theme')}>
+                                    {THEMES.filter((item) => item.ready).map((item) => (
+                                        <li key={item.id} role="presentation">
+                                            <button
+                                                type="button"
+                                                role="option"
+                                                aria-selected={item.id === currentTheme}
+                                                onClick={() => void chooseTheme(item.id)}
+                                            >
+                                                {t(THEME_LABEL_KEY[item.id])}
+                                            </button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : null}
+                        </div>
+                        <div className="wb-model">
+                            <button
+                                type="button"
+                                className="wb-pill"
+                                aria-haspopup="listbox"
+                                aria-expanded={modelOpen}
+                                onClick={() => {
+                                    setThemeOpen(false);
+                                    setModelOpen((open) => !open);
+                                }}
+                            >
+                                <Icon name="cat" size={16} />
+                                <span>{agentName ? `${modelLabel} · ${agentName}` : modelLabel}</span>
+                            </button>
+                            {modelOpen ? (
+                                <ul className="wb-model-menu" role="listbox">
+                                    {/* 模型与代理各是一个 group,标题不是可选项(读屏不会把它当成选项) */}
+                                    <li role="group" aria-label={t('models.model')}>
                                         <ul>
-                                            {agentChoices.map((agent) => (
-                                                <li key={`agent-${agent.id}`} role="presentation">
+                                            {chatProfiles.length === 0 ? (
+                                                <li role="presentation" className="muted">
+                                                    {t('wb.noModel')}
+                                                </li>
+                                            ) : null}
+                                            {chatProfiles.map((profile) => (
+                                                <li key={profile.id} role="presentation">
                                                     <button
                                                         type="button"
                                                         role="option"
-                                                        aria-selected={agent.id === (activity?.agentId ?? '')}
-                                                        onClick={() => {
-                                                            setModelOpen(false);
-                                                            activity?.chooseAgent(agent.id);
-                                                        }}
+                                                        aria-selected={profile.id === activeProfile?.id}
+                                                        onClick={() => void chooseModel(profile.id)}
                                                     >
-                                                        {agent.name}
+                                                        {profile.label}
                                                     </button>
                                                 </li>
                                             ))}
                                         </ul>
                                     </li>
-                                ) : null}
-                            </ul>
+                                    {narrow && agentChoices.length > 1 ? (
+                                        <li role="group" aria-label={t('agents.picker')}>
+                                            <span className="wb-search-label" aria-hidden="true">
+                                                {t('agents.picker')}
+                                            </span>
+                                            <ul>
+                                                {agentChoices.map((agent) => (
+                                                    <li key={`agent-${agent.id}`} role="presentation">
+                                                        <button
+                                                            type="button"
+                                                            role="option"
+                                                            aria-selected={agent.id === (activity?.agentId ?? '')}
+                                                            onClick={() => {
+                                                                setModelOpen(false);
+                                                                activity?.chooseAgent(agent.id);
+                                                            }}
+                                                        >
+                                                            {agent.name}
+                                                        </button>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        </li>
+                                    ) : null}
+                                </ul>
+                            ) : null}
+                        </div>
+                        {!narrow && !pageView ? (
+                            <nav className="wb-panel-seg" aria-label={t('wb.railLabel')}>
+                                {sidePanels.map((item) => {
+                                    const active = panel.open && panel.panel === item.id;
+                                    return (
+                                        <button
+                                            key={item.id}
+                                            type="button"
+                                            className={`wb-seg-btn${active ? ' on' : ''}`}
+                                            aria-label={t(item.label)}
+                                            aria-pressed={active}
+                                            title={t(item.label)}
+                                            onClick={() =>
+                                                active
+                                                    ? dispatch({ type: 'close' })
+                                                    : dispatch({ type: 'pin', panel: item.id })
+                                            }
+                                        >
+                                            <Icon name={item.icon} size={16} />
+                                            <span>{t(item.label)}</span>
+                                        </button>
+                                    );
+                                })}
+                            </nav>
                         ) : null}
                     </div>
                 </header>
@@ -895,205 +1044,213 @@ export function Workbench({
                         </div>
                     </div>
                 ) : null}
-                <ApprovalPanel currentSessionId={sessionId} onCount={onApprovals} />
-                {pending ? (
-                    <div className="card wb-confirm" role="dialog">
-                        <p>{pending.kind === 'all' ? t('nav.clearSessionsConfirm') : t('chat.deleteConfirm')}</p>
-                        <div className="row">
-                            <button
-                                type="button"
-                                className="danger"
-                                disabled={busy}
-                                onClick={() => void confirmPending()}
-                            >
-                                {t('nav.confirm')}
-                            </button>
-                            <button type="button" onClick={() => setPending(null)}>
-                                {t('nav.cancel')}
-                            </button>
-                        </div>
-                    </div>
-                ) : null}
-                {pageView ? (
-                    <main id="main" className="wb-page" tabIndex={-1}>
-                        {pageView}
-                    </main>
-                ) : (
-                    <main id="main" className="wb-stage" tabIndex={-1}>
-                        {/* 首页没有可见的标题:给读屏一个一级标题(新对话或会话标题) */}
-                        <h1 className="visually-hidden">{sessionTitle}</h1>
-                        {minimal && running.rows.length > 0 ? (
-                            // 工作态:球和面板之间竖排本轮工具的小胶囊,完成后淡出(ADR 0049 第 10.5 节)
-                            <ol className="wb-pills" aria-label={t('wb.running')} data-testid="wb-pills">
-                                {running.hidden > 0 ? (
-                                    // 超出上限的更早几条:和旧卡片的「还有 N 个」一样
-                                    <li
-                                        className="wb-pill-tool wb-pill-more"
-                                        title={t('wb.runningMore', { n: running.hidden })}
+                <div className="wb-workspace">
+                    <div className="wb-main-col">
+                        <ApprovalPanel currentSessionId={sessionId} onCount={onApprovals} />
+                        {pending ? (
+                            <div className="card wb-confirm" role="dialog">
+                                <p>
+                                    {pending.kind === 'all' ? t('nav.clearSessionsConfirm') : t('chat.deleteConfirm')}
+                                </p>
+                                <div className="row">
+                                    <button
+                                        type="button"
+                                        className="danger"
+                                        disabled={busy}
+                                        onClick={() => void confirmPending()}
                                     >
-                                        <span>+{running.hidden}</span>
-                                    </li>
-                                ) : null}
-                                {running.rows.map((row) => {
-                                    const icon = statusIcon(row.status);
-                                    return (
-                                        <li
-                                            key={row.callId}
-                                            className="wb-pill-tool"
-                                            data-status={row.status}
-                                            title={row.summary}
-                                        >
-                                            {icon ? (
-                                                <Icon name={icon} size={16} />
-                                            ) : (
-                                                <span className="wb-spin" aria-hidden="true" />
-                                            )}
-                                            <span>{row.name}</span>
-                                        </li>
-                                    );
-                                })}
-                            </ol>
-                        ) : null}
-                        {!minimal && running.rows.length > 0 ? (
-                            <div className="wb-glass wb-running" aria-live="polite">
-                                <h2>{t('wb.running')}</h2>
-                                {running.hidden > 0 ? (
-                                    <p className="wb-more-count">{t('wb.runningMore', { n: running.hidden })}</p>
-                                ) : null}
-                                {running.rows.map((row) => {
-                                    const icon = statusIcon(row.status);
-                                    return (
-                                        <div
-                                            key={row.callId}
-                                            className={`wb-tool${row.callId === activeRow?.callId ? ' active' : ''}`}
-                                        >
-                                            <span>{row.summary}</span>
-                                            <span className="state">
-                                                {icon ? (
-                                                    <Icon name={icon} size={16} />
-                                                ) : (
-                                                    <span className="wb-spin" aria-hidden="true" />
-                                                )}
-                                            </span>
-                                        </div>
-                                    );
-                                })}
+                                        {t('nav.confirm')}
+                                    </button>
+                                    <button type="button" onClick={() => setPending(null)}>
+                                        {t('nav.cancel')}
+                                    </button>
+                                </div>
                             </div>
                         ) : null}
-                        <ChatView
-                            key={sessionId ?? 'new'}
-                            sessionId={sessionId}
-                            onSessionsChanged={onSessionsChanged}
-                            workbench
-                            profileEpoch={epoch}
-                            onActivity={onActivity}
-                            askRef={askRef}
-                        />
-                    </main>
-                )}
-                {minimal && activeRow ? (
-                    // 右上角临时显示正在执行的工具名(ADR 0049 第 10.5 节)
-                    <div className="wb-now wb-glass" role="status" data-testid="wb-now">
-                        <span className="wb-spin" aria-hidden="true" />
-                        <span>{activeRow.name}</span>
-                    </div>
-                ) : null}
-                {panel.open ? (
-                    <aside className="wb-float wb-glass" aria-label={panelTitle(panel.panel)}>
-                        <header className="wb-float-head">
-                            <h2>{panelTitle(panel.panel)}</h2>
-                            <button
-                                type="button"
-                                className="wb-float-close"
-                                aria-label={t('wb.closePanel')}
-                                title={`${t('wb.closePanel')} (Esc)`}
-                                onClick={() => dispatch({ type: 'close' })}
-                            >
-                                <Icon name="x" size={16} />
-                            </button>
-                        </header>
-                        <div className="wb-panel">
-                            {panel.panel === 'files' ? (
-                                <FileTree
-                                    rootLabel={workspace.rootLabel}
-                                    roots={workspace.roots}
-                                    previews={workspace.previews}
-                                    selectedPath={selected}
-                                    extra={opened}
-                                    onSelect={setPicked}
-                                    onLine={onLine}
-                                />
-                            ) : null}
-                            {panel.panel === 'changes' ? (
-                                write && write.text ? (
-                                    <div className="wb-editor-wrap">
-                                        <p className="wb-note">
-                                            {t('wb.changesNote')}
-                                            {write.pending ? ` ${t('wb.changesPending')}` : ''}
-                                        </p>
-                                        <PreviewBody
-                                            path={write.path}
-                                            text={write.text}
-                                            truncatedByTool={false}
-                                            highlightLine={null}
-                                            added
-                                        />
+                        {pageView ? (
+                            <main id="main" className="wb-page" tabIndex={-1}>
+                                {pageView}
+                            </main>
+                        ) : (
+                            <main id="main" className="wb-stage" tabIndex={-1}>
+                                {/* 首页没有可见的标题:给读屏一个一级标题(新对话或会话标题) */}
+                                <h1 className="visually-hidden">{sessionTitle}</h1>
+                                {minimal && running.rows.length > 0 ? (
+                                    // 工作态:球和面板之间竖排本轮工具的小胶囊,完成后淡出(ADR 0049 第 10.5 节)
+                                    <ol className="wb-pills" aria-label={t('wb.running')} data-testid="wb-pills">
+                                        {running.hidden > 0 ? (
+                                            // 超出上限的更早几条:和旧卡片的「还有 N 个」一样
+                                            <li
+                                                className="wb-pill-tool wb-pill-more"
+                                                title={t('wb.runningMore', { n: running.hidden })}
+                                            >
+                                                <span>+{running.hidden}</span>
+                                            </li>
+                                        ) : null}
+                                        {running.rows.map((row) => {
+                                            const icon = statusIcon(row.status);
+                                            return (
+                                                <li
+                                                    key={row.callId}
+                                                    className="wb-pill-tool"
+                                                    data-status={row.status}
+                                                    title={row.summary}
+                                                >
+                                                    {icon ? (
+                                                        <Icon name={icon} size={16} />
+                                                    ) : (
+                                                        <span className="wb-spin" aria-hidden="true" />
+                                                    )}
+                                                    <span>{row.name}</span>
+                                                </li>
+                                            );
+                                        })}
+                                    </ol>
+                                ) : null}
+                                {!minimal && running.rows.length > 0 ? (
+                                    <div className="wb-glass wb-running" aria-live="polite">
+                                        <h2>{t('wb.running')}</h2>
+                                        {running.hidden > 0 ? (
+                                            <p className="wb-more-count">
+                                                {t('wb.runningMore', { n: running.hidden })}
+                                            </p>
+                                        ) : null}
+                                        {running.rows.map((row) => {
+                                            const icon = statusIcon(row.status);
+                                            return (
+                                                <div
+                                                    key={row.callId}
+                                                    className={`wb-tool${row.callId === activeRow?.callId ? ' active' : ''}`}
+                                                >
+                                                    <span>{row.summary}</span>
+                                                    <span className="state">
+                                                        {icon ? (
+                                                            <Icon name={icon} size={16} />
+                                                        ) : (
+                                                            <span className="wb-spin" aria-hidden="true" />
+                                                        )}
+                                                    </span>
+                                                </div>
+                                            );
+                                        })}
                                     </div>
-                                ) : (
-                                    <p className="wb-empty">{t('wb.changesEmpty')}</p>
-                                )
-                            ) : null}
-                            {panel.panel === 'mail' ? <MailPage key={panel.opened} /> : null}
-                            {panel.panel === 'code' ? <CodePanel view={code} /> : null}
-                            {panel.panel === 'memory' ? (
-                                <MemoryPage key={panel.opened} settings={settings} onSettings={onSettings} />
-                            ) : null}
-                            {panel.panel === 'browser' ? (
-                                browser ? (
-                                    <BrowserPanel
-                                        controller={browser}
-                                        pageUrl={page?.url ?? null}
-                                        fallback={
-                                            page ? (
-                                                <PreviewBody
-                                                    path={page.url}
-                                                    text={page.text}
-                                                    truncatedByTool={page.truncated}
-                                                    highlightLine={null}
-                                                    notice={t('wb.browserUntrusted')}
-                                                />
-                                            ) : (
-                                                <p className="wb-empty">{t('wb.browser.idle')}</p>
-                                            )
-                                        }
-                                    />
-                                ) : page ? (
-                                    <PreviewBody
-                                        path={page.url}
-                                        text={page.text}
-                                        truncatedByTool={page.truncated}
-                                        highlightLine={null}
-                                        notice={t('wb.browserUntrusted')}
-                                    />
-                                ) : (
-                                    <p className="wb-empty">{t('wb.browserEmpty')}</p>
-                                )
-                            ) : null}
+                                ) : null}
+                                <ChatView
+                                    key={sessionId ?? 'new'}
+                                    sessionId={sessionId}
+                                    onSessionsChanged={onSessionsChanged}
+                                    workbench
+                                    profileEpoch={epoch}
+                                    onActivity={onActivity}
+                                    askRef={askRef}
+                                />
+                            </main>
+                        )}
+                    </div>
+                    {minimal && activeRow ? (
+                        // 右上角临时显示正在执行的工具名(ADR 0049 第 10.5 节)
+                        <div className="wb-now wb-glass" role="status" data-testid="wb-now">
+                            <span className="wb-spin" aria-hidden="true" />
+                            <span>{activeRow.name}</span>
                         </div>
-                        <footer className="wb-status">
-                            <span>
-                                <Icon name="pulse" size={16} />{' '}
-                                {coreUp === false ? t('wb.statusDown') : t('wb.statusOk')}
-                            </span>
-                            {panel.panel === 'files' && activePreview ? (
-                                <span className="r">
-                                    <span>{t('wb.statusLine', { n: statusLine })}</span>
-                                    <span>{languageOf(activePreview.path) ?? t('wb.lang.plain')}</span>
+                    ) : null}
+                    {panel.open ? (
+                        <aside className="wb-float wb-glass" aria-label={panelTitle(panel.panel)}>
+                            <header className="wb-float-head">
+                                <h2>{panelTitle(panel.panel)}</h2>
+                                <button
+                                    type="button"
+                                    className="wb-float-close"
+                                    aria-label={t('wb.closePanel')}
+                                    title={`${t('wb.closePanel')} (Esc)`}
+                                    onClick={() => dispatch({ type: 'close' })}
+                                >
+                                    <Icon name="x" size={16} />
+                                </button>
+                            </header>
+                            <div className="wb-panel">
+                                {panel.panel === 'files' ? (
+                                    <FileTree
+                                        rootLabel={workspace.rootLabel}
+                                        roots={workspace.roots}
+                                        previews={workspace.previews}
+                                        selectedPath={selected}
+                                        extra={opened}
+                                        onSelect={setPicked}
+                                        onLine={onLine}
+                                    />
+                                ) : null}
+                                {panel.panel === 'changes' ? (
+                                    write && write.text ? (
+                                        <div className="wb-editor-wrap">
+                                            <p className="wb-note">
+                                                {t('wb.changesNote')}
+                                                {write.pending ? ` ${t('wb.changesPending')}` : ''}
+                                            </p>
+                                            <PreviewBody
+                                                path={write.path}
+                                                text={write.text}
+                                                truncatedByTool={false}
+                                                highlightLine={null}
+                                                added
+                                            />
+                                        </div>
+                                    ) : (
+                                        <p className="wb-empty">{t('wb.changesEmpty')}</p>
+                                    )
+                                ) : null}
+                                {panel.panel === 'mail' ? <MailPage key={panel.opened} /> : null}
+                                {panel.panel === 'code' ? <CodePanel view={code} /> : null}
+                                {panel.panel === 'memory' ? (
+                                    <MemoryPage key={panel.opened} settings={settings} onSettings={onSettings} />
+                                ) : null}
+                                {panel.panel === 'browser' ? (
+                                    browser ? (
+                                        <BrowserPanel
+                                            controller={browser}
+                                            pageUrl={page?.url ?? null}
+                                            fallback={
+                                                page ? (
+                                                    <PreviewBody
+                                                        path={page.url}
+                                                        text={page.text}
+                                                        truncatedByTool={page.truncated}
+                                                        highlightLine={null}
+                                                        notice={t('wb.browserUntrusted')}
+                                                    />
+                                                ) : (
+                                                    <p className="wb-empty">{t('wb.browser.idle')}</p>
+                                                )
+                                            }
+                                        />
+                                    ) : page ? (
+                                        <PreviewBody
+                                            path={page.url}
+                                            text={page.text}
+                                            truncatedByTool={page.truncated}
+                                            highlightLine={null}
+                                            notice={t('wb.browserUntrusted')}
+                                        />
+                                    ) : (
+                                        <p className="wb-empty">{t('wb.browserEmpty')}</p>
+                                    )
+                                ) : null}
+                            </div>
+                            <footer className="wb-status">
+                                <span>
+                                    <Icon name="pulse" size={16} />{' '}
+                                    {coreUp === false ? t('wb.statusDown') : t('wb.statusOk')}
                                 </span>
-                            ) : null}
-                        </footer>
-                    </aside>
-                ) : null}
+                                {panel.panel === 'files' && activePreview ? (
+                                    <span className="r">
+                                        <span>{t('wb.statusLine', { n: statusLine })}</span>
+                                        <span>{languageOf(activePreview.path) ?? t('wb.lang.plain')}</span>
+                                    </span>
+                                ) : null}
+                            </footer>
+                        </aside>
+                    ) : null}
+                </div>
             </div>
             {narrow && !minimal ? (
                 <nav className="wb-tabs" aria-label={t('wb.tabs')}>

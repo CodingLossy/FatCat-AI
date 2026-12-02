@@ -8,6 +8,7 @@ import { expandedId, type KnowledgeScene, pickNode, type ScreenNode } from '../k
 import { MAX_PARTICLES, orbEnergy, type OrbState, projectPoint, type Projection } from '../orb-model.js';
 import type { Hero, HeroMode, HeroOptions } from '../theme.js';
 import { addTick, currentQuality, fitCanvas, prefersReducedMotion } from '../voice-orb.js';
+import { drawBackdrop, drawStarSpike, loadBackdrop } from './backdrop.js';
 import {
     type HeroState,
     mixRgb,
@@ -23,6 +24,7 @@ import { drawTechKnowledge, type KnowledgePalette } from './tech-knowledge.js';
 import { starLift, TECH_STAR_COUNT, techConstellations, techLook, techStars } from './tech-model.js';
 
 interface Palette {
+    bg: string;
     stars: [string, string, string];
     fog: string;
     line: string;
@@ -42,6 +44,7 @@ function readPalette(el: HTMLElement): Palette {
     const cs = getComputedStyle(el);
     const get = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback;
     return {
+        bg: get('--bg', '#070a10'),
         stars: [get('--hero-star-a', '#fff'), get('--hero-star-b', '#b9a8ff'), get('--hero-star-c', '#5fe3c8')],
         fog: get('--hero-fog', '#5fe3c8'),
         line: get('--hero-line', '#e2e8ff'),
@@ -118,6 +121,93 @@ export function createTechHero(canvas: HTMLCanvasElement, options: HeroOptions):
             rotation: reduced ? 0.6 : angle + 0.6,
             tilt: reduced ? 0.3 : 0.3 + wobble * Math.sin(t * 0.9),
         };
+
+        const useBackdrop = options.backdrop !== false;
+        const pillarsImg = useBackdrop ? loadBackdrop('/themes/tech-pillars.webp') : null;
+        if (pillarsImg) {
+            const breathe = reduced ? 1 : 1.01 + 0.012 * Math.sin(t * 0.7) + 0.025 * lv;
+            drawBackdrop(g, pillarsImg, w, h, {
+                scale: breathe,
+                alpha: mode === 'knowledge' ? 0.52 : 0.92,
+                bgColor: palette.bg,
+            });
+
+            // 五态语音与宇宙轨道动效层
+            const tintCss = rgbString(tint.color);
+            const orbitCount = 3;
+            for (let oi = 0; oi < orbitCount; oi++) {
+                const rx = Math.min(w, h) * (0.28 + oi * 0.11);
+                const ry = rx * (0.36 + oi * 0.06);
+                const tiltA = -0.35 + oi * 0.42 + (reduced ? 0 : Math.sin(t * 0.4 + oi) * 0.04);
+                g.save();
+                g.translate(w * 0.54, h * 0.48);
+                g.rotate(tiltA);
+                g.strokeStyle = tint.amount > 0.15 ? tintCss : palette.line;
+                g.lineWidth = state === 'thinking' ? 1.2 : 0.85;
+                g.globalAlpha = (mode === 'knowledge' ? 0.16 : 0.28) + 0.22 * tint.amount;
+                g.beginPath();
+                g.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+                g.stroke();
+
+                // 轨道脉冲星点(思考态加速流转)
+                const speed = state === 'thinking' ? -1.9 - oi * 0.5 : state === 'listening' ? 0.65 : 0.32;
+                const theta = (reduced ? 1.1 : t * speed) + oi * 2.1;
+                const px = Math.cos(theta) * rx;
+                const py = Math.sin(theta) * ry;
+                g.fillStyle = tint.amount > 0.2 ? tintCss : palette.stars[2];
+                g.globalAlpha = mode === 'knowledge' ? 0.45 : 0.9;
+                g.beginPath();
+                g.arc(px, py, (state === 'thinking' ? 3.2 : 2.2) + lv * 1.5, 0, Math.PI * 2);
+                g.fill();
+                g.restore();
+            }
+
+            // 中心主恒星八芒星芒(说话时随音量电平实时扩张)
+            const starR = Math.min(w, h) * (0.055 + (state === 'speaking' ? 0.075 * lv : 0.015 * Math.sin(t * 1.8)));
+            drawStarSpike(
+                g,
+                w * 0.61,
+                h * 0.36,
+                starR,
+                tint.amount > 0.25 ? tintCss : palette.stars[0],
+                mode === 'knowledge' ? 0.45 : 0.88,
+            );
+
+            // 检测到人声:向外扩散翠青脉冲环
+            if (!reduced && heroState === 'heard') {
+                const wave = (t * 1.35) % 1;
+                g.save();
+                g.strokeStyle = tintCss;
+                g.lineWidth = 2 * (1 - wave);
+                g.globalAlpha = (1 - wave) * 0.75;
+                g.beginPath();
+                g.arc(w * 0.56, h * 0.46, Math.min(w, h) * (0.08 + wave * 0.38), 0, Math.PI * 2);
+                g.stroke();
+                g.restore();
+            }
+            g.globalAlpha = 1;
+
+            if (mode === 'knowledge' && scene) {
+                if (!reduced && lastLayoutMs && !scene.selectedId)
+                    layoutT += Math.min(0.1, (nowMs - lastLayoutMs) / 1000);
+                lastLayoutMs = nowMs;
+                screen = drawTechKnowledge(
+                    g,
+                    scene,
+                    {
+                        cx: proj.cx,
+                        cy: proj.cy,
+                        radius: R,
+                        tSec: layoutT,
+                        explode: reduced ? 1 : (nowMs - explodeAt) / 650,
+                        from: explodeFrom,
+                    },
+                    palette.knowledge,
+                );
+            } else screen = [];
+            g.globalAlpha = 1;
+            return;
+        }
 
         // 内部星云雾
         const fog = g.createRadialGradient(proj.cx, proj.cy, 0, proj.cx, proj.cy, proj.radius);

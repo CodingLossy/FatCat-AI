@@ -47,3 +47,11 @@ path = [
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 尹绪柏 (Theodore Yin)"
 SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = [
+    "apps/web/public/themes/*.webp",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "NONE"
+SPDX-License-Identifier = "CC0-1.0"

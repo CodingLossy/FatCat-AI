@@ -277,7 +277,7 @@ test('语音优先:点按说话、字幕、文字弹窗发送后收起(ADR 0049 
     await expect(talk).toHaveAttribute('aria-label', /^点一下开始说话/);
     await expect(page.getByTestId('voice-keyboard')).toHaveCount(0);
     await expect(page.getByTestId('voice-history')).toHaveCount(0);
-    await expect(page.locator('.wb-capsule')).toBeHidden();
+    await expect(page.locator('.wb-topbar')).toBeHidden();
     await expect(page.getByTestId('wb-logo')).toBeVisible();
     await expect(page.getByRole('textbox', { name: /^输入消息/ })).toHaveCount(0);
     await expect(page.getByTestId('voice-button')).toHaveCount(0);
@@ -546,7 +546,7 @@ test('极简主界面:三套主题的空闲 / 聆听 / 思考,手机不横向溢
         const talk = page.getByTestId('voice-talk');
         await expect(talk).toBeVisible();
         // 主界面上没有胶囊、代理下拉、说话 / 打字按钮和「查看完整对话」
-        await expect(page.locator('.wb-capsule')).toBeHidden();
+        await expect(page.locator('.wb-topbar')).toBeHidden();
         await expect(page.locator('.wb-side')).toBeHidden();
         await expect(page.getByTestId('agent-picker')).toHaveCount(0);
         await expect(page.getByTestId('voice-status')).toHaveText('FatCat');

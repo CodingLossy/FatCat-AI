@@ -309,6 +309,8 @@ export function ChatView({
         popupOpenRef.current = popupOpen;
     }, [popupOpen]);
     const [showHistory, setShowHistory] = useState(false);
+    /** 手动切入独立语音舞台(日常文字工作台下点击输入框「语音模式」触发)。 */
+    const [voiceStageOpen, setVoiceStageOpen] = useState(false);
     /** 手机上的手势(ADR 0049 第 10.3 节):长按球打开文字弹窗,上滑打开完整对话。 */
     const touch = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout> | null } | null>(null);
     /** 长按已经打开了弹窗:接下来那次 click 不再当成点球。 */
@@ -865,7 +867,7 @@ export function ChatView({
         [sessionId],
     );
 
-    const minimal = voiceFirst && !showHistory;
+    const minimal = (voiceFirst && !showHistory) || voiceStageOpen;
 
     // 连续语音默认开着(ADR 0049 第 10.3 节):主界面打开、或从后台回来时自动开始聆听;
     // 麦克风没授权过、用户点球暂停过、或静音超时之后不自动打开,等用户点球
@@ -1053,7 +1055,7 @@ export function ChatView({
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={onKeyDown}
                     onPaste={onPaste}
-                    rows={3}
+                    rows={2}
                 />
                 <input
                     ref={fileInput}
@@ -1067,29 +1069,46 @@ export function ChatView({
                         e.target.value = '';
                     }}
                 />
-                {voiceEnabled && !voiceFirst ? talkButton(false) : null}
-                <button
-                    type="button"
-                    title={t('chat.attachHint')}
-                    onClick={() => fileInput.current?.click()}
-                    disabled={uploading || images.length >= MAX_ATTACHMENTS_PER_MESSAGE}
-                >
-                    {t('chat.attachImage')}
-                </button>
-                {live ? (
-                    <button type="button" onClick={() => void stop()} disabled={!live.runId}>
-                        {t('chat.stop')}
-                    </button>
-                ) : (
-                    <button
-                        type="button"
-                        className="primary"
-                        onClick={() => void submit()}
-                        disabled={(!input.trim() && images.length === 0) || uploading || noVision}
-                    >
-                        {t('chat.send')}
-                    </button>
-                )}
+                <div className="composer-bar">
+                    <div className="composer-actions-left">
+                        <button
+                            type="button"
+                            className="composer-ghost"
+                            title={t('chat.attachHint')}
+                            onClick={() => fileInput.current?.click()}
+                            disabled={uploading || images.length >= MAX_ATTACHMENTS_PER_MESSAGE}
+                        >
+                            {t('chat.attachImage')}
+                        </button>
+                        {voiceEnabled && !voiceFirst ? talkButton(false) : null}
+                        {!voiceFirst ? (
+                            <button
+                                type="button"
+                                className="composer-voice-btn"
+                                onClick={() => setVoiceStageOpen(true)}
+                                data-testid="enter-voice-mode"
+                            >
+                                {t('voice.enterMode')}
+                            </button>
+                        ) : null}
+                    </div>
+                    <div className="composer-actions-right">
+                        {live ? (
+                            <button type="button" onClick={() => void stop()} disabled={!live.runId}>
+                                {t('chat.stop')}
+                            </button>
+                        ) : (
+                            <button
+                                type="button"
+                                className="primary"
+                                onClick={() => void submit()}
+                                disabled={(!input.trim() && images.length === 0) || uploading || noVision}
+                            >
+                                {t('chat.send')}
+                            </button>
+                        )}
+                    </div>
+                </div>
             </div>
         </div>
     );
@@ -1193,6 +1212,20 @@ export function ChatView({
                     touch.current = null;
                 }}
             >
+                {voiceStageOpen ? (
+                    <button
+                        type="button"
+                        className="voice-exit-btn"
+                        onClick={() => {
+                            if (conversation.active) endConversation('user');
+                            setVoiceStageOpen(false);
+                            if (voiceFirst) setShowHistory(true);
+                        }}
+                        data-testid="exit-voice-mode"
+                    >
+                        ← {t('voice.exitMode')}
+                    </button>
+                ) : null}
                 {conversation.active ? (
                     <div className="mic-on" role="status" data-testid="mic-on">
                         <span className="mic-on-dot" aria-hidden="true" />
@@ -1289,31 +1322,67 @@ export function ChatView({
                     </button>
                 </div>
             ) : null}
-            <div className="chat-head">
-                <VoiceIndicator state={indicatorState} label={indicatorLabel} level={level} />
-                {agents.length > 0 ? (
-                    <label className="agent-picker small">
-                        {t('agents.picker')}{' '}
-                        <select
-                            value={agentId}
-                            onChange={(e) => chooseAgent(e.target.value)}
-                            data-testid="agent-picker"
-                        >
-                            <option value="">{t('agents.pickerNone')}</option>
-                            {agents.map((a) => (
-                                <option key={a.id} value={a.id}>
-                                    {a.name}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-                ) : null}
-                {sessionId ? (
-                    <button type="button" className="link small" onClick={() => void deleteSession()}>
-                        {t('chat.delete')}
-                    </button>
-                ) : null}
-            </div>
+            {blank ? (
+                <div className="chat-welcome">
+                    <VoiceIndicator state={indicatorState} label={indicatorLabel} level={level} />
+                    {workbench && !voiceFirst ? (
+                        <div className="welcome-prompts" aria-label={t('wb.quickPrompts')}>
+                            {([t('wb.prompt.mail'), t('wb.prompt.memory'), t('wb.prompt.code')] as const).map(
+                                (prompt) => (
+                                    <button
+                                        key={prompt}
+                                        type="button"
+                                        className="welcome-chip"
+                                        onClick={() => {
+                                            setInput(prompt);
+                                            textarea.current?.focus();
+                                        }}
+                                    >
+                                        {prompt}
+                                    </button>
+                                ),
+                            )}
+                            <button
+                                type="button"
+                                className="welcome-chip welcome-chip-accent"
+                                onClick={() => setVoiceStageOpen(true)}
+                            >
+                                {t('voice.enterMode')}
+                            </button>
+                        </div>
+                    ) : null}
+                </div>
+            ) : workbench ? (
+                <div className="chat-voice-bar" data-active={indicatorState !== 'idle' ? '' : undefined}>
+                    <VoiceIndicator state={indicatorState} label={indicatorLabel} level={level} />
+                </div>
+            ) : (
+                <div className="chat-head">
+                    <VoiceIndicator state={indicatorState} label={indicatorLabel} level={level} />
+                    {agents.length > 0 ? (
+                        <label className="agent-picker small">
+                            {t('agents.picker')}{' '}
+                            <select
+                                value={agentId}
+                                onChange={(e) => chooseAgent(e.target.value)}
+                                data-testid="agent-picker"
+                            >
+                                <option value="">{t('agents.pickerNone')}</option>
+                                {agents.map((a) => (
+                                    <option key={a.id} value={a.id}>
+                                        {a.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                    ) : null}
+                    {sessionId ? (
+                        <button type="button" className="link small" onClick={() => void deleteSession()}>
+                            {t('chat.delete')}
+                        </button>
+                    ) : null}
+                </div>
+            )}
             {
                 <div className="messages" data-testid="messages">
                     {blank && indicatorState !== 'idle' ? <p className="muted empty">{t('chat.empty')}</p> : null}

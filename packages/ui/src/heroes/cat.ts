@@ -10,6 +10,7 @@ import type { Hero, HeroMode, HeroOptions } from '../theme.js';
 import { addTick, currentQuality, fitCanvas, prefersReducedMotion } from '../voice-orb.js';
 import { type AnchoredKnowledgePalette, drawAnchoredKnowledge } from './anchored-knowledge.js';
 import { CAT_FACE, catPose, catStrokes, catWhiskers, flowGlow, outlineAnchors, posePoint } from './cat-model.js';
+import { drawBackdrop, loadBackdrop } from './backdrop.js';
 import {
     type HeroState,
     mixRgb,
@@ -23,6 +24,7 @@ import {
 } from './state-tint.js';
 
 interface Palette {
+    bg: string;
     line: string;
     spark: string;
     core: string;
@@ -36,6 +38,7 @@ function readPalette(el: HTMLElement): Palette {
     const get = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback;
     const line = get('--cat-line', '#f28c38');
     return {
+        bg: get('--bg', '#fff9f2'),
         line,
         spark: get('--cat-spark', '#ffb061'),
         core: get('--cat-spark-core', '#ffffff'),
@@ -140,6 +143,98 @@ export function createCatHero(canvas: HTMLCanvasElement, options: HeroOptions): 
             const q = posePoint(part, p, pose);
             return [cx + q[0] * R, cy + q[1] * R] as const;
         };
+
+        const catImg = options.backdrop !== false ? loadBackdrop('/themes/cat-editorial.webp') : null;
+        if (catImg) {
+            const lv = level ?? 0;
+            const breathe = reduced ? 1 : 1.008 + 0.008 * Math.sin(t * 1.1) + 0.02 * lv;
+            drawBackdrop(g, catImg, w, h, {
+                scale: breathe,
+                alpha: knowledge ? 0.65 : 0.96,
+                bgColor: palette.bg,
+                focusY: 0.48,
+            });
+
+            // 检测到人声:猫耳上方浮现灵动翠绿声纹双弧
+            if (!reduced && heroState === 'heard') {
+                g.save();
+                g.strokeStyle = rgbString(tint.color);
+                g.lineWidth = 2;
+                for (let ai = 0; ai < 2; ai++) {
+                    const p = (t * 1.6 + ai * 0.45) % 1;
+                    g.globalAlpha = (1 - p) * 0.75;
+                    g.beginPath();
+                    g.arc(w * 0.5, h * 0.24, Math.min(w, h) * (0.06 + p * 0.14), -Math.PI * 0.82, -Math.PI * 0.18);
+                    g.stroke();
+                }
+                g.restore();
+            }
+
+            // 聆听 / 思考 / 说话:围绕猫咪的丝线流光与弹性声波环
+            if (!reduced && !knowledge) {
+                const ringR = Math.min(w, h) * (0.31 + lv * 0.06 + 0.012 * Math.sin(t * 2));
+                if (state === 'speaking' || state === 'listening') {
+                    g.save();
+                    g.strokeStyle = tint.amount > 0.15 ? rgbString(tint.color) : palette.line;
+                    g.lineWidth = 1.4 + lv * 1.4;
+                    g.globalAlpha = state === 'speaking' ? 0.28 + lv * 0.35 : 0.24;
+                    g.setLineDash([6, 8]);
+                    g.beginPath();
+                    g.arc(w * 0.5, h * 0.48, ringR, 0, Math.PI * 2);
+                    g.stroke();
+                    g.restore();
+                }
+
+                // 沿左右漂浮轨线游走的小光点(思考态加速)
+                const count = 8;
+                const speed = state === 'thinking' ? 1.4 : state === 'listening' ? 0.7 : 0.35;
+                g.save();
+                g.fillStyle = tint.amount > 0.2 ? rgbString(tint.color) : palette.spark;
+                for (let i = 0; i < count; i++) {
+                    const ang = (i / count) * Math.PI * 2 + t * speed;
+                    const px = w * 0.5 + Math.cos(ang) * Math.min(w, h) * 0.38;
+                    const py = h * 0.48 + Math.sin(ang * 2) * Math.min(w, h) * 0.18;
+                    g.globalAlpha = 0.45 + 0.4 * Math.sin(t * 2.2 + i);
+                    g.beginPath();
+                    g.arc(px, py, (state === 'thinking' ? 3 : 2.2) + lv * 1.4, 0, Math.PI * 2);
+                    g.fill();
+                }
+                g.restore();
+            }
+            g.globalAlpha = 1;
+
+            if (knowledge && scene) {
+                if (!reduced && lastLayoutMs && !scene.selectedId)
+                    layoutT += Math.min(0.1, (nowMs - lastLayoutMs) / 1000);
+                lastLayoutMs = nowMs;
+                const anchors = outlineAnchors(STROKES, scene.roots.length);
+                screen = drawAnchoredKnowledge(
+                    g,
+                    scene,
+                    {
+                        w,
+                        h,
+                        radius: R,
+                        tSec: layoutT,
+                        explode: reduced ? 1 : (nowMs - explodeAt) / 650,
+                        base: { x: w * 0.5, y: h * 0.42 },
+                        avoid: { x: w * 0.5, y: h * 0.42, r: Math.min(w, h) * 0.16 },
+                        style: 'whisker',
+                        rootAt: (i) => {
+                            const a = anchors[i];
+                            const st = a ? STROKES[a.stroke] : undefined;
+                            const p = st?.points[a!.index];
+                            if (!st || !p) return { x: w * 0.5, y: h * 0.5 };
+                            const q = S(st.part, p);
+                            return { x: q[0], y: q[1] };
+                        },
+                    },
+                    palette.knowledge,
+                );
+            } else screen = [];
+            g.globalAlpha = 1;
+            return;
+        }
 
         g.lineCap = 'round';
         g.lineJoin = 'round';
