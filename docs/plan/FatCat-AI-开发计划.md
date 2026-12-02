@@ -813,3 +813,8 @@ Copyright (C) 2026 尹绪柏 (Theodore Yin). All rights reserved for commercial 
 - 只测量、不设门禁(ADR 0041 不变);不改默认运行参数;新增记录文件 `.github/perf-baseline.json`。
 - 可访问性、更多渠道、治理文档在这一组之后再排序;第 16 节已定决策不变。
 
+### 2026-12-02(M13 持续:可访问性,ADR 0055;业主选定)
+- 性能基线与三处修复(#163–#170)完成后,M13「持续」里先做可访问性:目标 WCAG 2.2 AA,覆盖键盘操作、屏幕阅读器、对比度与减少动态效果;方案见 `docs/milestones/M13-plan.md`「可访问性」一节。
+- 只改 Web UI,`/api/v1` 不变;新增开发依赖 `axe-core`(MPL-2.0,只以未修改库形式使用)。
+- 更多渠道(Telegram 先)、治理文档在这一组之后再排序;第 16 节已定决策不变。
+
