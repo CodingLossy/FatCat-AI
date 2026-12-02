@@ -247,6 +247,89 @@ describe('messages', () => {
     });
 });
 
+describe('messages:组装上下文的查询(ADR 0054 第 7 节 PR 6)', () => {
+    /** 会话:1 user,2 assistant(被 4 替代),3 user(有子消息 5),4 assistant(重新生成,parent = 2),5 assistant(parent = 3),6 user。 */
+    function seedRegenerated() {
+        const { repos, ownerId } = t;
+        const session = repos.sessions.create(ownerId, { title: 'ctx' });
+        const add = (role: 'user' | 'assistant', body: string, parentMessageId?: string) =>
+            repos.messages.append(ownerId, session.id, {
+                role,
+                parts: text(body),
+                status: 'complete',
+                ...(parentMessageId ? { parentMessageId } : {}),
+            });
+        const u1 = add('user', 'q1');
+        const a2 = add('assistant', 'old answer');
+        const u3 = add('user', 'q2');
+        const a4 = add('assistant', 'new answer', a2.id);
+        const a5 = add('assistant', 'answer to q2', u3.id);
+        const u6 = add('user', 'q3');
+        return { session, u1, a2, u3, a4, a5, u6 };
+    }
+
+    it('listForContext 只返回 afterSeq < seq < beforeSeq,排除被替代的助手消息,有子消息的用户消息照常返回', () => {
+        const { session, u1, a2, u3, a4, a5, u6 } = seedRegenerated();
+        const ids = (after: number, before: number) =>
+            t.repos.messages.listForContext(t.ownerId, session.id, after, before).map((m) => m.id);
+        expect(ids(0, 99)).toEqual([u1.id, u3.id, a4.id, a5.id, u6.id]);
+        expect(ids(0, 99)).not.toContain(a2.id);
+        expect(ids(u1.seq, u6.seq)).toEqual([u3.id, a4.id, a5.id]);
+        // 与原来的 listBefore + isSuperseded 结果一致
+        const old = t.repos.messages
+            .listBefore(t.ownerId, session.id, 99)
+            .filter((m) => m.role !== 'assistant' || !t.repos.messages.isSuperseded(m.id))
+            .map((m) => m.id);
+        expect(ids(0, 99)).toEqual(old);
+    });
+
+    it('listForContext 换一个 owner 查同一会话返回空', () => {
+        const { session } = seedRegenerated();
+        expect(t.repos.messages.listForContext('someone-else', session.id, 0, 99)).toEqual([]);
+    });
+
+    it('hasUserBefore:只有当前用户消息时 false,之前有用户消息时 true,seq >= beforeSeq 的不算', () => {
+        const { repos, ownerId } = t;
+        const session = repos.sessions.create(ownerId, { title: 'first' });
+        const first = repos.messages.append(ownerId, session.id, {
+            role: 'user',
+            parts: text('a'),
+            status: 'complete',
+        });
+        const reply = repos.messages.append(ownerId, session.id, {
+            role: 'assistant',
+            parts: text('b'),
+            status: 'complete',
+        });
+        expect(repos.messages.hasUserBefore(ownerId, session.id, reply.seq, first.id)).toBe(false);
+        const second = repos.messages.append(ownerId, session.id, {
+            role: 'user',
+            parts: text('c'),
+            status: 'complete',
+        });
+        const later = repos.messages.append(ownerId, session.id, {
+            role: 'assistant',
+            parts: text('d'),
+            status: 'complete',
+        });
+        expect(repos.messages.hasUserBefore(ownerId, session.id, later.seq, second.id)).toBe(true);
+        // 第一条用户消息之前没有别的用户消息;second 的 seq 不小于 beforeSeq,不算
+        expect(repos.messages.hasUserBefore(ownerId, session.id, first.seq, 'none')).toBe(false);
+        expect(repos.messages.hasUserBefore(ownerId, session.id, second.seq, first.id)).toBe(false);
+    });
+
+    it('迁移 0027 建了 idx_messages_parent,按 parent_message_id 查询走这个索引', () => {
+        const indexes = (t.conn.sqlite.prepare('PRAGMA index_list(messages)').all() as { name: string }[]).map(
+            (i) => i.name,
+        );
+        expect(indexes).toContain('idx_messages_parent');
+        const plan = t.conn.sqlite
+            .prepare('EXPLAIN QUERY PLAN SELECT 1 FROM messages WHERE parent_message_id = ?')
+            .all('x') as { detail: string }[];
+        expect(plan.map((p) => p.detail).join(' ')).toContain('idx_messages_parent');
+    });
+});
+
 describe('events', () => {
     it('seq 单调递增,可按 owner 或运行补发', () => {
         const { session, run } = seedConversation();

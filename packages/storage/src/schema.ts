@@ -388,8 +388,8 @@ export type TableName = keyof typeof TABLE_COLUMNS;
 
 const camel = (s: string) => s.replace(/_([a-z])/g, (_, ch: string) => ch.toUpperCase());
 
-/** 生成 `col AS "camelCol", …` 的 SELECT 列表;prefix 用于联表时限定表名。 */
-export function selectList(table: TableName, prefix = table): string {
+/** 生成 `col AS "camelCol", …` 的 SELECT 列表;prefix 用于联表时限定表名或别名。 */
+export function selectList(table: TableName, prefix: string = table): string {
     return TABLE_COLUMNS[table].map((c) => `${prefix}.${c} AS "${camel(c)}"`).join(', ');
 }
 

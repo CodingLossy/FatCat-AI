@@ -121,3 +121,10 @@
 - `scripts/perf/backup.mjs`:先造 1 万条记忆、9600 个文件、200 轮会话的数据目录;删除一个空的受邀账户来触发服务器进程里的在线备份(`backupDatabase`,和升级前备份是同一个函数,不为测试另开接口),同时每 10 ms 发一个 GET,一直发到删除完成;再把数据目录复制到新目录、用这份备份替换 `db.sqlite`,测启动到 `/healthz` 正常的耗时,并核对记忆和会话。和 2.5 节不同:没有直接复用 2.2、2.3 跑完的数据目录(那几个 job 各自独立),而是在同一个脚本里造同样规模的数据。
 - `scripts/perf/lib.mjs`:`startServer` 加第三个参数 `{ prepare, waitMs }`,返回 `startMs`。
 - 全部数值(GitHub runner 上 `dedb9c4` 的那次运行)记进 `.github/perf-baseline.json`;结论写在 `docs/milestones/perf-baseline.md`。备份 job 合并后第一次在 main 上跑完再补它的记录值。
+
+### PR 6 `perf/session-context`(发现 1 的修复,已采纳)
+
+- 根因三条:① `buildContext()` 每轮用 `listBefore()` 读出整个会话的全部消息(逐条解析 JSON),再在 JS 里按 `seq > covered` 过滤;② 对每条助手消息调一次 `isSuperseded()`,它的 `WHERE parent_message_id = ?` 没有索引,每次全表扫描;③ `memoryFor()` 为了算 `firstTurn` 又整段读一次 `listBefore()`。
+- 改法:迁移 0027 加部分索引 `idx_messages_parent`(只加索引,不改数据);`messages` 仓储新增 `listForContext(ownerId, sessionId, afterSeq, beforeSeq)`(只读摘要之后、本轮之前的消息,在 SQL 里用 `NOT EXISTS` 排除被替代的助手消息)和 `hasUserBefore(...)`(`LIMIT 1`);`buildContext` / `memoryFor` 改用这两个方法,不再调用 `listBefore` / `isSuperseded`。摘要、`planContext` 和输出顺序不变。
+- 本机前后对比(Linux x64,Node 24,`pnpm perf:long-session`):第 1–50 轮每轮 P50 10.5 → 9.7 ms,第 451–500 轮 67.3 → 35.7 ms,斜率减半;首 token 三种条件都在原来的范围内。
+- **剩下的增长不在读取上**:假模型每轮回复 2000 字,上下文预算(8192 × 0.4)每轮都装不下,于是每轮都新压缩出一条摘要;`buildContext` 把 `session_summaries` 里这个会话的**全部**摘要拼成一个系统消息发给模型。实测第 120 轮时已有 118 条摘要、共 23.6 万字,第 500 轮约 100 万字。这既是剩下的线性开销,也意味着真实模型下摘要块会随会话变长无限增长、最终超出上下文窗口。按业主给定的范围本 PR 不改摘要逻辑,作为新发现记进 `docs/milestones/perf-baseline.md`(发现 7),由业主决定。

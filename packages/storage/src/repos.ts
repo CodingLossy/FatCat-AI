@@ -361,6 +361,17 @@ export function createRepositories(conn: Connection, options: RepoOptions = {}) 
         before: sqlite.prepare<[string, string, number], MessageRow>(
             `${messageSelect} WHERE owner_id = ? AND session_id = ? AND seq < ? ORDER BY seq`,
         ),
+        // 组装模型上下文:摘要之后、本轮之前的消息,去掉被重新生成替代的助手消息(ADR 0054 第 7 节 PR 6)
+        forContext: sqlite.prepare<[string, string, number, number], MessageRow>(
+            `SELECT ${selectList('messages', 'm')} FROM messages m
+             WHERE m.owner_id = ? AND m.session_id = ? AND m.seq > ? AND m.seq < ?
+               AND NOT (m.role = 'assistant' AND EXISTS (SELECT 1 FROM messages c WHERE c.parent_message_id = m.id))
+             ORDER BY m.seq`,
+        ),
+        hasUserBefore: sqlite.prepare<[string, string, number, string], { one: number }>(
+            `SELECT 1 AS one FROM messages
+             WHERE owner_id = ? AND session_id = ? AND role = 'user' AND seq < ? AND id <> ? LIMIT 1`,
+        ),
         hasChild: sqlite.prepare<[string], { n: number }>(
             'SELECT count(*) AS n FROM messages WHERE parent_message_id = ?',
         ),
@@ -422,6 +433,17 @@ export function createRepositories(conn: Connection, options: RepoOptions = {}) 
         /** 会话中 seq 小于 beforeSeq 的全部消息(组装模型上下文用),按 seq 升序。 */
         listBefore(ownerId: string, sessionId: string, beforeSeq: number): Message[] {
             return messageQ.before.all(ownerId, sessionId, beforeSeq).map(toMessage);
+        },
+        /**
+         * 组装模型上下文用:afterSeq < seq < beforeSeq 的消息,按 seq 升序;被重新生成替代的助手消息
+         * (有消息以它为 parentMessageId)在 SQL 里就排除,和 `role !== 'assistant' || !isSuperseded(id)` 等价。
+         */
+        listForContext(ownerId: string, sessionId: string, afterSeq: number, beforeSeq: number): Message[] {
+            return messageQ.forContext.all(ownerId, sessionId, afterSeq, beforeSeq).map(toMessage);
+        },
+        /** 会话里 seq 小于 beforeSeq、且不是 excludeId 的用户消息是否存在(判断是不是第一轮)。 */
+        hasUserBefore(ownerId: string, sessionId: string, beforeSeq: number, excludeId: string): boolean {
+            return messageQ.hasUserBefore.get(ownerId, sessionId, beforeSeq, excludeId) !== undefined;
         },
         /** 是否已被重新生成的回复替代(有消息以它为 parentMessageId)。 */
         isSuperseded(id: string): boolean {

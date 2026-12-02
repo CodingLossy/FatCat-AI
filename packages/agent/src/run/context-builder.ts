@@ -57,15 +57,17 @@ export async function memoryFor(
     const { repos } = options;
     try {
         const user = repos.messages.get(input.ownerId, run.userMessageId);
-        const earlier = repos.messages
-            .listBefore(input.ownerId, input.sessionId, run.assistantSeq)
-            .filter((m) => m.role === 'user' && m.id !== run.userMessageId);
         return await options.memoryContext(
             {
                 ownerId: input.ownerId,
                 sessionId: input.sessionId,
                 query: user ? textOf(user) : '',
-                firstTurn: earlier.length === 0,
+                firstTurn: !repos.messages.hasUserBefore(
+                    input.ownerId,
+                    input.sessionId,
+                    run.assistantSeq,
+                    run.userMessageId,
+                ),
                 contextWindow: input.profile.contextWindow ?? DEFAULT_CONTEXT_WINDOW,
                 runId: run.runId,
             },
@@ -98,14 +100,10 @@ export async function buildContext(
     const { repos } = options;
     const summaries = repos.summaries.list(sessionId);
     const covered = summaries.at(-1)?.toSeq ?? 0;
+    // 只读摘要之后的消息,被替代的回复在 SQL 里已排除(ADR 0054 第 7 节 PR 6:原来每轮读整个会话并逐条查替代)
     const eligible = repos.messages
-        .listBefore(ownerId, sessionId, beforeSeq)
-        .filter((m) => m.seq > covered)
-        .filter(
-            (m) =>
-                m.role !== 'assistant' ||
-                (m.status === 'complete' && textOf(m) !== '' && !repos.messages.isSuperseded(m.id)),
-        );
+        .listForContext(ownerId, sessionId, covered, beforeSeq)
+        .filter((m) => m.role !== 'assistant' || (m.status === 'complete' && textOf(m) !== ''));
     const plan = planContext(eligible, profile.contextWindow ?? DEFAULT_CONTEXT_WINDOW);
     if (plan.toCompress.length > 0 && options.summarize) {
         try {
