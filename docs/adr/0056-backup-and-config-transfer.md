@@ -209,3 +209,17 @@ Docker 里在容器内运行同一个命令(停掉主进程,用 `docker compose 
 3. **本轮不提供网页下载完整备份**(第 5 节)。推荐:同意。完整备份里有全部数据,通过网页传输增加泄露面;需要拷走时直接复制备份目录。
 4. **每天 03:00 自动备份、保留 7 份**(第 1 节第 3 条)。推荐:同意,管理员可以改或关掉。30 MiB 的库在线备份约 0.2 s,附件多时以复制文件为主,不影响白天使用。
 5. **导入时同名默认跳过,MCP 和任务导入后默认停用**(第 4.4 节)。推荐:同意。不会悄悄覆盖现有配置,也不会让导入的文件直接在本机执行命令。
+
+## 10. 实现记录
+
+### PR 2 `feat/full-backup`(2026-12-03)
+
+- 代码:`apps/server/src/full-backup.ts`(复制、清单、校验、按类别保留)、`backup-service.ts`(每日自动)、`backup-cli.ts`(`backup create / list / verify`)、`routes/backups.ts`(`GET` / `POST /api/v1/admin/backups`、`PATCH /api/v1/admin/backups/settings`,标 `x-fatcat-admin`);`packages/shared/src/backups.ts`;设置页 `apps/web/src/BackupSection.tsx`(「系统设置 → 备份」)。
+- 先复制到 `<名字>.partial/`,全部写完、清单写好后再改名;超过一天的 `.partial` 目录在下一次备份时删掉(更新的可能是另一个进程正在做的)。同一个备份目录同一进程里同时只跑一个(第二个回 `busy`,接口 409)。
+- 空间检查:要复制的总大小 × 1.2 和备份目录所在磁盘的可用空间比,不够就不开始(`no_space`,接口 409),不留下半成品。
+- 升级前备份:`packages/storage` 的 `migrate` 新增 `beforeMigrate` 钩子,在原有单库备份之后、第一个迁移之前调用;库里已有数据才调用,抛错时一个迁移都不执行,服务器不启动。清单里的 `schema` 写迁移前的号。
+- 和方案的出入(都是更简单的做法):
+  1. 每日自动备份的设置写在数据目录的 `backup.json`(`enabled`、`hour`、`keep`),不放 `jobs_state`:`jobs_state` 按账户分,而这个设置是整个安装的。坏文件或越界的值回到默认。
+  2. 立即备份和改设置没有写审计日志:审计表的动作是按工具定义的枚举,加一类要改协议;改为写本地日志(`full backup created` / `full backup failed`,只有路径、数量和错误信息)。设置页显示最近一次结果(只在内存里,重启后清空)。
+  3. 错误码沿用现有的:`busy` 和 `no_space` 回 409 `conflict`,其他失败回 500 `internal`,不新增错误码。
+- 测试:`full-backup.test.ts`(内容与排除项、明文密钥标记、改一个字节和少文件时校验失败、清单路径越界、按类别保留、空间不够、同时只跑一个、`FATCAT_AI_BACKUP_DIR`)、`backup-service.test.ts`(设置纠正、到点判断、一天一次、失败只重试一次)、`backup-cli.test.ts`、`backups-api.test.ts`;`admin-scope.test.ts` 用成员逐条调用,全部 403,也没有生成备份或 `backup.json`;`packages/storage` 的 `migrate.test.ts` 覆盖 `beforeMigrate` 和 `currentSchema`;e2e `backup.e2e.ts`(立即备份、改设置、axe 检查)。

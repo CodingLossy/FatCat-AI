@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openDatabase, type Connection } from './db.js';
-import { backupDatabase, checksum, migrate, MigrationError, type Migration } from './migrate.js';
+import { backupDatabase, checksum, currentSchema, migrate, MigrationError, type Migration } from './migrate.js';
 import { migrations } from './migrations/index.js';
 
 let dir: string;
@@ -163,6 +163,36 @@ describe('migrate', () => {
         const restored = openDatabase(backupPath!);
         conns.push(restored);
         expect(restored.sqlite.prepare('SELECT x FROM one').get()).toEqual({ x: 'keep' });
+    });
+
+    it('beforeMigrate:有数据且有待执行迁移时在迁移前调用;抛错时不迁移;currentSchema 是最后的迁移号', async () => {
+        const c = open();
+        expect(currentSchema(c.sqlite)).toBe(0);
+        const m1: Migration = { id: 1, name: 'one', sql: "CREATE TABLE one (x); INSERT INTO one VALUES ('keep');" };
+        const calls: number[] = [];
+        // 空库(没有用户表)不调用
+        await migrate(c.sqlite, [m1], { beforeMigrate: async (n) => void calls.push(n) });
+        expect(calls).toEqual([]);
+        expect(currentSchema(c.sqlite)).toBe(1);
+
+        const m2: Migration = { id: 2, name: 'two', sql: 'CREATE TABLE two (x)' };
+        const error = await migrate(c.sqlite, [m1, m2], {
+            beforeMigrate: async (n) => {
+                calls.push(n);
+                throw new Error('no space');
+            },
+        }).catch((e: unknown) => e);
+        expect((error as Error).message).toBe('no space');
+        expect(calls).toEqual([2]);
+        expect(tableExists(c, 'two')).toBe(false);
+        expect(currentSchema(c.sqlite)).toBe(1);
+
+        await migrate(c.sqlite, [m1, m2], { beforeMigrate: async (n) => void calls.push(n) });
+        expect(calls).toEqual([2, 2]);
+        expect(currentSchema(c.sqlite)).toBe(2);
+        // 没有待执行的迁移时不调用
+        await migrate(c.sqlite, [m1, m2], { beforeMigrate: async (n) => void calls.push(n) });
+        expect(calls).toEqual([2, 2]);
     });
 
     it('只保留最近 N 份备份', async () => {

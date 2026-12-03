@@ -60,6 +60,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
         items: [
             { id: 'account', icon: 'user', label: 'settings.item.account' },
             { id: 'secrets', icon: 'lock', label: 'settings.item.secrets' },
+            { id: 'backup', icon: 'clock', label: 'settings.item.backup' },
             { id: 'network', icon: 'globe', label: 'settings.item.network' },
         ],
     },

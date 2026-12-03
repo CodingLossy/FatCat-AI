@@ -45,6 +45,7 @@ export const SERVER_ENV_NAMES = [
     'LOG_LEVEL',
     'MAX_RUNS_PER_ACCOUNT',
     'MAX_RUNS',
+    'BACKUP_DIR',
 ] as const;
 
 function oneOf<T extends string>(name: string, value: string | undefined, allowed: readonly T[], fallback: T): T {
