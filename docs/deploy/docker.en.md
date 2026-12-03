@@ -120,25 +120,32 @@ docker compose -f docker-compose.prod.yml -f docker-compose.dnspod.yml up -d --b
 ## 8. Logs, backup, restore
 
 - **Logs** are local JSON lines: `docker compose -f docker-compose.prod.yml logs --tail 100 fatcat-ai`. Docker itself accumulates container logs; set `"log-driver": "local"` or `"log-opts": {"max-size": "10m", "max-file": "3"}` in `/etc/docker/daemon.json`.
-- **Back up the data volume** (stop the app first: SQLite runs in WAL mode and a hot copy can be inconsistent; keep the master key separately):
+- **Full backups**: the app makes a full backup every day at 03:00 (container time zone, UTC by default) in `/data/backups/full/` on the data volume and keeps 7; it also makes one before an upgrade. Admins can change the hour or the number, or back up now, under Settings → System → Backup. You can also use the command (it works while the app is running):
 
 ```bash
-docker compose -f docker-compose.prod.yml stop fatcat-ai
+docker compose -f docker-compose.prod.yml exec -T fatcat-ai node dist/index.js backup create
+docker compose -f docker-compose.prod.yml exec -T fatcat-ai node dist/index.js backup list
+```
+
+A full backup **does not contain the master key** (`secrets/master.key` is outside the data volume anyway); keep it somewhere safe. The backups live on the same volume, so a disk failure loses both: copy a whole `full-…` folder elsewhere, or point `FATCAT_AI_BACKUP_DIR` at another mounted directory.
+
+```bash
 docker run --rm -v fatcat-ai_fatcat-ai-data:/data:ro -v "$PWD":/backup caddy:2.11-alpine \
-  tar czf /backup/fatcat-ai-data-$(date +%F).tgz -C /data .
-docker compose -f docker-compose.prod.yml start fatcat-ai
+  tar czf /backup/fatcat-ai-backup-$(date +%F).tgz -C /data/backups/full .
 ```
 
-- **Restore** (stop the app; works on a fresh volume too):
+- **Restore** (stop the app first):
 
 ```bash
 docker compose -f docker-compose.prod.yml stop fatcat-ai
-docker run --rm -v fatcat-ai_fatcat-ai-data:/data -v "$PWD":/backup:ro caddy:2.11-alpine \
-  sh -c 'rm -rf /data/* && tar xzf /backup/fatcat-ai-data-DATE.tgz -C /data && chown -R 1000:1000 /data'
+docker compose -f docker-compose.prod.yml run --rm --no-deps -T fatcat-ai node dist/index.js backup list
+docker compose -f docker-compose.prod.yml run --rm --no-deps -T fatcat-ai \
+  node dist/index.js backup restore /data/backups/full/full-20261203T030000Z-daily
 docker compose -f docker-compose.prod.yml start fatcat-ai
 ```
 
-You need the original master key after a restore, or the encrypted secrets and two-factor secret cannot be opened.
+The command first checks every file of the backup, that the backup is not newer than the program, and that the current master key opens the backup's secrets file and two-factor secret; if any check fails it changes nothing. Then it moves what is on the data volume (except `backups/`) into `/data/.before-restore-<time>/`, **without deleting anything**, and copies the backup in. Once the app is running and everything looks right, delete that folder: `docker compose -f docker-compose.prod.yml run --rm --no-deps -T fatcat-ai sh -c 'rm -rf /data/.before-restore-*'`.
+If the master key does not match, the command prints the fingerprint of the key the backup was made with; put that key back in `secrets/master.key` and run it again.
 
 - **Caddy's certificates** live in the `caddy-data` volume. Deleting it means re-issuing; Let's Encrypt has rate limits, so don't delete it repeatedly.
 
@@ -162,13 +169,13 @@ docker compose -f docker-compose.prod.yml start fatcat-ai
 ```bash
 cd FatCat-AI && git pull --ff-only
 cd docker
-# back up first (section 8), then:
+# a full backup is made automatically before the upgrade (section 8); you can also make one by hand first, then:
 docker compose -f docker-compose.prod.yml up -d --build
 ```
 
 Before upgrading from 1.x to 2.0 (multi-user), read Upgrading to 2.0 and going back in [Family accounts](/FatCat-AI/en/guides/accounts/): the first start moves attachments into per-account folders. Going back means restoring the whole data directory (or the whole volume) from before the upgrade. Switching the image is not enough, and neither is copying only the database file from `backups/`: 1.x will start, but the pictures stay in those subfolders and the old version does not show them.
 
-With a published image, set `FATCAT_AI_IMAGE=ghcr.io/codinglossy/fatcat-ai:TAG` in `.env` and upgrade with `docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d`. Database migrations run on startup and back up the database file first. To go back to 1.x, switch to the old tag and restore the full volume backup from section 8; migrations are not reversible.
+With a published image, set `FATCAT_AI_IMAGE=ghcr.io/codinglossy/fatcat-ai:TAG` in `.env` and upgrade with `docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d`. Database migrations run on startup, after a full backup (`/data/backups/full/full-…-pre-upgrade`); if that backup cannot be made (for example not enough space) the app does not upgrade and the log says why and what to do. To go back, switch to the old tag and restore that backup as in section 8; migrations are not reversible.
 
 **Moving from the development compose file** (`docker/docker-compose.yml`, volume `ai-personal-data`): the production compose uses the new volume `fatcat-ai_fatcat-ai-data`. Run `docker compose -f docker-compose.yml down`, then copy:
 
