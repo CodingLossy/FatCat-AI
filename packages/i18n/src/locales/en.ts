@@ -69,7 +69,7 @@ export const en: Record<Key, string> = {
     'chat.imageNotSupported': '{name} is not a PNG, JPEG, WebP or GIF image.',
     'chat.imageTooLarge': '{name} is larger than 5 MiB.',
     'chat.noVision':
-        'The current profile "{label}" is not marked as supporting images, so images cannot be sent. Change it in Settings → Model profiles, or remove the images.',
+        'The current profile "{label}" is not marked as supporting images, so images cannot be sent. Change it in Settings → Models & Voice → Overview & models, or remove the images.',
     'chat.imageDefaultText': 'Please look at this image.',
     'chat.uploading': 'Uploading images…',
     'chat.imageAlt': 'Image: {name}',
@@ -439,8 +439,9 @@ export const en: Record<Key, string> = {
         'Vector search timed out; this turn used only full-text and linked search, so relevant memories may be missing.',
     'recall.degraded.error':
         'Vector search failed; this turn used only full-text and linked search, so relevant memories may be missing.',
-    'recall.degraded.auth': 'The embedding key may be invalid; check Settings → Model profiles.',
-    'recall.degraded.rejected': 'The embedding endpoint rejected the request; check Settings → Model profiles.',
+    'recall.degraded.auth': 'The embedding key may be invalid; check Settings → Models & Voice → Overview & models.',
+    'recall.degraded.rejected':
+        'The embedding endpoint rejected the request; check Settings → Models & Voice → Overview & models.',
     'recall.degraded.unknown': 'Memory recall was incomplete, so relevant memories may be missing.',
     'recall.openSettings': 'Open settings',
     'recall.omitted': '{n} more relevant memories were not shown.',

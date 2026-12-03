@@ -125,3 +125,13 @@
 5. `feat/a11y-screen-reader`:播报区、对话播报、表单报错、对比度、减少动态效果、重排,文档站「可访问性」页与自检,停下给业主看。
 
 M13 持续里其余三项按这个顺序做:数据备份 / 恢复与配置导入导出(ADR 0056)、治理文档、更多渠道。
+
+## 数据备份 / 恢复与配置导入导出(M13 持续,ADR 0056)
+
+可访问性完成后做这一项。设计见 [ADR 0056](../adr/0056-backup-and-config-transfer.md),第 9 节的 5 条推荐业主 2026-12-03 已确认(「按推荐做」)。一次只开一个,上一个合并后从最新的 `main` 切下一个:
+
+1. `docs/backup-adr`:ADR 0056 与本节(只写文档)。
+2. `feat/full-backup`:完整备份(目录 + 清单)、每日自动与升级前备份、离线命令 `backup create / list / verify`、管理接口和设置页「备份」一节。
+3. `feat/backup-restore`:离线 `backup restore`、主密钥检查、端到端恢复用例;Docker 与桌面版文档改用新命令。
+4. `feat/config-transfer`:配置文件格式(`packages/shared`)、导出 / 导入(先预览)、命令行客户端、设置页入口、越权用例。
+5. `docs/backup-self-check`:文档站「备份与迁移」页(中英文)、CHANGELOG、自检,停下给业主看。

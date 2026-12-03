@@ -4,7 +4,7 @@
 
 An AI assistant that is truly your own: self-hostable, open source, bring-your-own-model (BYO LLM), local-first, **telemetry-free**, and pluggable (MCP is a first-class citizen).
 
-> Status: everything planned for 1.0 and 2.0 multi-user is done; M13 stabilization is in progress (currently accessibility). There is no official release yet: prebuilt images and desktop installers come with the first official release, so build from source until then. Usable from the Web UI, the desktop app, the command line or the HTTP API. See [CHANGELOG.md](CHANGELOG.md) for changes and the development plan (Chinese) at [docs/plan/FatCat-AI-开发计划.md](docs/plan/FatCat-AI-开发计划.md).
+> Status: everything planned for 1.0 and 2.0 multi-user is done; M13 stabilization is in progress (currently data backup / restore and config import / export). There is no official release yet: prebuilt images and desktop installers come with the first official release, so build from source until then. Usable from the Web UI, the desktop app, the command line or the HTTP API. See [CHANGELOG.md](CHANGELOG.md) for changes and the development plan (Chinese) at [docs/plan/FatCat-AI-开发计划.md](docs/plan/FatCat-AI-开发计划.md).
 
 ## Screenshots
 
