@@ -355,7 +355,13 @@ export function isSafeManifestPath(path: string): boolean {
     if (typeof path !== 'string' || path === '' || path.startsWith('/')) return false;
     return path
         .split('/')
-        .every((part) => part !== '' && part !== '.' && part !== '..' && !/[\\:\u0000-\u001f]/.test(part));
+        .every(
+            (part) =>
+                part !== '' &&
+                part !== '.' &&
+                part !== '..' &&
+                ![...part].some((ch) => ch === '\\' || ch === ':' || ch.charCodeAt(0) < 0x20),
+        );
 }
 
 /** 按清单逐个校验大小和 SHA-256;返回发现的问题(空数组表示完好)。不改任何东西。 */
