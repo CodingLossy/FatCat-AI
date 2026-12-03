@@ -59,8 +59,8 @@ describe('backup 命令', () => {
     });
 
     it('不认识的命令和多余参数退出码 2', async () => {
-        expect(await run('restore')).toBe(2);
-        expect(err[0]).toContain('unknown command "restore"');
+        expect(await run('frobnicate')).toBe(2);
+        expect(err[0]).toContain('unknown command "frobnicate"');
         expect(await run('list', 'x')).toBe(2);
     });
 });

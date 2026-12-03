@@ -119,25 +119,32 @@ docker compose -f docker-compose.prod.yml -f docker-compose.dnspod.yml up -d --b
 ## 8. 日志、备份、恢复
 
 - **日志**只写本地,JSON 行:`docker compose -f docker-compose.prod.yml logs --tail 100 fatcat-ai`。Docker 自己会累积容器日志,建议在 `/etc/docker/daemon.json` 里设置 `"log-driver": "local"` 或 `"log-opts": {"max-size": "10m", "max-file": "3"}`。
-- **备份数据卷**(先停应用,SQLite 是 WAL 模式,热拷贝可能不一致;主密钥另存,不进这个备份):
+- **完整备份**:应用每天 03:00(容器时区,默认 UTC)自动在数据卷的 `/data/backups/full/` 里做一份完整备份,保留 7 份;升级前也会自动做一份。管理员可以在「设置 → 系统设置 → 备份」里改时间、份数或立即备份。也可以用命令做(应用运行时也行):
 
 ```bash
-docker compose -f docker-compose.prod.yml stop fatcat-ai
+docker compose -f docker-compose.prod.yml exec -T fatcat-ai node dist/index.js backup create
+docker compose -f docker-compose.prod.yml exec -T fatcat-ai node dist/index.js backup list
+```
+
+完整备份**不含主密钥**(`secrets/master.key` 本来就在数据卷外面),请另外保管好它。备份在同一个数据卷里,磁盘坏了会一起丢:要放到别处时,把整个 `full-…` 目录拷出来,或者用 `FATCAT_AI_BACKUP_DIR` 指向另一个挂载的目录。
+
+```bash
 docker run --rm -v fatcat-ai_fatcat-ai-data:/data:ro -v "$PWD":/backup caddy:2.11-alpine \
-  tar czf /backup/fatcat-ai-data-$(date +%F).tgz -C /data .
-docker compose -f docker-compose.prod.yml start fatcat-ai
+  tar czf /backup/fatcat-ai-backup-$(date +%F).tgz -C /data/backups/full .
 ```
 
-- **恢复**(停应用后覆盖数据卷;对一个全新的卷也一样):
+- **恢复**(必须先停应用):
 
 ```bash
 docker compose -f docker-compose.prod.yml stop fatcat-ai
-docker run --rm -v fatcat-ai_fatcat-ai-data:/data -v "$PWD":/backup:ro caddy:2.11-alpine \
-  sh -c 'rm -rf /data/* && tar xzf /backup/fatcat-ai-data-日期.tgz -C /data && chown -R 1000:1000 /data'
+docker compose -f docker-compose.prod.yml run --rm --no-deps -T fatcat-ai node dist/index.js backup list
+docker compose -f docker-compose.prod.yml run --rm --no-deps -T fatcat-ai \
+  node dist/index.js backup restore /data/backups/full/full-20261203T030000Z-daily
 docker compose -f docker-compose.prod.yml start fatcat-ai
 ```
 
-恢复后需要原来的主密钥,否则加密的密钥文件和两步验证打不开。
+命令会先校验备份的每个文件、检查备份是不是比程序新、用当前的主密钥试着解开备份里的密钥文件和两步验证;有一项不行就什么都不改。通过后,把数据卷里现有的内容(除了 `backups/`)挪进 `/data/.before-restore-<时间>/`,**不删除**,再把备份内容复制进来。启动应用确认无误后,可以删掉那个子目录:`docker compose -f docker-compose.prod.yml run --rm --no-deps -T fatcat-ai sh -c 'rm -rf /data/.before-restore-*'`。
+主密钥对不上时,命令会给出备份时那把钥匙的指纹;把那把钥匙放回 `secrets/master.key` 再运行一次。
 
 - **Caddy 的证书**在 `caddy-data` 卷里,丢了会重新申请,注意 Let's Encrypt 有频率限制,不要反复删除这个卷。
 
@@ -161,13 +168,13 @@ docker compose -f docker-compose.prod.yml start fatcat-ai
 ```bash
 cd FatCat-AI && git pull --ff-only
 cd docker
-# 先按第 8 节备份,再:
+# 升级前会自动做一份完整备份(第 8 节),也可以先手动做一份,再:
 docker compose -f docker-compose.prod.yml up -d --build
 ```
 
 从 1.x 升级到 2.0(多用户)前,先读 [家庭成员账户](/FatCat-AI/guides/accounts/) 里「升级到 2.0 与回退」:第一次启动会把附件搬进按账户分的子目录。回退必须恢复升级前的整个数据目录(或整个数据卷),不能只换镜像,也不能只把 `backups/` 里的数据库文件拷回去:那样 1.x 能启动,但图片仍在子目录里,旧版本显示不出来。
 
-使用已发布的镜像时,在 `.env` 里设置 `FATCAT_AI_IMAGE=ghcr.io/codinglossy/fatcat-ai:标签`,升级时执行 `docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d`。数据库迁移会在启动时自动运行,运行前自动备份(只备份数据库文件)。回滚到 1.x:换回旧标签,并用升级前按第 8 节做的整卷备份恢复;迁移不可逆。
+使用已发布的镜像时,在 `.env` 里设置 `FATCAT_AI_IMAGE=ghcr.io/codinglossy/fatcat-ai:标签`,升级时执行 `docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d`。数据库迁移会在启动时自动运行,运行前自动做一份完整备份(`/data/backups/full/full-…-pre-upgrade`);空间不够等原因做不成时不升级,日志里写明原因和办法。回退:换回旧标签,并用这份备份按第 8 节恢复;迁移不可逆。
 
 **从开发用的 compose 迁移**(`docker/docker-compose.yml`,数据卷叫 `ai-personal-data`):生产 compose 使用新卷名 `fatcat-ai_fatcat-ai-data`。先 `docker compose -f docker-compose.yml down`,再创建新卷并拷贝:
 

@@ -347,13 +347,30 @@ export async function listFullBackups(backupDir: string): Promise<FullBackupSumm
     return out;
 }
 
+/**
+ * 清单里的路径只能是用 / 分隔的相对路径:没有空段、`.`、`..`,段里没有 \\ 或 :(Windows 上 `..\\x` 和盘符会跳出目录),
+ * 也没有控制字符。备份可能来自别人,恢复前必须校验。
+ */
+export function isSafeManifestPath(path: string): boolean {
+    if (typeof path !== 'string' || path === '' || path.startsWith('/')) return false;
+    return path
+        .split('/')
+        .every(
+            (part) =>
+                part !== '' &&
+                part !== '.' &&
+                part !== '..' &&
+                ![...part].some((ch) => ch === '\\' || ch === ':' || ch.charCodeAt(0) < 0x20),
+        );
+}
+
 /** 按清单逐个校验大小和 SHA-256;返回发现的问题(空数组表示完好)。不改任何东西。 */
 export async function verifyFullBackup(path: string): Promise<string[]> {
     const manifest = await readManifest(path);
     if (!manifest) return [`${MANIFEST_FILE} is missing or not a FatCat-AI backup manifest`];
     const problems: string[] = [];
     for (const file of manifest.files) {
-        if (file.path.split('/').some((part) => part === '..' || part === '') || file.path.startsWith('/')) {
+        if (!isSafeManifestPath(file.path)) {
             problems.push(`${file.path}: unsafe path`);
             continue;
         }
