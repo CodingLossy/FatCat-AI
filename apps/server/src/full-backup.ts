@@ -109,13 +109,21 @@ function parseStamp(value: string): string {
     return `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}Z`;
 }
 
-/** 递归列出 dir 下的普通文件(相对 root 的路径,用 / 分隔);符号链接等放进 skipped。 */
+/** 读不了的文件或目录:跳过、记进清单,不让整份备份失败(附件、插件、home 里一个坏文件不该挡住备份和升级)。 */
+const UNREADABLE = new Set(['EACCES', 'EPERM', 'EBUSY', 'ELOOP', 'EISDIR', 'ENOTDIR', 'EIO']);
+const isUnreadable = (error: unknown) => UNREADABLE.has((error as NodeJS.ErrnoException).code ?? '');
+
+/** 递归列出 dir 下的普通文件(相对 root 的路径,用 / 分隔);符号链接等和读不了的目录放进 skipped。 */
 async function walk(root: string, dir: string, files: string[], skipped: string[]): Promise<void> {
     let entries: Dirent[];
     try {
         entries = await readdir(dir, { withFileTypes: true });
     } catch (error) {
         if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
+        if (isUnreadable(error)) {
+            skipped.push(`${relative(root, dir).split(sep).join('/')}/`);
+            return;
+        }
         throw error;
     }
     for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
@@ -250,7 +258,20 @@ export async function createFullBackup(
                     continue;
                 }
                 const to = join(partial, ...rel.split('/'));
-                const sha256 = await copyWithHash(from, to);
+                let sha256: string;
+                try {
+                    sha256 = await copyWithHash(from, to);
+                } catch (error) {
+                    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+                        changed.push(rel);
+                    } else if (isUnreadable(error)) {
+                        skipped.push(rel);
+                    } else {
+                        throw error;
+                    }
+                    await rm(to, { force: true }).catch(() => undefined);
+                    continue;
+                }
                 const after = await stat(from).catch(() => null);
                 const copied = await stat(to);
                 if (!after || after.size !== before.size || after.mtimeMs !== before.mtimeMs) changed.push(rel);
@@ -349,4 +370,39 @@ export async function verifyFullBackup(path: string): Promise<string[]> {
         if ((await hashFile(full)) !== file.sha256) problems.push(`${file.path}: checksum mismatch`);
     }
     return problems;
+}
+
+export const SKIP_PRE_UPGRADE_ENV = 'FATCAT_AI_SKIP_PRE_UPGRADE_BACKUP';
+
+/**
+ * 升级前的完整备份(ADR 0056 第 2.3 节)。默认做不成就不升级;设置 FATCAT_AI_SKIP_PRE_UPGRADE_BACKUP=1 时
+ * 只记警告、照常升级(迁移自己的单库备份 backups/db-…-pre-NNNN.sqlite 仍然会做)。
+ * 返回 'done' / 'skipped';不允许跳过时抛 BackupError,消息里写明三种解决办法。
+ */
+export async function preUpgradeBackup(
+    options: Omit<CreateFullBackupOptions, 'kind'>,
+    env: NodeJS.ProcessEnv,
+    log: { info: (obj: object, msg: string) => void; warn: (obj: object, msg: string) => void },
+): Promise<'done' | 'skipped'> {
+    try {
+        const { path, manifest } = await createFullBackup({ ...options, kind: 'pre-upgrade' });
+        log.info({ path, skipped: manifest.skipped.length }, 'full backup before upgrade');
+        return 'done';
+    } catch (error) {
+        const message = (error as Error).message;
+        if (/^(1|true|yes)$/i.test(env[SKIP_PRE_UPGRADE_ENV]?.trim() ?? '')) {
+            log.warn(
+                { err: message },
+                `full backup before upgrade failed; continuing because ${SKIP_PRE_UPGRADE_ENV} is set ` +
+                    '(the database alone is still backed up under backups/)',
+            );
+            return 'skipped';
+        }
+        throw new BackupError(
+            error instanceof BackupError ? error.code : 'failed',
+            `${message} The database was not upgraded. Free some space, point FATCAT_AI_BACKUP_DIR at another disk, ` +
+                `or set ${SKIP_PRE_UPGRADE_ENV}=1 to upgrade without a full backup (the database alone is still backed up).`,
+            { cause: error },
+        );
+    }
 }

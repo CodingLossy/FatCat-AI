@@ -159,8 +159,16 @@ export class BackupService {
         }
     }
 
-    /** 检查一次每日备份;失败时下一次检查再试一次,仍失败就等明天。 */
+    /** 检查一次每日备份;失败时下一次检查再试一次,仍失败就等明天。不会抛错(定时器里调用,抛错会让进程退出)。 */
     async tick(): Promise<void> {
+        try {
+            await this.check();
+        } catch (error) {
+            this.deps.log.warn({ err: (error as Error).message }, 'daily backup check failed');
+        }
+    }
+
+    private async check(): Promise<void> {
         const now = this.now();
         const settings = this.settings();
         const daily = (await this.list()).find((b) => b.kind === 'daily');

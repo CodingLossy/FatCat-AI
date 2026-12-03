@@ -221,5 +221,8 @@ Docker 里在容器内运行同一个命令(停掉主进程,用 `docker compose 
 - 和方案的出入(都是更简单的做法):
   1. 每日自动备份的设置写在数据目录的 `backup.json`(`enabled`、`hour`、`keep`),不放 `jobs_state`:`jobs_state` 按账户分,而这个设置是整个安装的。坏文件或越界的值回到默认。
   2. 立即备份和改设置没有写审计日志:审计表的动作是按工具定义的枚举,加一类要改协议;改为写本地日志(`full backup created` / `full backup failed`,只有路径、数量和错误信息)。设置页显示最近一次结果(只在内存里,重启后清空)。
-  3. 错误码沿用现有的:`busy` 和 `no_space` 回 409 `conflict`,其他失败回 500 `internal`,不新增错误码。
+  3. 升级前备份做不成时默认仍不升级,但给了绕过办法(业主复查指出原来没有任何办法):错误日志写明原因和三种解决办法(腾出空间、把 `FATCAT_AI_BACKUP_DIR` 指到别的盘、设置 `FATCAT_AI_SKIP_PRE_UPGRADE_BACKUP=1`)。设置了这个变量时只记警告、照常升级,迁移自己的单库备份 `backups/db-…-pre-NNNN.sqlite` 照做。没有选「失败就自动继续」:升级是单向的,没有完整备份时回不去,应该由人明确决定。
+  4. 附件、插件、插件数据、home 里读不了的文件或目录(权限、被占用)跳过并记进清单的 `skipped`,不让整份备份失败;库快照和密钥文件读不了仍然算失败,因为没有它们备份没有意义。
+  5. 每日检查在定时器里运行,任何错误(例如备份目录读不了)都只记警告,不会变成未处理的 Promise 拒绝让进程退出。
+  6. 错误码沿用现有的:`busy` 和 `no_space` 回 409 `conflict`,其他失败回 500 `internal`,不新增错误码。
 - 测试:`full-backup.test.ts`(内容与排除项、明文密钥标记、改一个字节和少文件时校验失败、清单路径越界、按类别保留、空间不够、同时只跑一个、`FATCAT_AI_BACKUP_DIR`)、`backup-service.test.ts`(设置纠正、到点判断、一天一次、失败只重试一次)、`backup-cli.test.ts`、`backups-api.test.ts`;`admin-scope.test.ts` 用成员逐条调用,全部 403,也没有生成备份或 `backup.json`;`packages/storage` 的 `migrate.test.ts` 覆盖 `beforeMigrate` 和 `currentSchema`;e2e `backup.e2e.ts`(立即备份、改设置、axe 检查)。

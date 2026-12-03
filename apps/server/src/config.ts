@@ -43,6 +43,7 @@ export const SERVER_ENV_NAMES = [
     'DATA_DIR',
     'COOKIE_SECURE',
     'LOG_LEVEL',
+    'SKIP_PRE_UPGRADE_BACKUP',
     'MAX_RUNS_PER_ACCOUNT',
     'MAX_RUNS',
     'BACKUP_DIR',

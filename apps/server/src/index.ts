@@ -51,7 +51,7 @@ import { readNewPassword, runAuthCommand } from './auth-cli.js';
 import { runSecretsCommand } from './secrets-cli.js';
 import { runBackupCommand } from './backup-cli.js';
 import { BackupService } from './backup-service.js';
-import { createFullBackup, fullBackupDir } from './full-backup.js';
+import { fullBackupDir, preUpgradeBackup } from './full-backup.js';
 import { createLogger } from './log.js';
 import { acquireServerLock, installLockRelease, installShutdownHandlers, runningServerPid } from './server-lock.js';
 import { attachWebSocket } from './ws.js';
@@ -163,19 +163,27 @@ const masterKeyFingerprint = (): string | null => {
 };
 const { conn, migrated } = await openStorage({
     dataDir: config.dataDir,
-    // 升级前先做一份完整备份(ADR 0056 第 2.3 节);做不成就不迁移、不启动
+    // 升级前先做一份完整备份(ADR 0056 第 2.3 节);做不成就不迁移、不启动,
+    // 除非设置了 FATCAT_AI_SKIP_PRE_UPGRADE_BACKUP=1(只记警告,迁移自己的单库备份照做)
     beforeMigrate: async (sqlite, firstPending) => {
-        const { path } = await createFullBackup({
-            sqlite,
-            dataDir: config.dataDir,
-            backupDir,
-            kind: 'pre-upgrade',
-            now: new Date(),
-            appVersion: SERVER_VERSION,
-            schema: firstPending - 1,
-            masterKeyFingerprint: masterKeyFingerprint(),
-        });
-        logger.info({ path, firstPending }, 'full backup before upgrade');
+        try {
+            await preUpgradeBackup(
+                {
+                    sqlite,
+                    dataDir: config.dataDir,
+                    backupDir,
+                    now: new Date(),
+                    appVersion: SERVER_VERSION,
+                    schema: firstPending - 1,
+                    masterKeyFingerprint: masterKeyFingerprint(),
+                },
+                process.env,
+                logger,
+            );
+        } catch (error) {
+            logger.error({ firstPending }, (error as Error).message);
+            process.exit(1);
+        }
     },
 });
 if (migrated.applied.length > 0) {

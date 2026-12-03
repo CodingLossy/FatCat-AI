@@ -103,4 +103,20 @@ describe('BackupService.tick', () => {
         expect(attempts).toBe(3);
         expect(svc.lastResult()).toMatchObject({ ok: true });
     });
+
+    it('备份目录读不了时检查不抛错(定时器里抛错会让进程退出),只记警告', async () => {
+        writeFileSync(join(dir, 'not-a-dir'), 'x');
+        const warnings: string[] = [];
+        const svc = new BackupService({
+            dataDir: dir,
+            backupDir: join(dir, 'not-a-dir', 'full'),
+            snapshot: () => {
+                throw new Error('unused');
+            },
+            now: () => local(2026, 12, 3, 3, 0),
+            log: { info: () => undefined, warn: (_, msg) => warnings.push(msg) },
+        });
+        await expect(svc.tick()).resolves.toBeUndefined();
+        expect(warnings).toEqual(['daily backup check failed']);
+    });
 });

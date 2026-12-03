@@ -2,7 +2,16 @@
 // Copyright (C) 2026 尹绪柏 (Theodore Yin)
 
 // 完整备份(ADR 0056 第 2 节):内容、清单、校验、按类别保留、空间不够、同时只跑一个。
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+    chmodSync,
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { currentSchema, migrations, openDatabase, migrate, type Connection } from '@fatcat-ai/storage';
@@ -12,6 +21,7 @@ import {
     createFullBackup,
     fullBackupDir,
     listFullBackups,
+    preUpgradeBackup,
     readManifest,
     verifyFullBackup,
 } from './full-backup.js';
@@ -139,6 +149,27 @@ describe('createFullBackup', () => {
         expect(readdirSync(join(dir, 'backups', 'full'))).toEqual([]);
     });
 
+    // root 读得了 000 权限的文件,只在普通用户下跑
+    it.skipIf(process.getuid?.() === 0 || process.platform === 'win32')(
+        '读不了的文件跳过并记进清单,备份照样成功',
+        async () => {
+            put('home/locked.txt', 'secret');
+            chmodSync(join(dir, 'home', 'locked.txt'), 0o000);
+            mkdirSync(join(dir, 'plugins', 'closed'));
+            chmodSync(join(dir, 'plugins', 'closed'), 0o000);
+            try {
+                const { path, manifest } = await backup('manual', '2026-12-03T03:00:00Z');
+                expect(manifest.skipped.sort()).toEqual(['home/locked.txt', 'plugins/closed/']);
+                expect(manifest.files.map((f) => f.path)).not.toContain('home/locked.txt');
+                expect(existsSync(join(path, 'home', 'locked.txt'))).toBe(false);
+                expect(await verifyFullBackup(path)).toEqual([]);
+            } finally {
+                chmodSync(join(dir, 'home', 'locked.txt'), 0o600);
+                chmodSync(join(dir, 'plugins', 'closed'), 0o700);
+            }
+        },
+    );
+
     it('同一个备份目录同时只跑一个', async () => {
         const first = backup('manual', '2026-12-03T03:00:00Z');
         const second = await backup('daily', '2026-12-03T03:00:01Z').catch((e: unknown) => e);
@@ -149,5 +180,38 @@ describe('createFullBackup', () => {
     it('FATCAT_AI_BACKUP_DIR 改备份目录', () => {
         expect(fullBackupDir(dir, { FATCAT_AI_BACKUP_DIR: '/mnt/other' })).toBe('/mnt/other');
         expect(fullBackupDir(dir, { FATCAT_AI_BACKUP_DIR: ' ' })).toBe(join(dir, 'backups', 'full'));
+    });
+});
+
+describe('preUpgradeBackup', () => {
+    const logs: string[] = [];
+    const log = {
+        info: (_: object, msg: string) => logs.push(`info ${msg}`),
+        warn: (_: object, msg: string) => logs.push(`warn ${msg}`),
+    };
+    const options = () => ({
+        sqlite: conn.sqlite,
+        dataDir: dir,
+        backupDir: fullBackupDir(dir, {}),
+        now: new Date('2026-12-03T03:00:00Z'),
+        appVersion: '1.2.3',
+        schema: 1,
+        masterKeyFingerprint: null,
+        freeBytes: async () => 10,
+    });
+
+    it('做不成时默认拒绝升级,消息里写明怎么绕过', async () => {
+        const error = await preUpgradeBackup(options(), {}, log).catch((e: unknown) => e);
+        expect(error).toBeInstanceOf(BackupError);
+        expect((error as BackupError).code).toBe('no_space');
+        expect((error as Error).message).toContain('FATCAT_AI_SKIP_PRE_UPGRADE_BACKUP=1');
+        expect((error as Error).message).toContain('FATCAT_AI_BACKUP_DIR');
+    });
+
+    it('设置 FATCAT_AI_SKIP_PRE_UPGRADE_BACKUP=1 时记警告、照常升级', async () => {
+        logs.length = 0;
+        expect(await preUpgradeBackup(options(), { FATCAT_AI_SKIP_PRE_UPGRADE_BACKUP: '1' }, log)).toBe('skipped');
+        expect(logs).toEqual([expect.stringMatching(/^warn full backup before upgrade failed; continuing/)]);
+        expect(await preUpgradeBackup({ ...options(), freeBytes: async () => 1e12 }, {}, log)).toBe('done');
     });
 });
