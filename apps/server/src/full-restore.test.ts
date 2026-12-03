@@ -4,13 +4,14 @@
 // 从完整备份恢复(ADR 0056 第 3 节):端到端恢复、原有内容挪进 .before-restore-*、主密钥带回;
 // 服务器在运行、备份被改过、备份更新、主密钥不对时什么都不改。
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFile, rename } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { encryptSecrets, parseMasterKey } from '@fatcat-ai/providers';
 import { createRepositories, currentSchema, migrations, openStorage } from '@fatcat-ai/storage';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { runBackupCommand } from './backup-cli.js';
-import { createFullBackup, fullBackupDir } from './full-backup.js';
+import { createFullBackup, fullBackupDir, isSafeManifestPath } from './full-backup.js';
 import { RestoreError, restoreFullBackup } from './full-restore.js';
 
 const KEY = 'ab'.repeat(32);
@@ -80,6 +81,11 @@ const restore = (extra: Partial<Parameters<typeof restoreFullBackup>[0]> = {}) =
         serverRunning: () => false,
         ...extra,
     });
+const unchanged = async () => {
+    expect(read('home/notes.txt')).toBe('v2');
+    expect(await usernames()).toEqual(['later', 'owner']);
+    expect(readdirSync(dir).some((n) => n.startsWith('.before-restore-'))).toBe(false);
+};
 const failure = (p: Promise<unknown>) =>
     p.then(
         () => null,
@@ -112,12 +118,6 @@ describe('restoreFullBackup', () => {
             'secrets.yaml.enc',
         ]);
     });
-
-    const unchanged = async () => {
-        expect(read('home/notes.txt')).toBe('v2');
-        expect(await usernames()).toEqual(['later', 'owner']);
-        expect(readdirSync(dir).some((n) => n.startsWith('.before-restore-'))).toBe(false);
-    };
 
     it('服务器在运行时拒绝', async () => {
         expect((await failure(restore({ serverRunning: () => true })))?.code).toBe('running');
@@ -173,5 +173,85 @@ describe('backup restore 命令', () => {
         expect(await runBackupCommand(['restore', backupPath], io)).toBe(0);
         expect(out[1]).toBe(`Your previous data is in ${join(dir, '.before-restore-20261203T040000Z')}.`);
         expect(out.join('\n')).not.toContain('sk-test');
+    });
+});
+
+describe('恢复中途失败', () => {
+    it('复制到一半失败:原来的数据全部挪回,空子目录删掉', async () => {
+        let n = 0;
+        const error = await failure(
+            restore({
+                fs: {
+                    copyFile: async (a, b) => {
+                        if (++n === 3) throw Object.assign(new Error('disk full'), { code: 'ENOSPC' });
+                        await copyFile(a, b);
+                    },
+                },
+            }),
+        );
+        expect(error?.code).toBe('failed');
+        expect(error?.message).toContain('Nothing was changed');
+        expect(read('home/new.txt')).toBe('new');
+        await unchanged();
+    });
+
+    it('挪回也失败时什么都不删,告诉原来的数据在哪里', async () => {
+        let copies = 0;
+        const error = await failure(
+            restore({
+                fs: {
+                    copyFile: async (a, b) => {
+                        if (++copies === 2) throw new Error('disk full');
+                        await copyFile(a, b);
+                    },
+                    // 挪回 home 时失败(Windows 上文件被占用)
+                    rename: async (a, b) => {
+                        if (String(b) === join(dir, 'home')) throw Object.assign(new Error('busy'), { code: 'EBUSY' });
+                        await rename(a, b);
+                    },
+                },
+            }),
+        );
+        const movedTo = join(dir, '.before-restore-20261203T040000Z');
+        expect(error?.code).toBe('failed');
+        expect(error?.message).toContain(movedTo);
+        expect(error?.message).toContain('home');
+        // 没挪回去的还在子目录里,一个字节都没删
+        expect(readFileSync(join(movedTo, 'home', 'new.txt'), 'utf8')).toBe('new');
+        expect(readFileSync(join(movedTo, 'home', 'notes.txt'), 'utf8')).toBe('v2');
+        expect(read('master.key')).toBe(`${KEY}\n`);
+    });
+
+    it('挪走现有内容时失败:已挪走的挪回去,什么都不改', async () => {
+        let n = 0;
+        const error = await failure(
+            restore({
+                fs: {
+                    rename: async (a, b) => {
+                        if (++n === 3) throw Object.assign(new Error('in use'), { code: 'EBUSY' });
+                        await rename(a, b);
+                    },
+                },
+            }),
+        );
+        expect(error?.code).toBe('failed');
+        expect(error?.message).toContain('Nothing was changed');
+        await unchanged();
+    });
+
+    it('清单里有反斜杠、盘符或 .. 的路径时拒绝,什么都不改', async () => {
+        for (const bad of ['..\\..\\evil.txt', 'C:/evil.txt', 'home/../../evil.txt', 'home/./x', 'a\u0000b']) {
+            expect(isSafeManifestPath(bad), bad).toBe(false);
+        }
+        expect(isSafeManifestPath('home/notes.txt')).toBe(true);
+        const manifestPath = join(backupPath, 'manifest.json');
+        const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { files: { path: string }[] };
+        manifest.files[0]!.path = '..\\..\\evil.txt';
+        writeFileSync(manifestPath, JSON.stringify(manifest));
+        const error = await failure(restore());
+        expect(error?.code).toBe('invalid');
+        expect(error?.message).toContain('unsafe path');
+        expect(existsSync(join(root, 'evil.txt'))).toBe(false);
+        await unchanged();
     });
 });

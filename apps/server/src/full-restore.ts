@@ -5,14 +5,14 @@
 // 1 服务器在运行就拒绝;2 校验清单和每个文件;3 备份比程序新就拒绝;4 用当前的主密钥试着解开密钥文件和两步验证;
 // 5 把数据目录里现有的内容(除了 .before-restore-* 和 backups/)挪进 .before-restore-<时间>/,不删除,再复制备份内容;
 //   主密钥和 backup.json(整个安装的设置,不在备份里)从那个子目录带回来。挪动或复制中途失败时恢复原状。
-import { copyFile, mkdir, readdir, readFile, rename, rm, stat } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, readFile, rename, rm, rmdir, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { decryptSecrets, keyFingerprint, SECRETS_ENC_FILE } from '@fatcat-ai/providers';
 import { openDatabase } from '@fatcat-ai/storage';
 import { BACKUP_SETTINGS_FILE } from './backup-service.js';
 import { dataDirMasterKey, MASTER_KEY_FILE } from './data-dir.js';
-import { type BackupManifest, readManifest, verifyFullBackup } from './full-backup.js';
+import { type BackupManifest, isSafeManifestPath, readManifest, verifyFullBackup } from './full-backup.js';
 import { runningServerPid } from './server-lock.js';
 
 export const BEFORE_RESTORE_PREFIX = '.before-restore-';
@@ -44,12 +44,23 @@ export interface RestoreOptions {
     latestSchema: number;
     /** 测试用:服务器是否在运行。 */
     serverRunning?: (dataDir: string) => boolean;
+    /** 测试用:替换改名和复制,模拟中途失败。 */
+    fs?: { rename?: typeof rename; copyFile?: typeof copyFile };
 }
 
 export interface RestoreResult {
     manifest: BackupManifest;
     /** 原有内容挪到的子目录。 */
     movedTo: string;
+}
+
+/** 清单里的路径拼到 base 下;跳出 base 的(包括 Windows 的 ..\\ 和盘符)一律拒绝。 */
+function safeTarget(base: string, rel: string): string {
+    const target = resolve(base, ...rel.split('/'));
+    if (!isSafeManifestPath(rel) || !inside(base, target) || resolve(base) === target) {
+        throw new RestoreError('invalid', `${rel}: unsafe path in the manifest`);
+    }
+    return target;
 }
 
 const stamp = (d: Date) =>
@@ -120,18 +131,41 @@ async function checkMasterKey(options: RestoreOptions, manifest: BackupManifest)
     if (envelope) tryDecrypt(envelope, 'The two-step verification secret in the backup');
 }
 
-/** 把 from 里的 names 挪到 to;失败时把已经挪走的挪回去再抛出。 */
-async function moveAll(from: string, to: string, names: string[]): Promise<void> {
+/** 把 names 从 from 挪到 to。stopOnError 时遇到第一个错误就停;否则尽量都挪。返回挪成的、没挪成的和第一个错误。 */
+async function moveEach(
+    move: typeof rename,
+    from: string,
+    to: string,
+    names: readonly string[],
+    stopOnError: boolean,
+): Promise<{ moved: string[]; failed: string[]; error: unknown }> {
     const moved: string[] = [];
-    try {
-        for (const name of names) {
-            await rename(join(from, name), join(to, name));
+    const failed: string[] = [];
+    let error: unknown = null;
+    for (const name of names) {
+        try {
+            await move(join(from, name), join(to, name));
             moved.push(name);
+        } catch (e) {
+            error ??= e;
+            failed.push(name);
+            if (stopOnError) break;
         }
-    } catch (error) {
-        for (const name of moved.reverse()) await rename(join(to, name), join(from, name)).catch(() => undefined);
-        throw error;
     }
+    return { moved, failed, error };
+}
+
+/** 原来的内容已经全部挪回去之后,删掉空的子目录。只用非递归的 rmdir:目录不空就删不掉,不会误删数据。 */
+const removeIfEmpty = (dir: string) => rmdir(dir).catch(() => undefined);
+
+/** 挪回失败时什么都不删,告诉用户原来的数据在哪里。 */
+function leftBehind(movedTo: string, failed: string[], cause: unknown, why: string): RestoreError {
+    return new RestoreError(
+        'failed',
+        `${why} Some of your previous data could not be moved back (${failed.join(', ')}): ` +
+            `it is still in ${movedTo}. Nothing was deleted; move it back into the data directory by hand.`,
+        { cause },
+    );
 }
 
 export async function restoreFullBackup(options: RestoreOptions): Promise<RestoreResult> {
@@ -165,50 +199,47 @@ export async function restoreFullBackup(options: RestoreOptions): Promise<Restor
     // 4. 主密钥
     await checkMasterKey(options, manifest);
 
+    // 清单里的每个路径拼出来都还在数据目录和备份目录里面(verifyFullBackup 已经拦过一次,这里再按真实路径确认)
+    for (const file of manifest.files) {
+        safeTarget(dataDir, file.path);
+        safeTarget(from, file.path);
+    }
+
     // 5. 挪走现有内容,复制备份
+    const move = options.fs?.rename ?? rename;
+    const copy = options.fs?.copyFile ?? copyFile;
     await mkdir(dataDir, { recursive: true, mode: 0o700 });
     const movedTo = join(dataDir, `${BEFORE_RESTORE_PREFIX}${stamp(now)}`);
     await mkdir(movedTo, { mode: 0o700 });
     const existing = (await readdir(dataDir)).filter((name) => !STAYS(name));
-    try {
-        await moveAll(dataDir, movedTo, existing);
-    } catch (error) {
-        await rm(movedTo, { recursive: true, force: true }).catch(() => undefined);
-        throw new RestoreError('failed', `Could not move the current data aside: ${(error as Error).message}`, {
-            cause: error,
-        });
+    const away = await moveEach(move, dataDir, movedTo, existing, true);
+    if (away.error) {
+        const why = `Could not move the current data aside: ${(away.error as Error).message}.`;
+        const back = await moveEach(move, movedTo, dataDir, away.moved, false);
+        if (back.failed.length > 0) throw leftBehind(movedTo, back.failed, away.error, why);
+        await removeIfEmpty(movedTo);
+        throw new RestoreError('failed', `${why} Nothing was changed.`, { cause: away.error });
     }
     try {
         for (const file of manifest.files) {
-            const to = join(dataDir, ...file.path.split('/'));
+            const to = safeTarget(dataDir, file.path);
             await mkdir(dirname(to), { recursive: true, mode: 0o700 });
-            await copyFile(join(from, ...file.path.split('/')), to);
+            await copy(safeTarget(from, file.path), to);
         }
         for (const name of CARRIED_BACK) {
             const kept = join(movedTo, name);
-            if (await stat(kept).catch(() => null)) await copyFile(kept, join(dataDir, name));
+            if (await stat(kept).catch(() => null)) await copy(kept, join(dataDir, name));
         }
     } catch (error) {
-        // 复制到一半:删掉复制进来的,把原来的挪回去
+        const why = `Restore failed: ${(error as Error).message}.`;
+        // 复制到一半:数据目录里现在只有从备份复制进来的(原来的都在 movedTo 里),删掉它们,再把原来的挪回去
         for (const name of await readdir(dataDir)) {
             if (!STAYS(name)) await rm(join(dataDir, name), { recursive: true, force: true });
         }
-        const back = await moveAll(movedTo, dataDir, existing).then(
-            () => true,
-            () => false,
-        );
-        if (!back) {
-            // 挪不回去时什么都不删:原来的内容都还在 movedTo 里
-            throw new RestoreError(
-                'failed',
-                `Restore failed: ${(error as Error).message}. Your previous data is in ${movedTo}; move it back by hand.`,
-                { cause: error },
-            );
-        }
-        await rm(movedTo, { recursive: true, force: true }).catch(() => undefined);
-        throw new RestoreError('failed', `Restore failed and nothing was changed: ${(error as Error).message}`, {
-            cause: error,
-        });
+        const back = await moveEach(move, movedTo, dataDir, existing, false);
+        if (back.failed.length > 0) throw leftBehind(movedTo, back.failed, error, why);
+        await removeIfEmpty(movedTo);
+        throw new RestoreError('failed', `${why} Nothing was changed.`, { cause: error });
     }
     return { manifest, movedTo };
 }
