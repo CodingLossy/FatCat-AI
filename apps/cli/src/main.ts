@@ -6,6 +6,7 @@ import { FatCatApiError, FatCatNetworkError } from '@fatcat-ai/client';
 import { applyLegacyEnv, legacyEnvWarning } from '@fatcat-ai/shared';
 import { approve, login, logout, setup, whoami } from './commands/auth.js';
 import { askCommand, chatCommand } from './commands/chat.js';
+import { configCommand } from './commands/config.js';
 import { memoryCommand } from './commands/memory.js';
 import { agentsCommand } from './commands/agents.js';
 import { modelsCommand } from './commands/models.js';
@@ -43,6 +44,10 @@ Plugins
   plugins stop <id>                                         stop the running process (the next call starts it again)
   plugins remove <id> [--purge-data] [--yes]                uninstall; lists the tasks it disables first
 
+Config
+  config export > config.json                               this account's settings, models, agents, MCP, tasks (no key values)
+  config import <file> [--yes] [--overwrite section:name]   preview an import; --yes applies it (same names are skipped)
+
 Server
   serve [--host h] [--port p] [--data-dir dir]              run the core server in this process
 
@@ -69,6 +74,7 @@ const COMMANDS: Record<string, Command> = {
     agents: agentsCommand,
     memory: memoryCommand,
     plugins: pluginsCommand,
+    config: configCommand,
     serve: serveCommand,
 };
 
