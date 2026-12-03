@@ -10,9 +10,9 @@ import type { Server } from 'node:http';
 import { serve } from '@hono/node-server';
 import { EventBus, RunManager } from '@fatcat-ai/agent';
 import { createItemService, createKnowledgeBase } from '@fatcat-ai/items';
-import { createProvider, Redactor, SecretStore } from '@fatcat-ai/providers';
+import { createProvider, keyFingerprint, Redactor, SecretStore } from '@fatcat-ai/providers';
 import { applyLegacyEnv, effectiveTimeZone, legacyEnvWarning } from '@fatcat-ai/shared';
-import { backupDatabase, createRepositories, openStorage } from '@fatcat-ai/storage';
+import { backupDatabase, createRepositories, currentSchema, openStorage } from '@fatcat-ai/storage';
 import {
     cheapProfile,
     createCheapComplete,
@@ -49,6 +49,9 @@ import { loadConfig, SERVER_ENV_NAMES } from './config.js';
 import { dataDirMasterKey, LEGACY_DATA_DIR_NAME, LegacyDataDirBusyError, migrateLegacyDataDir } from './data-dir.js';
 import { readNewPassword, runAuthCommand } from './auth-cli.js';
 import { runSecretsCommand } from './secrets-cli.js';
+import { runBackupCommand } from './backup-cli.js';
+import { BackupService } from './backup-service.js';
+import { fullBackupDir, preUpgradeBackup } from './full-backup.js';
 import { createLogger } from './log.js';
 import { acquireServerLock, installLockRelease, installShutdownHandlers, runningServerPid } from './server-lock.js';
 import { attachWebSocket } from './ws.js';
@@ -79,6 +82,19 @@ if (process.argv[2] === 'auth') {
             out: (line) => console.log(line),
             err: (line) => console.error(line),
             readPassword: readNewPassword,
+        }),
+    );
+}
+
+// 离线子命令:`node dist/index.js backup create|list|verify`(ADR 0056);不启动服务器,服务器运行时也能用
+if (process.argv[2] === 'backup') {
+    applyLegacyEnv(process.env, SERVER_ENV_NAMES);
+    process.exit(
+        await runBackupCommand(process.argv.slice(3), {
+            dataDir: loadConfig().dataDir,
+            env: process.env,
+            out: (line) => console.log(line),
+            err: (line) => console.error(line),
         }),
     );
 }
@@ -135,7 +151,41 @@ try {
     logger.warn({ code: (error as NodeJS.ErrnoException).code }, 'could not write the server lock file');
 }
 installLockRelease(process, () => releaseLock());
-const { conn, migrated } = await openStorage({ dataDir: config.dataDir });
+const backupDir = fullBackupDir(config.dataDir);
+/** 主密钥指纹,写进完整备份的清单(只用来提示恢复时要哪把钥匙);来源格式不对时为 null。 */
+const masterKeyFingerprint = (): string | null => {
+    try {
+        const key = dataDirMasterKey(config.dataDir, process.env).current().key;
+        return key ? keyFingerprint(key) : null;
+    } catch {
+        return null;
+    }
+};
+const { conn, migrated } = await openStorage({
+    dataDir: config.dataDir,
+    // 升级前先做一份完整备份(ADR 0056 第 2.3 节);做不成就不迁移、不启动,
+    // 除非设置了 FATCAT_AI_SKIP_PRE_UPGRADE_BACKUP=1(只记警告,迁移自己的单库备份照做)
+    beforeMigrate: async (sqlite, firstPending) => {
+        try {
+            await preUpgradeBackup(
+                {
+                    sqlite,
+                    dataDir: config.dataDir,
+                    backupDir,
+                    now: new Date(),
+                    appVersion: SERVER_VERSION,
+                    schema: firstPending - 1,
+                    masterKeyFingerprint: masterKeyFingerprint(),
+                },
+                process.env,
+                logger,
+            );
+        } catch (error) {
+            logger.error({ firstPending }, (error as Error).message);
+            process.exit(1);
+        }
+    },
+});
 if (migrated.applied.length > 0) {
     logger.info({ applied: migrated.applied, backup: migrated.backupPath }, 'database migrated');
 }
@@ -362,8 +412,22 @@ const mail = createMailService({
 });
 mail.start();
 
+const fullBackups = new BackupService({
+    dataDir: config.dataDir,
+    backupDir,
+    snapshot: () => ({
+        sqlite: conn.sqlite,
+        appVersion: SERVER_VERSION,
+        schema: currentSchema(conn.sqlite),
+        masterKeyFingerprint: masterKeyFingerprint(),
+    }),
+    log: logger,
+});
+fullBackups.start();
+
 const app = createApp({
     backup: (tag) => backupDatabase(conn.sqlite, join(config.dataDir, 'backups'), tag, new Date()),
+    fullBackups,
     clientCalls,
     channels,
     wechat,
@@ -409,6 +473,7 @@ function shutdown(signal: string): void {
     embeddings.stop();
     memoryStack.stop();
     scheduler.stop();
+    fullBackups.stop();
     sweepJob.stop();
     inboxJob.stop();
     void channels.stopAll();

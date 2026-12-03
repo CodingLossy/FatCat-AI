@@ -12,6 +12,7 @@ import {
     backupDatabase,
     type Connection,
     createRepositories,
+    currentSchema,
     openStorage,
     type Repositories,
 } from '@fatcat-ai/storage';
@@ -21,6 +22,7 @@ import { createChannelPushTool } from './scheduler/channel-push-tool.js';
 import { ClientCalls, createClientBrowserHost, createClientOpenHost } from './client-calls.js';
 import { createMailComplete, createSummarizer, createToolRegistry } from './agent-setup.js';
 import { type AttachmentFiles, createAttachmentFiles, createImageLoader } from './attachment-files.js';
+import { BackupService } from './backup-service.js';
 import { createApp, type AppDeps } from './app.js';
 import { createMemoryStack } from './memory-setup.js';
 import { itemProviders } from './memory-provider.js';
@@ -295,8 +297,21 @@ export async function createTestServer(
         ...(adapters ? { adapters } : {}),
         ...(options.now ? { now: options.now } : {}),
     });
+    const fullBackups = new BackupService({
+        dataDir: dir,
+        backupDir: join(dir, 'backups', 'full'),
+        snapshot: () => ({
+            sqlite: conn.sqlite,
+            appVersion: 'test',
+            schema: currentSchema(conn.sqlite),
+            masterKeyFingerprint: null,
+        }),
+        log: { info: () => undefined, warn: () => undefined },
+        ...(options.now ? { now: options.now } : {}),
+    });
     const app = createApp({
         backup: (tag) => backupDatabase(conn.sqlite, join(dir, 'backups'), tag, new Date()),
+        fullBackups,
         ...(options.clientCalls ? { clientCalls: options.clientCalls } : {}),
         taskComplete: options.taskComplete ?? createMailComplete(repos, providerFor),
         channels,

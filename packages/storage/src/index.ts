@@ -90,6 +90,7 @@ export { ItemCycleError, type ItemInput, type ItemRepository } from './items.js'
 export {
     backupDatabase,
     checksum,
+    currentSchema,
     migrate,
     MigrationError,
     type Migration,
@@ -106,6 +107,8 @@ export interface OpenStorageOptions {
     /** 数据目录;数据库为 <dataDir>/db.sqlite,迁移前备份在 <dataDir>/backups/。 */
     dataDir: string;
     now?: () => Date;
+    /** 见 MigrateOptions.beforeMigrate:升级前的完整备份(ADR 0056)。 */
+    beforeMigrate?: (sqlite: Connection['sqlite'], firstPending: number) => Promise<void>;
 }
 
 /** 打开数据目录中的数据库并执行待执行的迁移;服务启动时调用。 */
@@ -115,6 +118,9 @@ export async function openStorage(options: OpenStorageOptions): Promise<{ conn: 
         const migrated = await migrate(conn.sqlite, migrations, {
             backupDir: join(options.dataDir, 'backups'),
             ...(options.now ? { now: options.now } : {}),
+            ...(options.beforeMigrate
+                ? { beforeMigrate: (first: number) => options.beforeMigrate!(conn.sqlite, first) }
+                : {}),
         });
         return { conn, migrated };
     } catch (error) {

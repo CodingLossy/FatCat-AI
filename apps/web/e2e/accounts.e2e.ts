@@ -277,7 +277,9 @@ test('成员保存自己的密钥;管理员共享的配置档成员能看到但�
     const row = keys.locator('[data-key="OPENAI_API_KEY"]');
     await expect(row).toContainText(/file:U[0-9A-Z]{26}_OPENAI_API_KEY/);
     await expect(keys).not.toContainText('sk-kai-123456');
-    await expect(kim.getByTestId('admin-only')).toBeVisible();
+    await expect(kim.getByRole('region', { name: '密钥', exact: true }).getByTestId('admin-only')).toBeVisible();
+    // 备份一节也只有管理员能用(ADR 0056)
+    await expect(kim.getByRole('region', { name: '完整备份' }).getByTestId('admin-only')).toBeVisible();
     await shot(kim, 'member-secret-keys');
 
     // 管理员看不到成员的键

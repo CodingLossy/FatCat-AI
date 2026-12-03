@@ -2,6 +2,10 @@
 // Copyright (C) 2026 尹绪柏 (Theodore Yin)
 
 import type {
+    AutoBackupSettings,
+    BackupStatus,
+    FullBackup,
+    UpdateAutoBackupRequest,
     AccessToken,
     AcceptInviteRequest,
     Account,
@@ -288,6 +292,13 @@ export function createClient(options: ClientOptions) {
                     remove: (id: string, rootId: string) =>
                         t.json<void>(`/admin/users/${enc(id)}/fs-roots/${enc(rootId)}`, { method: 'DELETE' }),
                 },
+            },
+            /** 完整备份(ADR 0056 第 2、5 节):看列表、立即备份、改每日自动备份。没有下载和恢复。 */
+            backups: {
+                status: () => t.json<BackupStatus>('/admin/backups'),
+                create: () => t.json<FullBackup>('/admin/backups', { method: 'POST' }),
+                updateSettings: (body: UpdateAutoBackupRequest) =>
+                    t.json<AutoBackupSettings>('/admin/backups/settings', { method: 'PATCH', body }),
             },
         },
 

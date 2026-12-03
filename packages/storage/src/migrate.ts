@@ -33,6 +33,11 @@ export interface MigrateOptions {
     backupDir?: string;
     /** 保留的备份份数,默认 5。 */
     keepBackups?: number;
+    /**
+     * 有待执行的迁移且库中已有数据时,在单库备份之后、第一个迁移之前调用(ADR 0056 第 2.3 节:升级前完整备份)。
+     * 抛错时不执行任何迁移。参数是第一个待执行的迁移号。
+     */
+    beforeMigrate?: (firstPending: number) => Promise<void>;
     now?: () => Date;
 }
 
@@ -81,6 +86,16 @@ function appliedMigrations(sqlite: Sqlite): Map<number, { name: string; checksum
         checksum: string;
     }[];
     return new Map(rows.map((r) => [r.id, { name: r.name, checksum: r.checksum }]));
+}
+
+/** 已执行的最后一个迁移号;还没有迁移记录时是 0(ADR 0056:完整备份的清单记下它,恢复时比较新旧)。 */
+export function currentSchema(sqlite: Sqlite): number {
+    const table = sqlite
+        .prepare(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = '${JOURNAL_TABLE}'`)
+        .get();
+    if (!table) return 0;
+    const row = sqlite.prepare(`SELECT max(id) AS id FROM ${JOURNAL_TABLE}`).get() as { id: number | null };
+    return row.id ?? 0;
 }
 
 function hasUserTables(sqlite: Sqlite): boolean {
@@ -162,6 +177,9 @@ export async function migrate(
     let backupPath: string | null = null;
     if (options.backupDir && !sqlite.memory && hasUserTables(sqlite)) {
         backupPath = await backup(sqlite, options.backupDir, pending[0]!.id, now(), options.keepBackups ?? 5);
+    }
+    if (options.beforeMigrate && !sqlite.memory && hasUserTables(sqlite)) {
+        await options.beforeMigrate(pending[0]!.id);
     }
 
     const record = sqlite.prepare(`INSERT INTO ${JOURNAL_TABLE} (id, name, checksum, applied_at) VALUES (?, ?, ?, ?)`);

@@ -4,7 +4,8 @@
 // 管理员路由扫描(ADR 0053 第 6 节):OpenAPI 里标了 `x-fatcat-admin: true` 的每条路由,用成员的会话逐条调用,
 // 全部 403 admin_required,数据库里账户相关和安装级能力(第 4 节)的表一行不变。/admin/ 下的路由必须都标了;
 // /admin/ 以外标了的是第 4 节「只有管理员能开」的能力(文件夹、MCP、插件、嵌入、密钥文件)。
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createTestServer, jsonBody, sessionFrom, TEST_PASSWORD, type TestServer } from './test-helpers.js';
 
@@ -33,6 +34,7 @@ const BODIES: Record<string, unknown> = {
     'POST /api/v1/plugins/prepare': { source: { kind: 'local', path: '/tmp' } },
     'POST /api/v1/plugins/install': { stagingId: '0123456789abcdef', accept: true },
     'PATCH /api/v1/plugins/{id}': { enabled: false },
+    'PATCH /api/v1/admin/backups/settings': { enabled: false },
 };
 const TABLES = [
     'owners',
@@ -116,5 +118,8 @@ describe('管理员路由(ADR 0053 第 6 节)', () => {
         }
         expect(answers).toEqual([]);
         expect(snapshot()).toBe(before);
+        // 备份接口:成员没做出备份,也没改每日设置(ADR 0056)
+        expect(existsSync(join(s.dir, 'backups', 'full'))).toBe(false);
+        expect(existsSync(join(s.dir, 'backup.json'))).toBe(false);
     });
 });

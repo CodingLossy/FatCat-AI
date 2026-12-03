@@ -57,6 +57,8 @@ import { attachmentRoutes, UPLOAD_OVERHEAD_BYTES } from './routes/attachments.js
 import { type AttachmentFiles, createMemoryAttachmentFiles } from './attachment-files.js';
 import { deviceRoutes } from './routes/devices.js';
 import { accountRoutes } from './routes/accounts.js';
+import { backupRoutes } from './routes/backups.js';
+import { BackupService } from './backup-service.js';
 import { AccountLifecycle } from './account-lifecycle.js';
 import { syncRoutes } from './routes/sync.js';
 import { tokenRoutes } from './routes/tokens.js';
@@ -136,6 +138,8 @@ export interface AppDeps {
     qq?: QqChannels;
     /** 删除账户前备份数据库(ADR 0053 第 2 节),返回备份路径;不给时删除账户回 500。 */
     backup?: (tag: string) => Promise<string>;
+    /** 完整备份与每日自动备份(ADR 0056);不给时列表为空,立即备份返回 500(只适合测试与导出 OpenAPI 文档)。 */
+    fullBackups?: BackupService;
 }
 
 /** 每个用户每分钟的转写与朗读次数(ADR 0021 第 5 节)。 */
@@ -176,6 +180,16 @@ export function createApp(deps: AppDeps): OpenAPIHono<AppEnv> {
             redact: deps.redact ?? ((text) => text),
         });
     const skills = deps.skills ?? new SkillService({ repos, codeRoot: plugins.codeRoot });
+    const fullBackups =
+        deps.fullBackups ??
+        new BackupService({
+            dataDir: deps.config.dataDir ?? join(tmpdir(), 'fatcat-ai-backups-unconfigured'),
+            backupDir: join(deps.config.dataDir ?? join(tmpdir(), 'fatcat-ai-backups-unconfigured'), 'backups', 'full'),
+            snapshot: () => {
+                throw new Error('Full backups are not configured.');
+            },
+            log: { info: () => undefined, warn: () => undefined },
+        });
     const runDeps = { repos, bus: deps.bus, runs: deps.runs, secrets: deps.secrets, files };
     const embeddings =
         deps.embeddings ??
@@ -408,6 +422,7 @@ export function createApp(deps: AppDeps): OpenAPIHono<AppEnv> {
             }),
         )
         .route('/', embeddingRoutes({ embeddings, repos }))
+        .route('/', backupRoutes({ repos, backups: fullBackups }))
         .route(
             '/',
             settingsRoutes({
