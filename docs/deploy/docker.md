@@ -119,7 +119,7 @@ docker compose -f docker-compose.prod.yml -f docker-compose.dnspod.yml up -d --b
 ## 8. 日志、备份、恢复
 
 - **日志**只写本地,JSON 行:`docker compose -f docker-compose.prod.yml logs --tail 100 fatcat-ai`。Docker 自己会累积容器日志,建议在 `/etc/docker/daemon.json` 里设置 `"log-driver": "local"` 或 `"log-opts": {"max-size": "10m", "max-file": "3"}`。
-- **完整备份**:应用每天 03:00(容器时区,默认 UTC)自动在数据卷的 `/data/backups/full/` 里做一份完整备份,保留 7 份;升级前也会自动做一份。管理员可以在「设置 → 系统设置 → 备份」里改时间、份数或立即备份。也可以用命令做(应用运行时也行):
+- **完整备份**:应用每天 03:00(容器时区,默认 UTC)自动在数据卷的 `/data/backups/full/` 里做一份完整备份,保留 7 份;升级前也会自动做一份。管理员可以在「设置 → 系统设置 → 备份与迁移」里改时间、份数或立即备份。也可以用命令做(应用运行时也行):
 
 ```bash
 docker compose -f docker-compose.prod.yml exec -T fatcat-ai node dist/index.js backup create

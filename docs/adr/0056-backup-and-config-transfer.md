@@ -250,3 +250,9 @@ Docker 里在容器内运行同一个命令(停掉主进程,用 `docker compose 
   5. 导入不写审计表(同第 2 节的出入:审计动作是按工具定义的枚举),只写本地日志 `config imported`(项数,不含内容)。
 - Web:「设置 → 系统设置 → 备份与迁移」(原「备份」)下新增「导出配置」「导入配置」两张卡片,每个账户都能用;导入先选文件看预览,逐项选导入 / 覆盖 / 跳过。命令行客户端:`fatcat-ai config export`、`fatcat-ai config import <文件> [--yes] [--overwrite 节:名字]`(不加 `--yes` 只预览)。
 - 测试:`config-transfer.test.ts`(导出没有 id、名字互相引用、像密钥的字段去掉并列出;导入到另一台服务器先预览再应用,MCP 和任务停用,代理指向新的配置档,默认配置档按 label 换成新 id;同名默认跳过、选覆盖后改成文件里的、MCP 不能覆盖;成员导入时 MCP 和 `env:` 配置档标「需要管理员」且强行选导入也不导入,`file:` 引用换成成员自己的前缀,成员导出时去掉前缀;一项在应用时失败时全部撤销;不是配置文件 400、超过 1 MiB 413、插件和机器相关的项只列出);命令行 e2e;Web e2e(导出下载、改主题后导入预览、应用、axe)。
+
+### PR 5 `docs/backup-self-check`(2026-12-04)
+
+- 文档站新增「备份与迁移」页(`apps/docs/src/content/docs/guides/backup.md` 与英文版),Docker 指南和桌面版文档改用新的菜单名「备份与迁移」;自检见 [`docs/milestones/backup-self-check.md`](../milestones/backup-self-check.md)。
+- 顺带修复(自检时发现):第 2.1 节要求 Windows 上把备份目录收紧为当前用户,原来只用了 `mode: 0o700`,在 Windows 上不起作用。现在建好 `.partial` 目录后、写任何文件之前,和密钥文件一样用 `restrictToCurrentUser`(`icacls /inheritance:r`,目录授权 `(OI)(CI)F`)收紧,里面的文件继承;收紧失败不影响备份。
+- 还没做:第 6 节的 `perf:backup` 加完整备份耗时,留到下一次整体跑性能基线。

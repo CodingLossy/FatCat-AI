@@ -135,3 +135,5 @@ M13 持续里其余三项按这个顺序做:数据备份 / 恢复与配置导入
 3. `feat/backup-restore`:离线 `backup restore`、主密钥检查、端到端恢复用例;Docker 与桌面版文档改用新命令。
 4. `feat/config-transfer`:配置文件格式(`packages/shared`)、导出 / 导入(先预览)、命令行客户端、设置页入口、越权用例。
 5. `docs/backup-self-check`:文档站「备份与迁移」页(中英文)、CHANGELOG、自检,停下给业主看。
+
+进度:1–4 已合并(#179–#182);5 的自检见 [backup-self-check.md](backup-self-check.md)。下一项是治理文档。

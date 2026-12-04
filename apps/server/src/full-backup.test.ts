@@ -170,6 +170,14 @@ describe('createFullBackup', () => {
         },
     );
 
+    it('写任何文件之前先把备份目录收紧为当前用户(Windows 上 mode 不起作用)', async () => {
+        const seen: { dir: string; empty: boolean }[] = [];
+        const { path } = await backup('manual', '2026-12-03T03:00:00Z', {
+            restrict: (d: string) => seen.push({ dir: d, empty: readdirSync(d).length === 0 }),
+        });
+        expect(seen).toEqual([{ dir: `${path}.partial`, empty: true }]);
+    });
+
     it('同一个备份目录同时只跑一个', async () => {
         const first = backup('manual', '2026-12-03T03:00:00Z');
         const second = await backup('daily', '2026-12-03T03:00:01Z').catch((e: unknown) => e);

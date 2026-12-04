@@ -120,7 +120,7 @@ docker compose -f docker-compose.prod.yml -f docker-compose.dnspod.yml up -d --b
 ## 8. Logs, backup, restore
 
 - **Logs** are local JSON lines: `docker compose -f docker-compose.prod.yml logs --tail 100 fatcat-ai`. Docker itself accumulates container logs; set `"log-driver": "local"` or `"log-opts": {"max-size": "10m", "max-file": "3"}` in `/etc/docker/daemon.json`.
-- **Full backups**: the app makes a full backup every day at 03:00 (container time zone, UTC by default) in `/data/backups/full/` on the data volume and keeps 7; it also makes one before an upgrade. Admins can change the hour or the number, or back up now, under Settings → System → Backup. You can also use the command (it works while the app is running):
+- **Full backups**: the app makes a full backup every day at 03:00 (container time zone, UTC by default) in `/data/backups/full/` on the data volume and keeps 7; it also makes one before an upgrade. Admins can change the hour or the number, or back up now, under Settings → System → Backup & transfer. You can also use the command (it works while the app is running):
 
 ```bash
 docker compose -f docker-compose.prod.yml exec -T fatcat-ai node dist/index.js backup create

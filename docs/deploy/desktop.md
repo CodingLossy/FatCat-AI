@@ -44,7 +44,7 @@ cosign verify-blob --bundle SHA256SUMS.cosign.bundle \
 | macOS   | `~/Library/Application Support/ai.fatcat.desktop` |
 | Linux   | `~/.local/share/ai.fatcat.desktop`                |
 
-Windows 上网页组件(WebView2)的缓存在 `%LOCALAPPDATA%\ai.fatcat.desktop`。卸载程序**不会**删除这两个目录。核心服务的输出写在数据目录下的 `logs\sidecar.log`(每次启动覆盖,只在本机);启动失败时窗口会弹出错误框并给出这个路径。管理员可以在「设置 → 系统设置 → 备份」里看到完整备份(在数据目录的 `backups\full`,每天自动做一份)并立即备份;主密钥 `master.key` 不在备份里,请另外保管。恢复目前要先退出桌面版,再用源码构建的服务器命令:`FATCAT_AI_DATA_DIR=<上表的数据目录> node apps/server/dist/index.js backup restore <备份目录>`(托盘菜单里的恢复以后加)。要「导入已有数据」也可以这样做。
+Windows 上网页组件(WebView2)的缓存在 `%LOCALAPPDATA%\ai.fatcat.desktop`。卸载程序**不会**删除这两个目录。核心服务的输出写在数据目录下的 `logs\sidecar.log`(每次启动覆盖,只在本机);启动失败时窗口会弹出错误框并给出这个路径。管理员可以在「设置 → 系统设置 → 备份与迁移」里看到完整备份(在数据目录的 `backups\full`,每天自动做一份)并立即备份;主密钥 `master.key` 不在备份里,请另外保管。恢复目前要先退出桌面版,再用源码构建的服务器命令:`FATCAT_AI_DATA_DIR=<上表的数据目录> node apps/server/dist/index.js backup restore <备份目录>`(托盘菜单里的恢复以后加)。要「导入已有数据」也可以这样做。
 
 ## 5. 目前没有的
 

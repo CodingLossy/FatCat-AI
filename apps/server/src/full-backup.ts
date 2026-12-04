@@ -10,7 +10,7 @@ import { chmod, lstat, mkdir, readdir, readFile, rename, rm, stat, statfs, write
 import { dirname, join, relative, sep } from 'node:path';
 import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { SECRETS_ENC_FILE, SECRETS_FILE } from '@fatcat-ai/providers';
+import { restrictToCurrentUser, SECRETS_ENC_FILE, SECRETS_FILE } from '@fatcat-ai/providers';
 import type { Connection } from '@fatcat-ai/storage';
 
 export type BackupKind = 'daily' | 'manual' | 'pre-upgrade';
@@ -88,6 +88,8 @@ export interface CreateFullBackupOptions {
     keep?: number;
     /** 测试用:剩余空间(字节)。 */
     freeBytes?: (dir: string) => Promise<number>;
+    /** 测试用:替换收紧目录权限(默认 Windows 上用 icacls 只留当前用户,其他系统 chmod 700)。 */
+    restrict?: (dir: string) => void;
 }
 
 const NAME = /^full-(\d{8}T\d{6}Z)-(daily|manual|pre-upgrade)$/;
@@ -222,6 +224,8 @@ export async function createFullBackup(
 
         await rm(partial, { recursive: true, force: true });
         await mkdir(partial, { mode: 0o700 });
+        // Windows 上 mode 不起作用:写任何文件之前先把目录收紧为当前用户,里面的文件都继承这个权限
+        (options.restrict ?? ((dir) => restrictToCurrentUser(dir, { isDirectory: true })))(partial);
         const files: ManifestFile[] = [];
         const changed: string[] = [];
         const skipped: string[] = [];
