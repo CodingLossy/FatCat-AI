@@ -4,7 +4,7 @@
 
 一个真正属于你自己的 AI 助手:可自托管、开源、自带模型(BYO LLM)、本地优先、**零遥测**、插件化(MCP 为一等公民)。
 
-> 当前状态:1.0 的全部功能和 2.0 多用户都已完成,正在做 M13 稳定化(当前是数据备份 / 恢复与配置导入导出)。还没有正式版本:预构建镜像和桌面安装包等首个正式版发布后再提供,在那之前请从源码构建。可用 Web UI / 桌面应用 / 命令行 / HTTP API。更新记录见 [CHANGELOG.md](CHANGELOG.md),开发计划见 [docs/plan/FatCat-AI-开发计划.md](docs/plan/FatCat-AI-开发计划.md)。
+> 当前版本:**1.0.0**([GitHub Release `v1.0.0`](https://github.com/CodingLossy/FatCat-AI/releases/tag/v1.0.0))。包含 1.0 的全部功能、2.0 多用户、性能基线、可访问性、备份恢复与配置迁移。预构建镜像和桌面安装包见 Release 页。可用 Web UI / 桌面应用 / 命令行 / HTTP API。更新记录见 [CHANGELOG.md](CHANGELOG.md),开发计划见 [docs/plan/FatCat-AI-开发计划.md](docs/plan/FatCat-AI-开发计划.md)。
 
 ## 截图
 
@@ -54,7 +54,7 @@ docker compose -f docker/docker-compose.yml logs fatcat-ai | grep -i 'setup code
 3. **(可选)绑定微信或 QQ**:「设置 → 工作台 → 渠道」添加渠道,步骤见下面的「5. 接入渠道」。
 4. **要放到公网**:不要直接暴露 8787 端口。按 [docs/deploy/docker.md](docs/deploy/docker.md)(Caddy 自动 HTTPS、内存配置建议、DNSPod 示例)部署,并先开启两步验证和密钥文件加密。
 
-> 预构建镜像(GHCR,amd64 / arm64)在首个正式版发布后提供;发布前请用上面的 `--build` 从源码构建。
+> 预构建镜像:`ghcr.io/codinglossy/fatcat-ai:1.0.0`(也有 `1`、`latest` 标签,amd64 / arm64)。用镜像部署时,在 `docker/.env` 里写 `FATCAT_AI_IMAGE=ghcr.io/codinglossy/fatcat-ai:1.0.0`,再执行 `docker compose -f docker/docker-compose.prod.yml pull && docker compose -f docker/docker-compose.prod.yml up -d`(见 [docs/deploy/docker.md](docs/deploy/docker.md) 的「升级」)。用上面的 `--build` 从源码构建仍然可用。
 
 下面是本地开发的写法。需要 Node.js 24 LTS 或更高版本与 pnpm 10(`corepack enable` 即可启用)。
 
@@ -162,7 +162,7 @@ Anthropic / Gemini 用 `--kind anthropic` 或 `--kind gemini`(不需要 `--base-
 
 `pnpm lint`、`pnpm typecheck`、`pnpm test`(Vitest)、`pnpm build` 后运行 `pnpm test:e2e`(Playwright 冒烟,首次需 `pnpm --filter @fatcat-ai/web exec playwright install chromium`)。完整约定见 [AGENTS.md](AGENTS.md),更新记录见 [CHANGELOG.md](CHANGELOG.md)。
 
-参与开发请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。
+参与开发请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。安全问题请看 [SECURITY.md](SECURITY.md)。
 
 ## 文档与架构
 

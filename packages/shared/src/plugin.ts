@@ -86,7 +86,7 @@ export interface EngineRange {
     maxExclusive: SemVer | null;
 }
 
-/** 解析 `>=1.1.0` 或 `>=1.1.0 <2.0.0` 两种写法;其他写法返回 null。 */
+/** 解析 `>=1.0.0` 或 `>=1.0.0 <2.0.0` 两种写法;其他写法返回 null。 */
 export function parseEngineRange(text: string): EngineRange | null {
     const match = /^>=(\S+)(?: <(\S+))?$/.exec(text);
     if (!match) return null;
@@ -114,7 +114,7 @@ export const PluginEngineRange = z
     .string()
     .max(64)
     .refine((value) => parseEngineRange(value) !== null, {
-        message: 'must look like ">=1.1.0" or ">=1.1.0 <2.0.0"',
+        message: 'must look like ">=1.0.0" or ">=1.0.0 <2.0.0"',
     });
 
 // ───────────────────────── 权限 ─────────────────────────
@@ -389,8 +389,8 @@ export type PluginTaskTemplate = z.infer<typeof PluginTaskTemplate>;
 
 /** Skill 的 instructions 上限:16 KiB(UTF-8 字节数),安装时检查。 */
 export const PLUGIN_SKILL_INSTRUCTIONS_MAX_BYTES = 16 * 1024;
-/** 声明了 `skills` 或省略了 `entry` 的清单,`engines.fatcat` 下限至少是这个版本(Skills 随核心 1.2.0 发布)。 */
-export const PLUGIN_SKILLS_MIN_CORE = '1.2.0';
+/** 声明了 `skills` 或省略了 `entry` 的清单,`engines.fatcat` 下限至少是这个版本(插件与 Skills 随核心 1.0.0 发布)。 */
+export const PLUGIN_SKILLS_MIN_CORE = '1.0.0';
 /** 每个插件最多 10 个 Skill;插件级与各 Skill 的任务模板合计最多 10 个。 */
 export const PLUGIN_MAX_SKILLS = 10;
 export const PLUGIN_MAX_TASK_TEMPLATES = 10;

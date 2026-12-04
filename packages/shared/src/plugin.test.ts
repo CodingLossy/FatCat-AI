@@ -178,7 +178,7 @@ describe('plugin.json skills (ADR 0048)', () => {
         ['items', { permissions: { items: { categories: [] } } }, 'permissions.items'],
         ['settings', { settings: { type: 'object', properties: {} } }, 'settings'],
         ['no skills', { skills: undefined }, 'skills'],
-        ['an engines floor below 1.2.0', { engines: { fatcat: '>=1.1.0' } }, 'engines.fatcat'],
+        ['an engines floor below 1.0.0', { engines: { fatcat: '>=0.9.0' } }, 'engines.fatcat'],
     ])('越权:an instruction-only plugin with %s is rejected', (_name, patch, path) => {
         const result = check(instructionOnly(patch));
         expect(result.ok).toBe(false);
@@ -218,8 +218,13 @@ describe('plugin.json skills (ADR 0048)', () => {
         expect(check(instructionOnly({ skills: [{ ...SKILL, toolSet: ['kb.search'], instructions }] })).ok).toBe(false);
     });
 
-    it('rejects skills with an engines floor below 1.2.0, even with a process', () => {
-        expect(check(manifest({ skills: [SKILL] })).paths).toEqual(['engines.fatcat']);
+    it('rejects skills with an engines floor below 1.0.0, even with a process', () => {
+        expect(check(manifest({ engines: { fatcat: '>=0.9.0' }, skills: [SKILL] })).paths).toEqual(['engines.fatcat']);
+    });
+
+    it('accepts skills with an engines floor of exactly 1.0.0 (plugins and Skills ship with core 1.0.0)', () => {
+        expect(check(manifest({ engines: { fatcat: '>=1.0.0' }, skills: [SKILL] })).ok).toBe(true);
+        expect(check(instructionOnly({ engines: { fatcat: '>=1.0.0' } })).ok).toBe(true);
     });
 
     it('rejects a template toolSet that goes beyond the skill toolSet', () => {

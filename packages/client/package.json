@@ -1,6 +1,6 @@
 {
   "name": "@fatcat-ai/client",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "description": "FatCat-AI API v1 client SDK",
   "license": "Apache-2.0",

@@ -13,7 +13,7 @@
   "author": "尹绪柏 (Theodore Yin)",
   "license": "Apache-2.0",
   "engines": {
-    "fatcat": ">=1.1.0"
+    "fatcat": ">=1.0.0"
   },
   "entry": {
     "type": "mcp-stdio",

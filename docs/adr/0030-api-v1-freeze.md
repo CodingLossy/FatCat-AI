@@ -1,6 +1,6 @@
 # ADR 0030 · `/api/v1` 与 WebSocket 协议 v1 冻结清单
 
-- 状态:提议(M5c PR 2 `ci/openapi-and-scan`;冻结日期与哈希在发布前由业主确认后补写)
+- 状态:已采纳(M5c PR 2 `ci/openapi-and-scan` 提议;1.0.0 发版时补写冻结日期与哈希,release/v1.0.0)
 - 日期:2026-11-16
 - 相关:AGENTS.md 第 6 条、ADR 0004(API 约定)、ADR 0010 第 10 节(oasdiff)、M5c 方案 PR 2
 - 依据:开发计划 M5c「冻结前复核 oasdiff 覆盖全部 `/api/v1`」。
@@ -15,7 +15,7 @@ AGENTS.md 第 6 条规定 `/api/v1` 与 WebSocket 协议 v1 发布后只做向�
 
 - HTTP:`apps/server/openapi/v1.json`(OpenAPI 3.1,当前 89 个路径、115 个操作)。冻结的是路径、方法、参数、请求与响应结构、状态码和错误格式(RFC 9457,ADR 0004)。
 - WebSocket:协议版本 `PROTOCOL_VERSION = 1`(`packages/shared/src/meta.ts`)与 `packages/shared/src/ws.ts` 的帧结构、`events.ts` 的 `AgentEvent` 联合类型。
-- **冻结日期与文档哈希**:发布日(版本号改为 1.0.0 之后)由业主确认,再在本节补写。文档里的 `info.version` 随 `SERVER_VERSION` 变化,所以哈希必须在版本号提交之后记录。当前(0.0.0)的文件 SHA-256:`104e81d0ca1468aaf211c16d878e6f84aa17812e79cef64f97d9d33e7edf3701`,仅作参照。
+- **冻结日期与文档哈希**:冻结日期 2026-12-04(1.0.0)。`sha256sum apps/server/openapi/v1.json`(`info.version` 为 1.0.0,版本号改完并重新导出之后计算):`982cdcad43f6dc5c3658520092ab8ccee6b10afea3e49f396333cc9225861203`。文档里的 `info.version` 随 `SERVER_VERSION` 变化,所以以后的版本号提交会改变这个哈希;冻结的是第 1 节列出的接口结构,不是文件字节。0.0.0 时的哈希 `104e81d0ca1468aaf211c16d878e6f84aa17812e79cef64f97d9d33e7edf3701` 仅作参照。
 
 ### 2. 冻结后允许的变更
 
@@ -40,4 +40,3 @@ AGENTS.md 第 6 条规定 `/api/v1` 与 WebSocket 协议 v1 发布后只做向�
 ## 后果
 
 - 冻结后任何接口改动都会在 PR 上被两道检查(覆盖测试、oasdiff)拦截或显式标出;例外只能由业主批准。
-- 发布前需业主确认冻结日期与哈希,再补写第 1 节。

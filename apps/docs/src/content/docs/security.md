@@ -28,4 +28,4 @@ description: FatCat-AI 的安全默认值、你需要做的加固步骤,以及�
 
 ## 报告漏洞
 
-请**不要**在公开 Issue 里报告安全漏洞。发邮件到 x19169738916@163.com,标题以「[FatCat-AI Security]」开头,附上受影响版本、复现步骤和影响范围;或使用 GitHub 的[私密漏洞报告](https://github.com/CodingLossy/FatCat-AI/security/advisories/new)。我们会在 5 个工作日内确认收到。只有最新的次版本接收安全更新。
+请通过 GitHub 的[私密漏洞报告](https://github.com/CodingLossy/FatCat-AI/security/advisories/new)(Security Advisories)报告安全漏洞,**不要**在公开的 Issue、Pull Request 或讨论区报告。只有无法使用 GitHub 时,才发邮件到 x19169738916@163.com,标题以「[FatCat-AI Security]」开头。请写明受影响版本、部署方式(Docker / 桌面 / 源码)、复现步骤和影响范围。我们会在 5 个工作日内确认收到。只有最新的正式版本(目前是 1.0.x)接收安全修复。完整说明见仓库的 [SECURITY.md](https://github.com/CodingLossy/FatCat-AI/blob/main/SECURITY.md)。

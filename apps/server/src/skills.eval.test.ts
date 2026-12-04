@@ -120,7 +120,7 @@ async function setup(options: { builtin?: BuiltinSkill[]; conditional?: boolean 
                 description: { en: 'Note skill' },
                 author: 'Example',
                 license: 'MIT',
-                engines: { fatcat: '>=1.2.0' },
+                engines: { fatcat: '>=1.0.0' },
                 permissions: {},
                 skills: [
                     {

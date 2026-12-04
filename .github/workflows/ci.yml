@@ -177,6 +177,8 @@ jobs:
         run: |
           node --test scripts/check-workflow-secrets.test.mjs
           pnpm check:workflow-secrets
+      - name: Workspace version and release notes helpers
+        run: node --test scripts/release-lib.test.mjs && pnpm check:version
       - name: Dependency license allowlist and telemetry denylist
         run: pnpm check:licenses
       - name: Egress registry (every network call site is listed)

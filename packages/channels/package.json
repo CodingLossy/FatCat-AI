@@ -1,6 +1,6 @@
 {
   "name": "@fatcat-ai/channels",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Channel framework, adapters (1.0: WeChat) and the channel hub",
   "license": "AGPL-3.0-only",

@@ -669,7 +669,7 @@ describe('升级与回退', () => {
             description: { en: 'Note-taking skill' },
             author: 'Example',
             license: 'MIT',
-            engines: { fatcat: '>=1.2.0' },
+            engines: { fatcat: '>=1.0.0' },
             permissions: {},
             skills: [
                 {
@@ -732,6 +732,41 @@ describe('升级与回退', () => {
             tampered = (await list())[0];
         }
         expect(tampered).toMatchObject({ state: 'error', error: 'the plugin files were modified' });
+    }, 60_000);
+
+    it('越权 / 兼容:核心 1.0.0 拒绝 engines 下限高于 1.0.0 的纯指令插件(plugin_incompatible)', async () => {
+        const { send } = await setup();
+        const dir = mkdtempSync(join(tmpdir(), 'fatcat-plugin-skill-newer-'));
+        cleanups.push(dir);
+        mkdirSync(join(dir, 'skills'));
+        writeFileSync(join(dir, 'skills', 'notes.md'), '# Notes\n');
+        const manifest = (fatcat: string) => ({
+            manifestVersion: 1,
+            id: 'notes',
+            version: '1.0.0',
+            name: { en: 'Notes' },
+            description: { en: 'Note-taking skill' },
+            author: 'Example',
+            license: 'MIT',
+            engines: { fatcat },
+            permissions: {},
+            skills: [
+                {
+                    id: 'notes',
+                    name: { en: 'Notes' },
+                    description: 'Use when the user asks to take notes.',
+                    instructions: 'skills/notes.md',
+                    toolSet: ['kb.search'],
+                },
+            ],
+        });
+        writeFileSync(join(dir, 'plugin.json'), JSON.stringify(manifest('>=1.2.0')));
+        const refused = await send('POST', '/api/v1/plugins/prepare', { source: { kind: 'local', path: dir } });
+        expect(refused.status).toBe(400);
+        expect(await refused.json()).toMatchObject({ code: 'plugin_incompatible' });
+        writeFileSync(join(dir, 'plugin.json'), JSON.stringify(manifest('>=1.0.0')));
+        const ok = await send('POST', '/api/v1/plugins/prepare', { source: { kind: 'local', path: dir } });
+        expect(ok.status).toBe(200);
     }, 60_000);
 
     it('没有操作系统网络隔离的平台:拒绝声明了联网的本地插件;没声明联网的照常', async () => {
