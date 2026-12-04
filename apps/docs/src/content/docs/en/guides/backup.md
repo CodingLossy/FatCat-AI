@@ -49,6 +49,8 @@ tar czf fatcat-ai-backup-$(date +%F).tgz -C <data directory>/backups/full full-2
 
 Full backups cannot be downloaded from the web page (they hold all your data), and restoring is not possible from the web either.
 
+**On Windows** the backup folder is restricted to the current user. Backups made before this fix (2026-12-04) were not restricted, so other users on the same computer may be able to read them: after upgrading, delete the old `full-…` folders, or click Back up now to make a fresh one and then delete the old ones. If restricting fails, the backup still completes and the log has a warning.
+
 ### Commands
 
 Run them where the server program is (the full Docker form is in section 8 of the [Docker guide](/FatCat-AI/en/guides/docker/)):

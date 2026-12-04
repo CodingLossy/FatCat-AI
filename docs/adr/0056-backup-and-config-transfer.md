@@ -254,5 +254,5 @@ Docker 里在容器内运行同一个命令(停掉主进程,用 `docker compose 
 ### PR 5 `docs/backup-self-check`(2026-12-04)
 
 - 文档站新增「备份与迁移」页(`apps/docs/src/content/docs/guides/backup.md` 与英文版),Docker 指南和桌面版文档改用新的菜单名「备份与迁移」;自检见 [`docs/milestones/backup-self-check.md`](../milestones/backup-self-check.md)。
-- 顺带修复(自检时发现):第 2.1 节要求 Windows 上把备份目录收紧为当前用户,原来只用了 `mode: 0o700`,在 Windows 上不起作用。现在建好 `.partial` 目录后、写任何文件之前,和密钥文件一样用 `restrictToCurrentUser`(`icacls /inheritance:r`,目录授权 `(OI)(CI)F`)收紧,里面的文件继承;收紧失败不影响备份。
+- 顺带修复(自检时发现):第 2.1 节要求 Windows 上把备份目录收紧为当前用户,原来只用了 `mode: 0o700`,在 Windows 上不起作用。现在建好 `.partial` 目录后、写任何文件之前,和密钥文件一样用 `restrictToCurrentUser`(`icacls /inheritance:r`,目录授权 `(OI)(CI)F`)收紧,里面的文件继承;收紧失败不影响备份,只在日志里写一条警告(命令行写到 stderr)。修复之前的备份权限不变,指南提醒升级后删掉或重做(业主复查 #183)。
 - 还没做:第 6 节的 `perf:backup` 加完整备份耗时,留到下一次整体跑性能基线。
