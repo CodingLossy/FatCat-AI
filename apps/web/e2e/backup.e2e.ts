@@ -94,7 +94,9 @@ test('备份与迁移:立即备份、改每日设置、导出配置、导入配�
     const importCard = page.getByRole('region', { name: '导入配置' });
     await importCard.locator('input[name="configFile"]').setInputFiles(file);
     const preview = importCard.getByTestId('config-preview');
-    await expect(preview.locator('[data-item="settings:settings"]')).toContainText('新增');
+    // 设置默认跳过,要选覆盖才会替换
+    await expect(preview.locator('[data-item="settings:settings"]')).toContainText('默认跳过');
+    await importCard.getByLabel('界面语言、主题、时区、语音等偏好 怎么处理').selectOption('overwrite');
     await expect(preview.locator('[data-item="modelProfiles:DeepSeek"]')).toContainText('同名已存在');
     await expect(preview.locator('[data-item="agents:写作助手"]')).toContainText('新增');
     await checkA11y(page, 'settings: config import preview');

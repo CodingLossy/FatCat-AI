@@ -27,7 +27,7 @@ import { memberSecretPrefix, scopeSecretRef } from './member-secrets.js';
 export type Dispatch = (method: string, path: string, body?: unknown) => Promise<Response>;
 
 export interface ConfigTransferDeps {
-    repos: Pick<Repositories, 'owners'>;
+    repos: Pick<Repositories, 'owners' | 'channels'>;
     ownerId: string;
     dispatch: Dispatch;
     appVersion: string;
@@ -90,6 +90,12 @@ function visibleRef(ownerId: string, ref: unknown): unknown {
     return name.startsWith(prefix) ? `file:${name.slice(prefix.length)}` : ref;
 }
 
+/** 一次性触发器的时间已经过了。 */
+function onceInPast(trigger: unknown, now: Date): boolean {
+    const t = (trigger ?? {}) as Json;
+    return t.kind === 'once' && typeof t.at === 'string' && Date.parse(t.at) <= now.getTime();
+}
+
 // ───────────────────────────── 导出 ─────────────────────────────
 
 export async function exportConfig(deps: ConfigTransferDeps): Promise<ConfigExport> {
@@ -141,7 +147,8 @@ export async function exportConfig(deps: ConfigTransferDeps): Promise<ConfigExpo
         scrub('mcpServers', String(m.name), pickSet(m, MCP_KEYS)),
     );
     const tasks = (await getList(dispatch, '/tasks'))
-        .filter((t) => t.kind === 'user')
+        // 已经完成的、以及时间已过的一次性任务不再有用,换机器后也建不出来
+        .filter((t) => t.kind === 'user' && t.status !== 'completed' && !onceInPast(t.trigger, deps.now))
         .map((t) => scrub('tasks', String(t.name), pick(t, TASK_KEYS)));
     const plugins = (await getList(dispatch, '/plugins')).map((p) => ({ id: p.id, version: p.version }));
     const fsRoots = (await getList(dispatch, '/fs/roots')).map((r) => ({ path: r.path, label: r.label }));
@@ -309,11 +316,22 @@ async function plan(deps: ConfigTransferDeps, raw: unknown, choices: Record<stri
         else add({ ...base, status: exists ? 'exists' : 'new' });
     }
 
-    // 任务:导入后停用
+    // 任务:导入后停用。除了格式,再让 POST /tasks 按 dryRun 做一遍同样的检查(时间、工具集等),
+    // 这样预览里是 new / exists 的项应用时不会再被拒绝。
     for (const value of file.tasks) {
         const name = nameOf(value, 'name');
         const body = pick((value ?? {}) as Json, TASK_KEYS);
         const check = TaskCreate.safeParse(body);
+        let dropped = 0;
+        if (check.success) {
+            // 指向这里不存在的渠道的输出去掉(渠道 id 换机器后不同);一个不剩时留在任务会话里
+            const outputs = check.data.outputs.filter((o) => {
+                const keep = o.kind !== 'channel' || deps.repos.channels.get(ownerId, o.channelId) !== null;
+                if (!keep) dropped++;
+                return keep;
+            });
+            body.outputs = outputs.length > 0 ? outputs : [{ kind: 'conversation' }];
+        }
         const existing = tasks.find((t) => t.name === name);
         const base = {
             section: 'tasks' as const,
@@ -333,7 +351,21 @@ async function plan(deps: ConfigTransferDeps, raw: unknown, choices: Record<stri
                 status: 'manual',
                 reason: 'Its trigger refers to a folder or mail account on the other machine; create it again here.',
             });
-        } else add({ ...base, status: existing ? 'exists' : 'new' });
+        } else {
+            const res = await dispatch('POST', '/tasks?dryRun=true', { ...body, enabled: false });
+            if (!res.ok) {
+                const problem = await readJson(res.clone());
+                if (problem.reason === 'task_time_past') {
+                    add({ ...base, status: 'manual', reason: 'Its one-time run is already in the past.' });
+                } else add({ ...base, status: 'invalid', reason: await problemText(res) });
+            } else {
+                add({
+                    ...base,
+                    status: existing ? 'exists' : 'new',
+                    ...(dropped > 0 ? { reason: 'Outputs to channels that do not exist here are left out.' } : {}),
+                });
+            }
+        }
     }
 
     // 插件和机器相关的项:只列出来,自己处理
@@ -373,13 +405,17 @@ async function plan(deps: ConfigTransferDeps, raw: unknown, choices: Record<stri
             defaultSttProfile: voice.defaultSttProfile,
             defaultTtsProfile: voice.defaultTtsProfile,
         };
+        // 账户总有自己的设置:和同名项一样默认跳过,要选覆盖才会替换
         add({
             section: 'settings',
             name: 'settings',
-            canOverwrite: false,
+            canOverwrite: true,
             body: { patch, refs },
             ...(check.success
-                ? { status: 'new' as const }
+                ? {
+                      status: 'exists' as const,
+                      reason: "Overwriting replaces this account's language, theme, memory and other settings.",
+                  }
                 : { status: 'invalid' as const, reason: firstIssue(check.error) }),
         });
     }
@@ -465,9 +501,9 @@ export async function applyImport(
                     await remember(item, path, ['name', 'trigger', 'action', 'outputs', 'policy', 'enabled']);
                     await call(item, 'PATCH', path, { ...item.body, enabled: false });
                 } else {
-                    const created = await call(item, 'POST', '/tasks', item.body);
+                    // 直接建成停用状态,不会在中间被调度
+                    const created = await call(item, 'POST', '/tasks', { ...item.body, enabled: false });
                     undo.push({ method: 'DELETE', path: `/tasks/${String(created.id)}` });
-                    await call(item, 'PATCH', `/tasks/${String(created.id)}`, { enabled: false });
                 }
             } else if (item.section === 'settings') {
                 const { patch, refs } = item.body as { patch: Json; refs: Json };

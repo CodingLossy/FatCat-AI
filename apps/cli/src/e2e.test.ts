@@ -207,7 +207,8 @@ describe('CLI 端到端(不开 Web UI)', () => {
         expect(preview.code).toBe(0);
         expect(preview.stdout).toMatch(/modelProfiles\s+mock\s+exists\s+skip/);
         expect(preview.stderr).toContain('Preview only');
-        const applied = await cli(['config', 'import', file, '--yes']);
+        expect(preview.stdout).toMatch(/settings\s+settings\s+exists\s+skip/);
+        const applied = await cli(['config', 'import', file, '--yes', '--overwrite', 'settings:settings']);
         expect(applied.code).toBe(0);
         expect(applied.stderr).toContain('Imported 1 item(s)');
         expect((await cli(['models', 'list'])).stdout.match(/mock/g)).toHaveLength(1);

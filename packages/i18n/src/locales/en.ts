@@ -1002,6 +1002,7 @@ export const en: Record<Key, string> = {
     'config.section.machine': 'This machine',
     'config.status.new': 'New',
     'config.status.exists': 'Same name exists',
+    'config.settingsExists': "Skipped by default; overwriting replaces this account's settings",
     'config.status.invalid': 'Cannot import',
     'config.status.admin_required': 'Needs an admin',
     'config.status.manual': 'Do it yourself',

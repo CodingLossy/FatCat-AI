@@ -931,6 +931,7 @@ export const zh = {
     'config.section.machine': '本机相关',
     'config.status.new': '新增',
     'config.status.exists': '同名已存在',
+    'config.settingsExists': '默认跳过;选覆盖会替换当前账户的这些设置',
     'config.status.invalid': '不能导入',
     'config.status.admin_required': '需要管理员',
     'config.status.manual': '需要自己处理',

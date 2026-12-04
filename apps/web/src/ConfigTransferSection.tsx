@@ -154,22 +154,24 @@ export function ConfigTransferSection() {
                             {preview.items.map((item) => {
                                 const options = choicesFor(item);
                                 const key = configItemKey(item);
+                                const label = item.section === 'settings' ? t('config.settingsName') : item.name;
+                                const isSettings = item.section === 'settings' && item.status === 'exists';
                                 return (
                                     <li key={key} className="row spread" data-item={key}>
                                         <span>
                                             <span className="badge">{t(`config.section.${item.section}`)}</span>{' '}
-                                            <strong>
-                                                {item.section === 'settings' ? t('config.settingsName') : item.name}
-                                            </strong>
+                                            <strong>{label}</strong>
                                             <br />
                                             <span className="small muted">
-                                                {t(`config.status.${item.status}`)}
-                                                {item.reason ? ` · ${item.reason}` : ''}
+                                                {isSettings
+                                                    ? t('config.settingsExists')
+                                                    : t(`config.status.${item.status}`)}
+                                                {item.reason && !isSettings ? ` · ${item.reason}` : ''}
                                             </span>
                                         </span>
                                         {options.length > 0 ? (
                                             <select
-                                                aria-label={t('config.choiceFor', { name: item.name })}
+                                                aria-label={t('config.choiceFor', { name: label })}
                                                 value={actionOf(item)}
                                                 onChange={(e) => choose(item, e.target.value as ConfigImportChoice)}
                                             >

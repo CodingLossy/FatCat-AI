@@ -5,6 +5,7 @@
 // 同名默认跳过、可以覆盖;成员导入只有管理员能加的项标「需要管理员」;中途失败时撤销全部改动。
 import { ConfigExport, type ConfigFile, ConfigImportResult } from '@fatcat-ai/shared';
 import { afterEach, describe, expect, it } from 'vitest';
+import { applyImport } from './config-transfer.js';
 import { createTestServer, jsonBody, sessionFrom, TEST_PASSWORD, type TestServer } from './test-helpers.js';
 
 type Session = { cookie: string; csrf: string };
@@ -126,11 +127,12 @@ describe('配置导入', () => {
             'agents:Writer': 'new/import',
             'mcpServers:files': 'new/import',
             'tasks:Morning summary': 'new/import',
-            'settings:settings': 'new/import',
+            // 账户总有自己的设置:默认跳过,要选覆盖
+            'settings:settings': 'exists/skip',
         });
         expect(await items(b.s, b.admin, '/agents')).not.toContainEqual(expect.objectContaining({ name: 'Writer' }));
 
-        const applied = await importInto(b.s, b.admin, config, false);
+        const applied = await importInto(b.s, b.admin, config, false, { 'settings:settings': 'overwrite' });
         expect(applied.res.status).toBe(200);
         expect((applied.body as ConfigImportResult).applied).toBe(5);
         const profile = (await items(b.s, b.admin, '/models')).find((p) => p.label === 'DeepSeek')!;
@@ -234,16 +236,23 @@ describe('配置导入', () => {
         const a = await setUp();
         await seed(a.s, a.admin);
         const { config } = await exportFrom(a.s, a.admin);
-        config.tasks.push({
-            name: 'Broken',
-            trigger: { kind: 'cron', expression: 'not a cron' },
-            action: { kind: 'agent_prompt', prompt: 'x' },
-        });
         const b = await setUp();
         const themeBefore = (await ok(await call(b.s, b.admin, 'GET', '/settings'))).theme;
-        const result = await importInto(b.s, b.admin, config, false);
-        expect(result.res.status).toBe(409);
-        expect((result.body as { detail: string }).detail).toMatch(/tasks "Broken".*Nothing was imported\./);
+        // 预览全部通过,应用到任务时服务器出错(例如磁盘满)
+        const deps = {
+            repos: b.s.repos,
+            ownerId: b.s.repos.accounts.findByUsername('owner')!.id,
+            dispatch: async (method: string, path: string, body?: unknown) =>
+                method === 'POST' && path === '/tasks'
+                    ? new Response(JSON.stringify({ detail: 'Disk full.' }), { status: 500 })
+                    : call(b.s, b.admin, method, path, body),
+            appVersion: 'test',
+            now: new Date(),
+            detectCredential: () => null,
+        };
+        const error = await applyImport(deps, config, { 'settings:settings': 'overwrite' }).catch((e: unknown) => e);
+        expect(error).toMatchObject({ status: 409 });
+        expect(String((error as Error).message)).toMatch(/tasks "Morning summary".*Nothing was imported\./);
         expect(await items(b.s, b.admin, '/models')).toEqual([]);
         expect((await items(b.s, b.admin, '/agents')).filter((x) => !x.builtin)).toEqual([]);
         expect(await items(b.s, b.admin, '/mcp/servers')).toEqual([]);
@@ -251,6 +260,89 @@ describe('配置导入', () => {
             expect.objectContaining({ name: 'Morning summary' }),
         );
         expect((await ok(await call(b.s, b.admin, 'GET', '/settings'))).theme).toBe(themeBefore);
+    });
+
+    it('任务:预览为 new 的都能应用;时间已过的标手动,不存在的渠道输出去掉,其他接口规则标无效', async () => {
+        const a = await setUp();
+        await seed(a.s, a.admin);
+        const ownerA = a.s.repos.accounts.findByUsername('owner')!.id;
+        // 已经完成的一次性提醒不导出
+        const done = await ok(
+            await call(a.s, a.admin, 'POST', '/tasks', {
+                name: 'Done reminder',
+                trigger: { kind: 'once', at: new Date(Date.now() + 3_600_000).toISOString() },
+                action: { kind: 'agent_prompt', prompt: 'Remind me.' },
+            }),
+        );
+        a.s.repos.tasks.update(ownerA, String(done.id), { status: 'completed', enabled: false });
+        // 时间已过、还没跑的一次性任务(例如服务器关着时错过了)也不导出
+        const expired = await ok(
+            await call(a.s, a.admin, 'POST', '/tasks', {
+                name: 'Expired reminder',
+                trigger: { kind: 'once', at: new Date(Date.now() + 3_600_000).toISOString() },
+                action: { kind: 'agent_prompt', prompt: 'Remind me.' },
+            }),
+        );
+        a.s.repos.tasks.update(ownerA, String(expired.id), {
+            trigger: { kind: 'once', at: '2020-01-01T08:00:00.000Z' },
+        });
+        const { config } = await exportFrom(a.s, a.admin);
+        expect(config.tasks.map((t) => (t as { name: string }).name)).toEqual(['Morning summary']);
+
+        const prompt = { kind: 'agent_prompt', prompt: 'x' };
+        config.tasks.push(
+            { name: 'Past', trigger: { kind: 'once', at: '2020-01-01T08:00:00.000Z' }, action: prompt },
+            {
+                name: 'To channel',
+                trigger: { kind: 'cron', expression: '0 9 * * *' },
+                action: prompt,
+                outputs: [{ kind: 'channel', channelId: '01ARZ3NDEKTSV4RRFFQ69G5FAV' }],
+            },
+            {
+                name: 'Unknown tool',
+                trigger: { kind: 'cron', expression: '0 9 * * *' },
+                action: prompt,
+                policy: { maxAttempts: 1, misfire: 'skip', quietHours: null, maxRuntimeMinutes: 5, toolSet: ['nope.'] },
+            },
+            { name: 'Bad cron', trigger: { kind: 'cron', expression: 'not a cron' }, action: prompt },
+        );
+        const b = await setUp();
+        const preview = (await importInto(b.s, b.admin, config, true)).body as ConfigImportResult;
+        expect(statusOf(preview)).toMatchObject({
+            'tasks:Morning summary': 'new/import',
+            'tasks:Past': 'manual/skip',
+            'tasks:To channel': 'new/import',
+            'tasks:Unknown tool': 'invalid/skip',
+            'tasks:Bad cron': 'invalid/skip',
+        });
+        expect(preview.items.find((i) => i.name === 'To channel')?.reason).toMatch(/channels/);
+        // 什么都不选,直接应用:预览里要导入的每一项都成功
+        const applied = await importInto(b.s, b.admin, config, false);
+        expect(applied.res.status, JSON.stringify(applied.body)).toBe(200);
+        expect((applied.body as ConfigImportResult).applied).toBe(
+            preview.items.filter((i) => i.action !== 'skip').length,
+        );
+        const tasks = await items(b.s, b.admin, '/tasks');
+        expect(tasks.find((t) => t.name === 'To channel')).toMatchObject({
+            enabled: false,
+            outputs: [{ kind: 'conversation' }],
+        });
+        expect(tasks.map((t) => t.name)).not.toContain('Past');
+    });
+
+    it('POST /tasks:dryRun 只校验不创建;enabled: false 直接建成停用', async () => {
+        const { s, admin } = await setUp();
+        const body = {
+            name: 'Check',
+            trigger: { kind: 'cron', expression: '0 9 * * *' },
+            action: { kind: 'agent_prompt', prompt: 'x' },
+        };
+        expect((await call(s, admin, 'POST', '/tasks?dryRun=true', body)).status).toBe(204);
+        expect((await items(s, admin, '/tasks')).map((t) => t.name)).not.toContain('Check');
+        const past = { ...body, trigger: { kind: 'once', at: '2020-01-01T08:00:00.000Z' } };
+        expect((await call(s, admin, 'POST', '/tasks?dryRun=true', past)).status).toBe(400);
+        const created = await ok(await call(s, admin, 'POST', '/tasks', { ...body, enabled: false }));
+        expect(created).toMatchObject({ enabled: false, nextRunAt: null });
     });
 
     it('不是配置文件时 400;超过 1 MiB 时 413;插件和机器相关的项只列出来', async () => {

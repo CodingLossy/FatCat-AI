@@ -45343,6 +45343,20 @@
           "tasks"
         ],
         "summary": "Create a task that hands a prompt to the Agent on a schedule. Anything that sends or writes still needs approval",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "required": false,
+            "name": "dryRun",
+            "in": "query"
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -45618,6 +45632,9 @@
                       "quietHours",
                       "maxRuntimeMinutes"
                     ]
+                  },
+                  "enabled": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -46135,6 +46152,9 @@
                 }
               }
             }
+          },
+          "204": {
+            "description": "dryRun=true: the task would be accepted; nothing was created"
           },
           "400": {
             "description": "Invalid request",
