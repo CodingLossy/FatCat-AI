@@ -4,6 +4,10 @@ All notable user-visible changes are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Fixed
+
+- Release notes: the GitHub Release text is cut to whole subsections of the CHANGELOG section that fit in about 100,000 bytes, with a link to the full CHANGELOG for the rest. The 1.0.0 section holds the whole history (about 164,000 characters) and GitHub allows at most 125,000, so the `draft GitHub Release` job of the `v1.0.0` tag failed with HTTP 422. Chinese summary: 发布说明:GitHub Release 正文只放 CHANGELOG 该版本段落里放得下的完整小节(约 100,000 字节以内),其余链接到完整的 CHANGELOG。1.0.0 的段落包含全部历史(约 164,000 字符),超过 GitHub 125,000 字符的上限,导致 `v1.0.0` 的草稿 Release 任务 422 失败。
+
 ## [1.0.0] - 2026-12-04
 
 ### Highlights
