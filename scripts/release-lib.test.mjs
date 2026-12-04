@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { changelogSection, checkWorkspaceVersions } from './release-lib.mjs';
+import { changelogSection, checkWorkspaceVersions, fitReleaseNotes, RELEASE_NOTES_MAX_CHARS } from './release-lib.mjs';
 
 const packages = (version = '1.0.0') => [
     { path: 'apps/server', version },
@@ -98,4 +98,48 @@ test('changelogSection: the real CHANGELOG.md has a 1.0.0 section that mentions 
     const text = readFileSync(fileURLToPath(new URL('../CHANGELOG.md', import.meta.url)), 'utf8');
     const body = changelogSection(text, '1.0.0');
     assert.match(body, /#183/);
+});
+
+test('fitReleaseNotes: a short section is returned unchanged', () => {
+    const section = '### Highlights\n\n- One\n\n### Fixed\n\n- Two';
+    assert.equal(fitReleaseNotes(section, { maxChars: 1000 }), section);
+});
+
+test('fitReleaseNotes: keeps whole leading subsections and points to the CHANGELOG', () => {
+    const section = [
+        '### Highlights',
+        '',
+        '- a',
+        '',
+        '### Upgrading',
+        '',
+        '- b',
+        '',
+        '### M1',
+        '',
+        `- ${'x'.repeat(500)}`,
+    ].join('\n');
+    const notes = fitReleaseNotes(section, { maxChars: 300, fullChangelogUrl: 'https://example.test/CHANGELOG.md' });
+    assert.ok(Buffer.byteLength(notes) <= 300, String(notes.length));
+    assert.match(notes, /### Highlights[\s\S]*### Upgrading[\s\S]*- b/);
+    assert.doesNotMatch(notes, /### M1/);
+    assert.match(notes, /\(https:\/\/example\.test\/CHANGELOG\.md\)/);
+});
+
+test('fitReleaseNotes: a first subsection that is too long is cut by lines', () => {
+    const section = ['### Highlights', ...Array.from({ length: 50 }, (_, i) => `- item ${i} ${'y'.repeat(20)}`)].join(
+        '\n',
+    );
+    const notes = fitReleaseNotes(section, { maxChars: 400 });
+    assert.ok(Buffer.byteLength(notes) <= 400, String(notes.length));
+    assert.match(notes, /^### Highlights\n- item 0/);
+});
+
+test('release notes for the real 1.0.0 stay under the GitHub limit and keep Highlights and Upgrading', () => {
+    const text = readFileSync(fileURLToPath(new URL('../CHANGELOG.md', import.meta.url)), 'utf8');
+    const notes = fitReleaseNotes(changelogSection(text, '1.0.0'));
+    assert.ok(Buffer.byteLength(notes) <= RELEASE_NOTES_MAX_CHARS, String(notes.length));
+    assert.ok(notes.length < 125_000);
+    assert.match(notes, /### Highlights/);
+    assert.match(notes, /### Upgrading to 1\.0\.0/);
 });
