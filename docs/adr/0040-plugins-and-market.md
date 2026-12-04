@@ -462,6 +462,7 @@ ALTER TABLE tasks ADD COLUMN disabled_reason TEXT;
 - **工具何时注册**:工具的 `inputSchema` 只在插件进程里,所以启用时(`apply`)启动一次、握手、`tools/list`,把声明过的工具注册进 `ToolRegistry`;空闲停止与手动停止之后工具**保持注册**,下一次调用重新启动进程(不重新列工具)。崩溃(非计划内退出)才注销工具并重新拉起;5 分钟内第 3 次崩溃停用(`error`)。
 - **单插件运行设置**(V8 堆上限、内存阈值)存在 `settings_json` 的保留键 `__runtime` 下,卸载中的标记在 `__uninstall` 下;插件自己的设置值不能以 `__` 开头。
 - **核心版本**:开发树的 `package.json` 版本是 `0.0.0`,检查 `engines.fatcat` 时按 `1.1.0` 处理(第一个带插件的版本);正式版本号写进去后直接用它。
+  - 2026-12-04 修订:首个正式版本为 1.0.0,插件与 Skills 都随 1.0.0 发布,下限统一为 1.0.0(release/v1.0.0)。
 - **引用该插件的任务**(第 6.1 节)目前按任务的 `toolSet` 与 `allowedTools` 里 `plugin.<id>.` 开头的名字判断;`fromPlugin`(模板创建的任务)随 PR 3 的 `taskTemplates` 一起加。
 - **`fatcat/net.fetch`、`fatcat/items.upsert`**:授权判定与 `denied` 事件已实现(未授权 → `permission_denied`,1 分钟内超过 20 次停用插件);已授权时回「当前版本不可用」,真正的代发与条目写入在 PR 3。外连清单已经列出每个授权域名(类别 `plugin`)。
 - **新增的错误码**(ADR 0030 允许的增量):`plugin_package_invalid`、`plugin_manifest_invalid`、`plugin_incompatible`、`plugin_secrets_missing`、`plugin_staging_not_found`;另有 `GET /plugins/{id}`(含卸载会停用的任务),方便 PR 2c 的卸载对话框。

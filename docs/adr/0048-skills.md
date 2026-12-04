@@ -45,6 +45,7 @@ schema 仍在 `packages/shared/src/plugin.ts`(Apache-2.0),继续 `strictObject`,
   - 不能声明 `permissions.net`、`permissions.secrets`、`permissions.tools`,也不能声明 `permissions.items` 和 `settings`(这些都要有进程才有意义)。`permissions` 可以写成 `{}`;
   - 包里只能有 `plugin.json`、markdown 文件和许可证文本(`LICENSE*`、`NOTICE*`),出现其他文件时安装被拒(ADR 0040 第 5 节的安装检查增加这一条)。
 - **版本要求**:清单里有 `skills`,或者省略了 `entry` 时,`engines.fatcat` 的下限必须 ≥ `1.2.0`(Skills 随核心 1.2.0 发布)。更早的核心按 ADR 0040 的 engines 检查拒绝安装,不会把纯指令插件误当成坏掉的进程插件。
+  - 2026-12-04 修订:首个正式版本为 1.0.0,插件与 Skills 都随 1.0.0 发布,下限统一为 1.0.0(release/v1.0.0)。
 - 清单的解析在安装时完成;instructions 文件在安装时检查存在、大小与编码,运行时从已安装的包目录读取(不入库)。
 
 ### 与 ADR 0040 第 1 节的关系

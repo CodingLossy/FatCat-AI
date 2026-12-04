@@ -23,7 +23,7 @@ my-plugin/
   "description": { "en": "Greets people" },
   "author": "You",
   "license": "Apache-2.0",
-  "engines": { "fatcat": ">=1.1.0" },
+  "engines": { "fatcat": ">=1.0.0" },
   "entry": { "type": "mcp-stdio", "main": "server.mjs" },
   "permissions": { "tools": [{ "name": "hello", "risk": "read" }] }
 }
@@ -61,7 +61,7 @@ await plugin.run();
 
 ### Skills:指令包(ADR 0048)
 
-插件还可以带 **Skill**:一段给模型看的 markdown 说明,加上它要用的工具。Skill 不运行代码,也不改变任何审批,只告诉模型做某类事时该怎么做。每个插件最多 10 个 Skill;带 `skills`(或省略 `entry`)的插件,`engines.fatcat` 下限至少是 `>=1.2.0`。
+插件还可以带 **Skill**:一段给模型看的 markdown 说明,加上它要用的工具。Skill 不运行代码,也不改变任何审批,只告诉模型做某类事时该怎么做。每个插件最多 10 个 Skill;带 `skills`(或省略 `entry`)的插件,`engines.fatcat` 下限至少是 `>=1.0.0`。
 
 ```json
 "skills": [
@@ -116,7 +116,7 @@ await plugin.run();
 服务器会备份 `plugin-data/<id>/`(超过 500 MiB 的例外见第 4 节),启动新版本,检查握手和 `tools/list` 正常且**你声明的每个工具都在**;不通过就恢复旧版本和数据。
 用户也可以在插件页回退到上一个版本,所以请让插件的数据格式向后兼容一个版本,这样回退后仍能工作。
 
-`engines.fatcat` 是你支持的服务器版本范围(`>=1.1.0` 或 `>=1.1.0 <2.0.0`)。服务器之后升级到范围之外时,插件会被标为不兼容、不启动,直到你发布兼容的版本。
+`engines.fatcat` 是你支持的服务器版本范围(`>=1.0.0` 或 `>=1.0.0 <2.0.0`)。服务器之后升级到范围之外时,插件会被标为不兼容、不启动,直到你发布兼容的版本。
 
 ## 7. 发布到市场
 

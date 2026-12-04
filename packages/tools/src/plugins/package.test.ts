@@ -127,6 +127,23 @@ describe('plugin packages', () => {
             );
         });
 
+        it('越权 / 兼容:core 1.0.0 installs an instruction-only plugin with >=1.0.0, rejects >=1.2.0', () => {
+            const core = { ...options(), coreVersion: '1.0.0' };
+            const ok = write({ 'skills/notes.md': '# Notes\n' }, { engines: { fatcat: '>=1.0.0' } });
+            expect(prepareLocalPackage(ok, core).manifest.engines.fatcat).toBe('>=1.0.0');
+            rmSync(ok, { recursive: true });
+            const newer = write({ 'skills/notes.md': '# Notes\n' }, { engines: { fatcat: '>=1.2.0' } });
+            let error: unknown;
+            try {
+                prepareLocalPackage(newer, core);
+            } catch (err) {
+                error = err;
+            }
+            expect(error).toBeInstanceOf(PluginPackageError);
+            expect(error).toMatchObject({ code: 'plugin_incompatible' });
+            expect((error as Error).message).toMatch(/requires FatCat-AI >=1\.2\.0, this is 1\.0\.0/);
+        });
+
         it('rejects a core older than the engines floor, and instructions outside the package', () => {
             const dir = write({ 'skills/notes.md': 'x' });
             expect(() => prepareLocalPackage(dir, { ...options(), coreVersion: '1.1.0' })).toThrow(

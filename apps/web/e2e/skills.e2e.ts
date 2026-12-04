@@ -49,7 +49,7 @@ test.beforeAll(async () => {
             description: { en: 'Turns notes into minutes', 'zh-CN': '把笔记整理成会议纪要' },
             author: 'Example',
             license: 'MIT',
-            engines: { fatcat: '>=1.2.0' },
+            engines: { fatcat: '>=1.0.0' },
             permissions: {},
             skills: [
                 {
@@ -254,7 +254,7 @@ test('技能:设置页开关与模板、插件页的纯指令插件、代理页�
                 versions: [
                     {
                         version: '1.0.0',
-                        engines: '>=1.2.0',
+                        engines: '>=1.0.0',
                         size: 2048,
                         publishedAt: '2026-11-20T00:00:00Z',
                         permissions: { tools: [], net: [], secrets: [] },

@@ -25,7 +25,7 @@ my-plugin/
   "description": { "en": "Greets people" },
   "author": "You",
   "license": "Apache-2.0",
-  "engines": { "fatcat": ">=1.1.0" },
+  "engines": { "fatcat": ">=1.0.0" },
   "entry": { "type": "mcp-stdio", "main": "server.mjs" },
   "permissions": { "tools": [{ "name": "hello", "risk": "read" }] }
 }
@@ -70,7 +70,7 @@ with two floors: if the plugin declares any `net` domain, a `read` tool is raise
 
 A plugin can also ship **skills**: a short markdown guide for the model plus the tools it needs. Skills never run code
 and never change approvals; they only tell the model how to do a kind of job. A plugin may have up to 10 skills, and
-any plugin with `skills` (or without `entry`) needs `engines.fatcat` of at least `>=1.2.0`.
+any plugin with `skills` (or without `entry`) needs `engines.fatcat` of at least `>=1.0.0`.
 
 ```json
 "skills": [
@@ -146,7 +146,7 @@ that the handshake and `tools/list` work and that **every tool you declared is p
 its data are put back. The user can also roll back to the previous version from the plugin's page. Keep your plugin's data format backward compatible for one
 version so a rollback keeps working.
 
-`engines.fatcat` is the range of server versions you support (`>=1.1.0` or `>=1.1.0 <2.0.0`). If the server is later
+`engines.fatcat` is the range of server versions you support (`>=1.0.0` or `>=1.0.0 <2.0.0`). If the server is later
 upgraded outside the range, the plugin is marked incompatible and not started until you publish a compatible version.
 
 ## 7. Publishing to the market

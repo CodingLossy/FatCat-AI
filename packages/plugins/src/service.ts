@@ -73,17 +73,9 @@ interface PreviousMeta {
 }
 const STAGING_TTL_MS = 24 * 3600_000;
 
-/**
- * 判断插件 engines 范围用的核心版本。开发树的版本号还是 0.0.0,此时按当前开发中的版本 1.2.0 判断
- * (插件自 1.1.0 起支持,Skills 随 1.2.0 发布,ADR 0048 第 2 节);正式版本号写进 package.json 后直接用它。
- */
-export function pluginCoreVersion(version: string): string {
-    return version === '0.0.0' ? '1.2.0' : version;
-}
-
 export interface PluginServiceOptions {
     repos: Repositories;
-    /** 服务器的版本号(package.json);判断 engines 时经 pluginCoreVersion 换算(ADR 0050 第 3 节)。 */
+    /** 服务器的版本号(package.json),判断 engines 时直接使用(ADR 0050 第 3 节)。 */
     coreVersion: string;
     registry: ToolRegistry | undefined;
     dataDir: string;
@@ -243,11 +235,6 @@ export class PluginService {
         return this.options.now?.() ?? new Date();
     }
 
-    /** 判断 engines 用的核心版本(开发树的 0.0.0 按 1.2.0 算)。 */
-    private get coreVersion(): string {
-        return pluginCoreVersion(this.options.coreVersion);
-    }
-
     /** 探测操作系统层的网络隔离;只探测一次,并发调用共用同一个结果,不阻塞事件循环。 */
     private detectIsolation(): Promise<NetIsolation> {
         this.isolationProbe ??= import('@fatcat-ai/tools/plugins').then(async ({ detectNetIsolation }) => {
@@ -329,8 +316,8 @@ export class PluginService {
         for (const record of this.allRecords().filter((r) => r.state === 'enabled')) {
             // 核心升级后 engines 不再满足:不启动、不卸载,提示升级插件(第 6.2 节第 7 步)
             const engines = (record.manifest as PluginManifest).engines.fatcat;
-            if (!satisfiesEngine(this.coreVersion, engines)) {
-                const message = `requires FatCat-AI ${engines}, this is ${this.coreVersion}`;
+            if (!satisfiesEngine(this.options.coreVersion, engines)) {
+                const message = `requires FatCat-AI ${engines}, this is ${this.options.coreVersion}`;
                 repos.plugins.update(record.ownerId, record.pluginId, { state: 'incompatible', error: message });
                 repos.plugins.addEvent(record.ownerId, {
                     pluginId: record.pluginId,
@@ -558,7 +545,7 @@ export class PluginService {
         try {
             prepared = prepareLocalPackage(sourcePath, {
                 stagingRoot: this.stagingRoot,
-                coreVersion: this.coreVersion,
+                coreVersion: this.options.coreVersion,
             });
         } catch (error) {
             if (error instanceof PluginPackageError) {
@@ -629,7 +616,7 @@ export class PluginService {
 
     marketListing(ownerId: string): PluginMarketListing {
         return this.market.listing(ownerId, {
-            coreVersion: this.coreVersion,
+            coreVersion: this.options.coreVersion,
             installed: (pluginId) => this.installedOf(ownerId, pluginId),
         });
     }
@@ -653,7 +640,7 @@ export class PluginService {
             source.id,
             source.version,
         );
-        const core = this.coreVersion;
+        const core = this.options.coreVersion;
         if (!satisfiesEngine(core, version.engines.fatcat)) {
             throw new ServiceError(
                 400,
@@ -1029,7 +1016,7 @@ export class PluginService {
             }
             let checked;
             try {
-                checked = validateStagedPackage(dir, this.coreVersion);
+                checked = validateStagedPackage(dir, this.options.coreVersion);
             } catch (error) {
                 if (error instanceof PluginPackageError) {
                     throw new ServiceError(
@@ -1198,12 +1185,12 @@ export class PluginService {
         const active = record.state === 'enabled' || record.state === 'error';
         const enabled = unboundRequired && active ? false : patch.enabled;
         const wantEnabled = enabled ?? record.state === 'enabled';
-        if (enabled === true && !satisfiesEngine(this.coreVersion, manifest.engines.fatcat)) {
+        if (enabled === true && !satisfiesEngine(this.options.coreVersion, manifest.engines.fatcat)) {
             throw new ServiceError(
                 409,
                 'plugin_incompatible',
                 'Conflict',
-                `requires FatCat-AI ${manifest.engines.fatcat}, this is ${this.coreVersion}; upgrade the plugin first.`,
+                `requires FatCat-AI ${manifest.engines.fatcat}, this is ${this.options.coreVersion}; upgrade the plugin first.`,
             );
         }
         if (enabled === true && this.missingSecrets(record).length > 0) {
