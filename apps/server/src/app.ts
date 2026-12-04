@@ -13,7 +13,7 @@ import {
     SERVER_LICENSE,
 } from '@fatcat-ai/shared';
 import type { EventBus, RunManager } from '@fatcat-ai/agent';
-import { detectCredential } from '@fatcat-ai/memory';
+import { detectCredential, detectCredentialIn } from '@fatcat-ai/memory';
 import type { MemoryStack } from './memory-setup.js';
 import { createProvider, type ProviderDeps, type SecretStore } from '@fatcat-ai/providers';
 import { newId, type Repositories } from '@fatcat-ai/storage';
@@ -58,6 +58,7 @@ import { type AttachmentFiles, createMemoryAttachmentFiles } from './attachment-
 import { deviceRoutes } from './routes/devices.js';
 import { accountRoutes } from './routes/accounts.js';
 import { backupRoutes } from './routes/backups.js';
+import { configRoutes } from './routes/config.js';
 import { BackupService } from './backup-service.js';
 import { AccountLifecycle } from './account-lifecycle.js';
 import { syncRoutes } from './routes/sync.js';
@@ -423,6 +424,16 @@ export function createApp(deps: AppDeps): OpenAPIHono<AppEnv> {
         )
         .route('/', embeddingRoutes({ embeddings, repos }))
         .route('/', backupRoutes({ repos, backups: fullBackups }))
+        .route(
+            '/',
+            configRoutes({
+                repos,
+                fetch: () => (request, env) => Promise.resolve(app.fetch(request, env as never)),
+                appVersion: SERVER_VERSION,
+                now,
+                detectCredential: detectCredentialIn,
+            }),
+        )
         .route(
             '/',
             settingsRoutes({

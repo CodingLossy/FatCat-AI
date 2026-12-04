@@ -182,6 +182,8 @@ export const TaskCreate = z
             .max(3)
             .default([{ kind: 'conversation' }]),
         policy: TaskPolicy.optional(),
+        /** false 时建成停用状态,不会排进调度(配置导入用,ADR 0056 第 4 节);省略为启用。 */
+        enabled: z.boolean().optional(),
     })
     .strict();
 export type TaskCreate = z.infer<typeof TaskCreate>;

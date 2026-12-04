@@ -4,7 +4,7 @@
 // 端到端(M1 方案第 6 节,计划 6.1):启动真实构建的 server 与一个回放 fixture 的 OpenAI 兼容假端点,
 // 只用 CLI 完成初始化 → 建配置档 → 对话 → 审批,全程不打开 Web UI。
 import { type ChildProcess, spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -193,6 +193,25 @@ describe('CLI 端到端(不开 Web UI)', () => {
         const list = await cli(['models', 'list']);
         expect(list.stdout).toContain('mock');
         expect(list.stdout).toContain('not_required');
+    });
+
+    it('config export / import:导出不含密钥值,导入默认只预览,同名跳过', async () => {
+        const exported = await cli(['config', 'export']);
+        expect(exported.code).toBe(0);
+        const config = JSON.parse(exported.stdout) as { format: string; modelProfiles: { label: string }[] };
+        expect(config.format).toBe('fatcat-ai-config');
+        expect(config.modelProfiles.map((p) => p.label)).toContain('mock');
+        const file = join(dir, 'config.json');
+        writeFileSync(file, exported.stdout);
+        const preview = await cli(['config', 'import', file]);
+        expect(preview.code).toBe(0);
+        expect(preview.stdout).toMatch(/modelProfiles\s+mock\s+exists\s+skip/);
+        expect(preview.stderr).toContain('Preview only');
+        expect(preview.stdout).toMatch(/settings\s+settings\s+exists\s+skip/);
+        const applied = await cli(['config', 'import', file, '--yes', '--overwrite', 'settings:settings']);
+        expect(applied.code).toBe(0);
+        expect(applied.stderr).toContain('Imported 1 item(s)');
+        expect((await cli(['models', 'list'])).stdout.match(/mock/g)).toHaveLength(1);
     });
 
     it('ask 流式输出正文到 stdout,状态到 stderr', async () => {

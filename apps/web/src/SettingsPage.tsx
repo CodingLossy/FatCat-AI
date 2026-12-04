@@ -35,6 +35,7 @@ import { EmbeddingIndex } from './EmbeddingIndex.js';
 import { Preauthorizations } from './Preauthorizations.js';
 import { EgressSection } from './EgressSection.js';
 import { BackupSection } from './BackupSection.js';
+import { ConfigTransferSection } from './ConfigTransferSection.js';
 import { SecretsSection } from './SecretsSection.js';
 import { useIsAdmin } from './role.js';
 import { DevicesSection } from './DevicesSection.js';
@@ -656,7 +657,12 @@ export function SettingsPage({ settings, onSettings }: { settings: Settings; onS
             case 'system/secrets':
                 return <SecretsSection />;
             case 'system/backup':
-                return <BackupSection />;
+                return (
+                    <>
+                        <BackupSection />
+                        <ConfigTransferSection />
+                    </>
+                );
             case 'system/network':
                 return (
                     <>

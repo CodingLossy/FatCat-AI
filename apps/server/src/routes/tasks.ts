@@ -69,8 +69,16 @@ const createTaskRoute = createRoute({
     tags,
     summary:
         'Create a task that hands a prompt to the Agent on a schedule. Anything that sends or writes still needs approval',
-    request: { body: { content: { 'application/json': { schema: TaskCreate } }, required: true } },
-    responses: { 201: json(Task, 'Created'), 400: problem('Invalid request'), ...authErrors },
+    request: {
+        query: z.object({ dryRun: z.enum(['true', 'false']).optional() }),
+        body: { content: { 'application/json': { schema: TaskCreate } }, required: true },
+    },
+    responses: {
+        201: json(Task, 'Created'),
+        204: { description: 'dryRun=true: the task would be accepted; nothing was created' },
+        400: problem('Invalid request'),
+        ...authErrors,
+    },
 });
 const proposeRoute = createRoute({
     method: 'post',
@@ -467,7 +475,11 @@ export function taskRoutes(deps: {
                 maxRuntimeMinutes: 10,
             };
             checkOutputsAndPolicy(ownerId, body.outputs, policy);
-            const task = repos.tasks.createUser(ownerId, { ...body, policy });
+            if (c.req.valid('query').dryRun === 'true') return c.body(null, 204);
+            const { enabled, ...input } = body;
+            let task = repos.tasks.createUser(ownerId, { ...input, policy });
+            // 停用的在排进调度之前就改好,中间没有能触发的时刻
+            if (enabled === false) task = repos.tasks.update(ownerId, task.id, { enabled: false }) ?? task;
             scheduler.engine.rescheduleAll();
             scheduler.syncWatchers();
             return c.json(toTask(task), 201);

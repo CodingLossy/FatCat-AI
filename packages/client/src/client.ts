@@ -3,6 +3,9 @@
 
 import type {
     AutoBackupSettings,
+    ConfigExport,
+    ConfigImportRequest,
+    ConfigImportResult,
     BackupStatus,
     FullBackup,
     UpdateAutoBackupRequest,
@@ -300,6 +303,16 @@ export function createClient(options: ClientOptions) {
                 updateSettings: (body: UpdateAutoBackupRequest) =>
                     t.json<AutoBackupSettings>('/admin/backups/settings', { method: 'PATCH', body }),
             },
+        },
+
+        /** 配置导入导出(ADR 0056 第 4 节):当前账户的配置,不含密钥值。导入先 dryRun 预览,再应用。 */
+        config: {
+            export: () => t.json<ConfigExport>('/config/export'),
+            import: (body: ConfigImportRequest, options: { dryRun?: boolean } = {}) =>
+                t.json<ConfigImportResult>(`/config/import${options.dryRun ? '?dryRun=true' : ''}`, {
+                    method: 'POST',
+                    body,
+                }),
         },
 
         tokens: {
