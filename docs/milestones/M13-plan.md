@@ -137,3 +137,14 @@ M13 持续里其余三项按这个顺序做:数据备份 / 恢复与配置导入
 5. `docs/backup-self-check`:文档站「备份与迁移」页(中英文)、CHANGELOG、自检,停下给业主看。
 
 进度:1–4 已合并(#179–#182);5 的自检见 [backup-self-check.md](backup-self-check.md)。下一项是治理文档。
+
+## 1.0.0 发版
+
+数据备份 / 恢复与配置导入导出(#179–#183)完成后,定版 1.0.0(分支 `release/v1.0.0`):
+
+- 根、`apps/*`、`packages/*` 与桌面 crate 的版本改为 1.0.0,新增 `scripts/check-version.mjs` 并在 CI 与镜像发布工作流里检查;OpenAPI `info.version` 为 1.0.0,ADR 0030 补写冻结日期与哈希。
+- 插件与 Skills 的 `engines.fatcat` 下限统一为 1.0.0(ADR 0040、0048 各加一行修订),去掉开发树 `0.0.0` 按 1.2.0 计算的特例。
+- CHANGELOG 定版 `## [1.0.0]`,SECURITY.md 改为以 GitHub 私密漏洞报告为主渠道,发布说明去掉草稿状态。
+- `v*` 与 `desktop-v*` 两个 tag 的工作流落到同一个草稿 Release `vX.Y.Z`,由业主手动发布;合并后的步骤见 [image-tags.md](../release/image-tags.md)「发布 1.0.0 的步骤」。
+
+治理文档与更多渠道(Telegram 先)排在发版之后。

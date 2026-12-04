@@ -4,7 +4,7 @@
 
 An AI assistant that is truly your own: self-hostable, open source, bring-your-own-model (BYO LLM), local-first, **telemetry-free**, and pluggable (MCP is a first-class citizen).
 
-> Status: everything planned for 1.0 and 2.0 multi-user is done; M13 stabilization is in progress (currently data backup / restore and config import / export). There is no official release yet: prebuilt images and desktop installers come with the first official release, so build from source until then. Usable from the Web UI, the desktop app, the command line or the HTTP API. See [CHANGELOG.md](CHANGELOG.md) for changes and the development plan (Chinese) at [docs/plan/FatCat-AI-开发计划.md](docs/plan/FatCat-AI-开发计划.md).
+> Current version: **1.0.0** ([GitHub Release `v1.0.0`](https://github.com/CodingLossy/FatCat-AI/releases/tag/v1.0.0)). It includes everything planned for 1.0, 2.0 multi-user, performance baselines, accessibility, and backup, restore and config transfer. Prebuilt images and desktop installers are on the Release page. Usable from the Web UI, the desktop app, the command line or the HTTP API. See [CHANGELOG.md](CHANGELOG.md) for changes and the development plan (Chinese) at [docs/plan/FatCat-AI-开发计划.md](docs/plan/FatCat-AI-开发计划.md).
 
 ## Screenshots
 
@@ -54,7 +54,7 @@ docker compose -f docker/docker-compose.yml logs fatcat-ai | grep -i 'setup code
 3. **(Optional) Bind WeChat or QQ.** Settings → Workbench → Channels, add a channel; see "5. Channels" below.
 4. **Going public.** Don't expose port 8787 directly. Follow [docs/deploy/docker.en.md](docs/deploy/docker.en.md) (Caddy with automatic HTTPS, memory settings, a DNSPod example) and turn on two-step login and secrets-file encryption first.
 
-> Prebuilt images (GHCR, amd64 / arm64) come with the first official release; until then build from source with `--build` as above.
+> Prebuilt image: `ghcr.io/codinglossy/fatcat-ai:1.0.0` (also tagged `1` and `latest`, amd64 / arm64). To deploy from the image, set `FATCAT_AI_IMAGE=ghcr.io/codinglossy/fatcat-ai:1.0.0` in `docker/.env`, then run `docker compose -f docker/docker-compose.prod.yml pull && docker compose -f docker/docker-compose.prod.yml up -d` (see "Upgrade" in [docs/deploy/docker.en.md](docs/deploy/docker.en.md)). Building from source with `--build` as above still works.
 
 The steps for local development follow. You need Node.js 24 LTS or later and pnpm 10 (`corepack enable` turns it on).
 
@@ -162,7 +162,7 @@ For Anthropic or Gemini use `--kind anthropic` or `--kind gemini` (no `--base-ur
 
 `pnpm lint`, `pnpm typecheck`, `pnpm test` (Vitest), and after `pnpm build`, `pnpm test:e2e` (Playwright smoke test; run `pnpm --filter @fatcat-ai/web exec playwright install chromium` once first). Conventions are in [AGENTS.md](AGENTS.md) and changes in [CHANGELOG.md](CHANGELOG.md).
 
-Please read [CONTRIBUTING.md](CONTRIBUTING.md) before contributing.
+Please read [CONTRIBUTING.md](CONTRIBUTING.md) before contributing. For security issues, see [SECURITY.md](SECURITY.md).
 
 ## Docs and architecture
 
