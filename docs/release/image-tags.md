@@ -13,6 +13,8 @@ Image: `ghcr.io/codinglossy/fatcat-ai` (public package, same as the open-source 
 
 A manual run never creates `latest` or a version tag. Only a `v*` tag does, and tags are created by the owner after confirming the release.
 
+A `v*` tag is checked first: `node scripts/check-version.mjs "$GITHUB_REF_NAME"` must pass (every package under `apps/` and `packages/` has the root version, and the tag is `v<version>`), otherwise nothing is pushed. After the image is pushed, the `github-release` job creates or updates the **draft** GitHub Release `vX.Y.Z` with the matching `CHANGELOG.md` section (`scripts/release-notes.mjs`). The desktop workflow (`desktop-vX.Y.Z` tag) uploads the installers, `SHA256SUMS` and `SHA256SUMS.cosign.bundle` to the same Release `vX.Y.Z`. The Release stays a draft until the owner publishes it.
+
 ## Tag policy for `v1.2.3`
 
 | Image tag     | Meaning                                                                |
@@ -27,6 +29,27 @@ Pre-release tags (`v1.0.0-rc.1`) get `1.0.0-rc.1` and `sha-<7>` only. Images car
 
 ## Checking that nothing was published
 
+Useful before the first tag of a version (it reports any `v*` tag, so after 1.0.0 it is expected to exit 1).
+
 ```bash
 node scripts/check-no-release.mjs            # tags on origin, GitHub Releases, GHCR tags; exit 0 = none of the three exists
 ```
+
+## Publishing 1.0.0 (发布 1.0.0 的步骤)
+
+Done by the owner after `release/v1.0.0` is merged:
+
+1. GitHub repository Settings → Code security → **Private vulnerability reporting** → Enable (`SECURITY.md` points to it).
+2. Locally: `git switch main && git pull --ff-only`, then check that `node scripts/check-version.mjs v1.0.0` passes.
+3. Create and push both tags together:
+
+   ```bash
+   git tag -a v1.0.0 -m "FatCat-AI 1.0.0"
+   git tag -a desktop-v1.0.0 -m "FatCat-AI desktop 1.0.0"
+   git push origin v1.0.0 desktop-v1.0.0
+   ```
+
+4. In Actions, wait until both `Release image` and `Desktop release` succeed (the arm64 image can take more than an hour).
+5. A package pushed to GHCR for the first time is private: GitHub profile → Packages → `fatcat-ai` → Package settings → Change visibility → **Public**. Then check from any machine with `docker pull ghcr.io/codinglossy/fatcat-ai:1.0.0`.
+6. Open the draft Release `v1.0.0`: check the notes, the installers for all three systems, `SHA256SUMS` and `SHA256SUMS.cosign.bundle` → **Publish release**.
+7. If something goes wrong: while the image has not been pushed yet, delete the tag (`git push origin :refs/tags/v1.0.0` and locally `git tag -d v1.0.0`), fix it and tag again. **Once the image or the Release is published, do not move the tag**; release 1.0.1 instead.

@@ -3,7 +3,8 @@
 # 桌面安装包(ADR 0044 第 7 节):在三个系统的 runner 上构建未签名安装包,检查体积(≤ 80 MB,AppImage ≤ 140 MB),
 # 生成 SHA-256 校验和并用 cosign(无密钥、GitHub OIDC)签名校验和文件。
 # 只在手动触发或推送 desktop-v* 标签时运行;标签由业主打,这个工作流自己不打标签。
-# 推送标签时才把产物上传到同名 GitHub Release(需要业主先创建好 Release,或由 gh 创建草稿);手动触发只留下工作流产物。
+# 推送 desktop-vX.Y.Z 标签时把产物上传到核心的 GitHub Release vX.Y.Z(不存在就创建草稿,镜像工作流 release.yml 会补上说明文字);
+# 一个版本只有一个 Release 页,始终是草稿,由业主手动发布。手动触发只留下工作流产物。
 # 不使用付费代码签名:macOS 为 ad-hoc 签名,Windows 不签。自动更新(Tauri updater)需要业主生成的密钥,不在这里。
 name: Desktop release
 
@@ -125,10 +126,17 @@ jobs:
         with:
           name: release-files
           path: release
-      - name: Upload to the draft Release for this tag
+      - name: Upload to the draft Release vX.Y.Z
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
-            || gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "$GITHUB_REF_NAME" --notes "Unsigned desktop installers. Verify SHA256SUMS (and its cosign bundle) before installing."
-          gh release upload "$GITHUB_REF_NAME" release/* --repo "$GITHUB_REPOSITORY" --clobber
+          # desktop-v1.2.3 -> Release v1.2.3,与镜像工作流共用同一个 Release(它会补上 CHANGELOG 说明文字)
+          TAG="v${GITHUB_REF_NAME#desktop-v}"
+          PRERELEASE=""
+          case "$TAG" in *-*) PRERELEASE="--prerelease" ;; esac
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # 镜像工作流可能刚好同时创建了它:创建失败时再查一次,存在就继续上传
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag $PRERELEASE --title "FatCat-AI ${TAG#v}" --notes "Unsigned desktop installers. Verify SHA256SUMS (and its cosign bundle) before installing." \
+              || gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1
+          fi
+          gh release upload "$TAG" release/* --repo "$GITHUB_REPOSITORY" --clobber
