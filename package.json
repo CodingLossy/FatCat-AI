@@ -1,6 +1,6 @@
 {
   "name": "fatcat-ai",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "description": "A self-hostable, open-source personal AI assistant framework",
   "license": "AGPL-3.0-only",
@@ -33,6 +33,7 @@
     "check:placeholders": "node scripts/check-placeholders.mjs",
     "check:secrets": "node scripts/check-secrets.mjs",
     "check:workflow-secrets": "node scripts/check-workflow-secrets.mjs",
+    "check:version": "node scripts/check-version.mjs",
     "check:egress": "node scripts/check-egress.mjs",
     "check:owner-scope": "node scripts/check-owner-scope.mjs",
     "check:no-input-sim": "node scripts/check-no-input-sim.mjs",
