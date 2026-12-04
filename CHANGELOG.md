@@ -1,10 +1,40 @@
 # Changelog
 
-All notable user-visible changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). There are no tagged releases yet: version numbers start with the first release (planned for M5), so everything below is under "Unreleased", grouped by milestone. A Chinese summary follows the English text (中文摘要见下方).
+All notable user-visible changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). 1.0.0 is the first official release; within it the changes are grouped by milestone. Changes made before the repository history was rewritten on 2026-11-10 (M0–M3) have no pull request links. A Chinese summary follows the English text (中文摘要见下方).
 
 ## [Unreleased]
 
-### 2.0 · Multi-user (in progress)
+## [1.0.0] - 2026-12-04
+
+### Highlights
+
+- Renamed to FatCat-AI and M3.x cleanup ([#1](https://github.com/CodingLossy/FatCat-AI/pull/1)–[#9](https://github.com/CodingLossy/FatCat-AI/pull/9)).
+- M4 · Voice and images: speech-to-text, text-to-speech and image input ([#10](https://github.com/CodingLossy/FatCat-AI/pull/10)–[#16](https://github.com/CodingLossy/FatCat-AI/pull/16)).
+- M5a · Channels: the WeChat channel and the channel hub ([#17](https://github.com/CodingLossy/FatCat-AI/pull/17)–[#22](https://github.com/CodingLossy/FatCat-AI/pull/22), [#24](https://github.com/CodingLossy/FatCat-AI/pull/24), [#26](https://github.com/CodingLossy/FatCat-AI/pull/26), [#27](https://github.com/CodingLossy/FatCat-AI/pull/27), [#29](https://github.com/CodingLossy/FatCat-AI/pull/29), [#30](https://github.com/CodingLossy/FatCat-AI/pull/30)).
+- M5b · Encrypted secrets, TOTP sign-in and the knowledge map ([#28](https://github.com/CodingLossy/FatCat-AI/pull/28), [#31](https://github.com/CodingLossy/FatCat-AI/pull/31), [#32](https://github.com/CodingLossy/FatCat-AI/pull/32), [#34](https://github.com/CodingLossy/FatCat-AI/pull/34)–[#41](https://github.com/CodingLossy/FatCat-AI/pull/41)).
+- M5c · Release prep: Docker images for amd64 / arm64, release workflow and the API v1 freeze ([#42](https://github.com/CodingLossy/FatCat-AI/pull/42)–[#50](https://github.com/CodingLossy/FatCat-AI/pull/50)).
+- M6 · Scheduled tasks, event triggers and automation ([#51](https://github.com/CodingLossy/FatCat-AI/pull/51)–[#62](https://github.com/CodingLossy/FatCat-AI/pull/62), [#65](https://github.com/CodingLossy/FatCat-AI/pull/65), [#66](https://github.com/CodingLossy/FatCat-AI/pull/66)).
+- M7 · Plugins with an isolated runtime and a signed plugin market ([#64](https://github.com/CodingLossy/FatCat-AI/pull/64), [#67](https://github.com/CodingLossy/FatCat-AI/pull/67)–[#76](https://github.com/CodingLossy/FatCat-AI/pull/76)).
+- M8 · Multi-agent: agents, delegation and run trees ([#77](https://github.com/CodingLossy/FatCat-AI/pull/77)–[#81](https://github.com/CodingLossy/FatCat-AI/pull/81)).
+- M9 · Internationalization (`@fatcat-ai/i18n`) and the docs site ([#82](https://github.com/CodingLossy/FatCat-AI/pull/82)–[#85](https://github.com/CodingLossy/FatCat-AI/pull/85)).
+- M10 · Desktop app (Tauri with the server as a sidecar) and the knowledge sphere ([#86](https://github.com/CodingLossy/FatCat-AI/pull/86)–[#92](https://github.com/CodingLossy/FatCat-AI/pull/92), [#96](https://github.com/CodingLossy/FatCat-AI/pull/96), [#100](https://github.com/CodingLossy/FatCat-AI/pull/100), [#103](https://github.com/CodingLossy/FatCat-AI/pull/103)).
+- M11 · Mobile: installable PWA, device pairing, incremental sync and an offline cache ([#93](https://github.com/CodingLossy/FatCat-AI/pull/93)–[#95](https://github.com/CodingLossy/FatCat-AI/pull/95), [#97](https://github.com/CodingLossy/FatCat-AI/pull/97)–[#99](https://github.com/CodingLossy/FatCat-AI/pull/99), [#101](https://github.com/CodingLossy/FatCat-AI/pull/101), [#102](https://github.com/CodingLossy/FatCat-AI/pull/102)).
+- M12 · UI redesign, themes, workbench and browser tools ([#104](https://github.com/CodingLossy/FatCat-AI/pull/104)–[#120](https://github.com/CodingLossy/FatCat-AI/pull/120), [#125](https://github.com/CodingLossy/FatCat-AI/pull/125)).
+- M13 · Agent loop deepening, Skills, voice-first input, the code agent and the QQ channel ([#121](https://github.com/CodingLossy/FatCat-AI/pull/121)–[#124](https://github.com/CodingLossy/FatCat-AI/pull/124), [#126](https://github.com/CodingLossy/FatCat-AI/pull/126)–[#143](https://github.com/CodingLossy/FatCat-AI/pull/143), [#161](https://github.com/CodingLossy/FatCat-AI/pull/161)).
+- Minimal voice main screen ([#147](https://github.com/CodingLossy/FatCat-AI/pull/147)–[#151](https://github.com/CodingLossy/FatCat-AI/pull/151)).
+- 2.0 · Multi-user accounts: admins and members, invites, member secrets and fair scheduling ([#144](https://github.com/CodingLossy/FatCat-AI/pull/144)–[#146](https://github.com/CodingLossy/FatCat-AI/pull/146), [#152](https://github.com/CodingLossy/FatCat-AI/pull/152)–[#158](https://github.com/CodingLossy/FatCat-AI/pull/158), [#162](https://github.com/CodingLossy/FatCat-AI/pull/162)).
+- Performance baselines and fixes (ADR 0054) ([#163](https://github.com/CodingLossy/FatCat-AI/pull/163)–[#170](https://github.com/CodingLossy/FatCat-AI/pull/170)).
+- Accessibility (ADR 0055) and the workbench themes ([#171](https://github.com/CodingLossy/FatCat-AI/pull/171)–[#175](https://github.com/CodingLossy/FatCat-AI/pull/175), [#177](https://github.com/CodingLossy/FatCat-AI/pull/177)).
+- Backup, restore and config transfer (ADR 0056) ([#179](https://github.com/CodingLossy/FatCat-AI/pull/179)–[#183](https://github.com/CodingLossy/FatCat-AI/pull/183)).
+- README refresh ([#176](https://github.com/CodingLossy/FatCat-AI/pull/176), [#178](https://github.com/CodingLossy/FatCat-AI/pull/178)).
+
+### Upgrading to 1.0.0
+
+- The database is migrated automatically on start, and a pre-upgrade backup is taken before the migration. To roll back, restore that backup (`backup restore`); do not just switch back to the old image.
+- Plugins whose `engines.fatcat` floor is higher than `1.0.0` are marked incompatible. Change it to `>=1.0.0` and install the plugin again.
+- The prebuilt image is `ghcr.io/codinglossy/fatcat-ai:1.0.0`, and the desktop installers are on the GitHub Release `v1.0.0`. Neither has paid code signing; check them against `SHA256SUMS` before installing.
+
+### 2.0 · Multi-user
 
 #### Added
 
@@ -26,15 +56,27 @@ All notable user-visible changes are listed here. The format follows [Keep a Cha
 - `auth reset-password` piped from Windows PowerShell 5.1 no longer stores a leading UTF-8 BOM (U+FEFF) as the first character of the password. PowerShell writes BOM + text + CRLF; the command exited 0 and the password you typed then failed to sign in. A leading BOM is ignored and the line ending is still trimmed. The client `login` / `setup --password-stdin` and a password typed in the terminal do the same. `auth reset-totp` does not read standard input (the username is an argument). Chinese summary: Windows PowerShell 5.1 用管道给 `auth reset-password` 传密码时,开头的 UTF-8 BOM 不再被当成密码的第一个字符;命令行客户端的 `--password-stdin` 和终端里输入的密码同样忽略开头的 BOM。`auth reset-totp` 不读标准输入(用户名是参数)。
 - The 2.0 upgrade notes now say that going back to 1.x means restoring the whole data directory (or Docker volume) from the backup taken before the upgrade. Copying only `backups/db-…-pre-….sqlite` over `db.sqlite` lets 1.x start, but attachments have already been moved into `attachments/<account id>/`, so the old version shows none of the images. Chinese summary: 2.0 的升级与回退说明写明:回到 1.x 要恢复升级前的整个数据目录,不能只恢复 `backups/` 里的数据库文件,否则 1.x 能启动但图片都在按账户分的子目录里,旧版本显示不出来。
 
-### M13 · Agent loop deepening (in progress)
+### Performance
 
-#### Added
+- Conversation summaries no longer pile up (ADR 0054, finding 7): when the summaries of a long chat together take more than 20% of the model's context window, they are compressed again into one summary that covers the same range (rolling summary). If that is not possible (no summary model, or it fails), only the most recent summaries that fit are sent. The original messages are kept as before. In the 500-turn benchmark the cost per turn now stays flat (about 7–10 ms) instead of growing to 36 ms. No database migration. (English pending proofreading.) Chinese summary: 会话摘要不再越积越多:长会话的摘要合计超过模型上下文窗口的 20% 时,把它们再压成覆盖同一范围的一条(滚动摘要);压不成(没有摘要模型或失败)时只发放得下的最近几条。原文照旧保留。500 轮压测里每轮开销保持在 7–10 ms,不再涨到 36 ms;不需要数据库迁移。
+- Re-syncing authorized folders no longer rewrites files that have not changed (ADR 0054, finding 2): an item whose name, size, modification time, folder and position are the same is left alone, so its `updatedAt` stays put and `GET /api/v1/items/changes` no longer reports every file after each sync. With 9,600 files a sync with no changes drops from 3.4 s to 0.3 s. No database migration. (English pending proofreading.) Chinese summary: 授权文件夹再次同步时不再重写没变的文件:名字、大小、修改时间、所在文件夹和位置都没变的条目不写库,`updatedAt` 不变,`/items/changes` 也不会每次同步后列出全部文件。9600 个文件时,没有变化的同步从 3.4 s 降到 0.3 s;不需要数据库迁移。
+- Long chats no longer re-read the whole conversation every turn (ADR 0054, finding 1): building the model context now reads only the messages after the latest summary, filters out replaced replies in the database query, and database migration 0027 adds an index on `parent_message_id` (index only, no data changes; the database is backed up first as usual). In the 500-turn benchmark the cost of turn 500 drops from 67 ms to 36 ms. The remaining growth comes from summaries piling up and is tracked separately. (English pending proofreading.) Chinese summary: 长会话不再每轮读整个会话:组装上下文只读最新摘要之后的消息,在数据库查询里排除被替代的回复,迁移 0027 给 `parent_message_id` 加索引(只加索引、不改数据,照常先备份)。500 轮压测里第 500 轮的开销从 67 ms 降到 36 ms;剩下的增长来自摘要累积,另行处理。
+
+### Accessibility
+
+- Screen readers and visual settings (ADR 0055 sections 4 and 5, PR 5 of 5): the page now has a single hidden announcement area. A reply is read once when it is finished, not while it is being written (code blocks are read as "code omitted"); a failed run reads its error; approval needed, a queued sentence in continuous conversation, settings saved and new approvals in other conversations are announced from the same place. The other live regions (the streaming reply, the running tools card, the voice status lines, the mail and item views) no longer announce on their own. The message list has the role "log". When signing in, an invite or reset code, or a two-step code fails, focus moves to the field and the error is linked to it with `aria-describedby`. Images being sent have their file name as alternative text. With the system's reduced-motion setting all transitions and animations stop. Fixed: in the cat theme the current sidebar item's text was 3.9:1 against its background; it is now 4.9:1. New docs page Accessibility (keyboard shortcuts, what screen readers announce, known limits) and a self-check list in `docs/milestones/a11y-self-check.md`. Chinese summary: 屏幕阅读器与视觉:页面只有一个隐藏的播报区,回复写完后读一次(写的过程中不读,代码块读作「代码省略」),失败读错误,需要审批、连续对话里排队、已保存、其他会话的新审批也从这里读;其他几处各自播报的区域(流式回复、正在执行、语音状态、邮件与条目视图)不再单独播报;消息列表是「日志」角色;登录、邀请码、重置码、两步验证出错时焦点到出错字段并用 `aria-describedby` 连上错误;发送中的图片以文件名作替代文字;系统设置减少动态效果时所有过渡与动画停下;修复猫主题侧栏当前项文字对比度只有 3.9:1(现在 4.9:1);文档站新增「可访问性」页,新增自检清单。
+
+### Backup, restore and config transfer
 
 - Backup & transfer docs and self-check (ADR 0056, PR 5 of 5): the docs site gets a Backup & transfer guide (Chinese and English): what a full backup holds, daily and pre-upgrade backups, where to keep them, the `backup` commands, restoring, and config export and import with what each preview status means. The Docker and desktop guides use the new menu name. The self-check `docs/milestones/backup-self-check.md` goes through ADR 0056 section 1 point by point and lists what the owner should check on Windows, the desktop app and a Docker volume. Fixed: on Windows a full backup folder (which holds the database and the secrets file) was not restricted to the current user, because folder modes have no effect there; it is now restricted with `icacls` before anything is written into it, like the secrets file; if that fails the backup still completes and a warning is logged. Backups made before this fix keep their old permissions: delete them after upgrading, or make a fresh one and delete the old ones. Also from the review of PR 4: completed and expired one-time tasks are not exported; the import preview checks each task with the same rules as creating it (new `?dryRun=true` on `POST /api/v1/tasks`, 204 and nothing created), so a one-time task in the past is Do it yourself and other rejected tasks are Cannot import, and outputs to channels this account doesn't have are dropped; imported tasks are created turned off in one step (new optional `enabled` in `POST /api/v1/tasks`); settings are skipped by default like any existing item and only replaced when you choose Overwrite. Chinese summary: 文档站新增「备份与迁移」页(中英文):完整备份里有什么、每日和升级前备份、放在哪里、`backup` 命令、恢复步骤、配置导出导入和预览里每种状态的含义;Docker 和桌面版文档改用新的菜单名;自检 `docs/milestones/backup-self-check.md` 逐条对照 ADR 0056 第 1 节,列出留给业主在 Windows、桌面版和 Docker 数据卷上验证的步骤。修复:Windows 上完整备份目录(里面有数据库和密钥文件)原来没有收紧为当前用户,现在和密钥文件一样用 `icacls` 收紧,收紧失败时备份照做并记一条警告;修复之前的备份权限不变,升级后请删掉或重新做一份。PR 4 复审后的修改:已完成和时间已过的一次性任务不导出;导入预览按创建任务的同一套规则检查每个任务(`POST /tasks` 新增 `?dryRun=true`,只校验不创建,回 204),时间已过的标「需要自己处理」,其他被拒绝的标「不能导入」,指向这里没有的渠道的输出去掉;导入的任务直接建成停用(`POST /tasks` 新增可选的 `enabled`);设置项和同名项一样默认跳过,选覆盖才替换。
 - Config export and import (ADR 0056, PR 4 of 5): every account can export its settings, model profiles, agents, MCP servers, tasks and plugin list as a JSON file and import it on another machine or account (Settings → System → Backup & transfer, which was Backup; or `fatcat-ai config export` / `config import <file> [--yes]`). The file never contains key values: model profiles keep only `env:` / `file:` references and fields that look like keys are removed and listed. References between items use names, not ids. Importing shows a preview first; items with the same name are skipped unless you choose Overwrite, imported MCP servers and tasks are turned off, and items only an admin can add (MCP servers, `env:` references, embedding profiles) are marked Needs an admin and not imported for members. If one item fails, everything imported in that run is undone. Plugins and machine-specific items (authorized folders, coding projects) are only listed. Channels, preauthorizations and network targets are not part of the file. New API: `GET /api/v1/config/export`, `POST /api/v1/config/import` (`?dryRun=true` for the preview). Chinese summary: 配置导入导出:每个账户都能把设置、模型配置档、代理、MCP、任务和插件清单导出成 JSON 文件,在另一台机器或另一个账户导入(「设置 → 系统设置 → 备份与迁移」,原「备份」;或命令行 `fatcat-ai config export` / `config import <文件> [--yes]`);文件不含任何密钥值,只有 `env:` / `file:` 引用,像密钥的字段去掉并列出;项之间按名字引用;导入先预览,同名默认跳过、可选覆盖,导入的 MCP 和任务停用,成员导入只有管理员能加的项标「需要管理员」不导入;有一项失败就撤销这次的全部改动;插件和本机相关的项只列出;渠道、预授权和外连目标不在文件里;新增 `GET /config/export`、`POST /config/import`(`?dryRun=true` 预览)。
 - Restoring a full backup (ADR 0056, PR 3 of 5): new offline command `backup restore <directory>` (the server must be stopped). It checks every file against the manifest, refuses a backup from a newer version, and tries the current master key on the backup's secrets file and two-factor secret; if any check fails it changes nothing and, for a key mismatch, prints the fingerprint of the key the backup was made with. Then it moves everything in the data directory except `backups/` into `.before-restore-<time>/` (nothing is deleted), copies the backup in and keeps the current `master.key` and backup settings. If copying fails halfway, the previous data is moved back. The Docker guide's backup and restore section now uses these commands; the desktop guide explains where backups are and how to restore. Chinese summary: 从完整备份恢复:新增离线命令 `backup restore <目录>`(服务器必须已停止),先校验每个文件、拒绝比程序新的备份、用当前主密钥试着解开备份里的密钥文件和两步验证,有一项不行就什么都不改,钥匙不对时给出备份时那把钥匙的指纹;然后把数据目录里除 `backups/` 外的内容挪进 `.before-restore-<时间>/`(不删除),复制备份内容,保留当前的 `master.key` 和备份设置;复制中途失败时把原来的挪回去。Docker 指南的备份与恢复一节改用这些命令,桌面版文档说明备份在哪里、怎么恢复。
 - Full backups (ADR 0056, PR 2 of 5): a full backup is a folder `full-<time>-<daily|manual|pre-upgrade>/` in `<data directory>/backups/full` (or `FATCAT_AI_BACKUP_DIR`) holding a consistent database snapshot, `secrets.yaml(.enc)`, `attachments/`, `plugins/`, `plugin-data/`, `home/` and a `manifest.json` with each file's size and SHA-256. The master key is never included; keep it somewhere else. It works while the server is running. The server makes one every day at 03:00 server time and keeps 7 (Settings → System → Backup, admins only: change the hour or the number, turn it off, or Back up now); a failed daily backup is retried once. Before database migrations run on an existing installation a pre-upgrade backup is made; if it fails (for example not enough space) the server does not upgrade and says why, and `FATCAT_AI_SKIP_PRE_UPGRADE_BACKUP=1` lets it upgrade anyway with only the existing database backup. Files that cannot be read (attachments, plugins, `home/`) are skipped and listed in the manifest instead of failing the whole backup. Manual and pre-upgrade backups keep 5 each and are not removed by the daily ones. New offline commands `backup create`, `backup list` and `backup verify <directory>` (checks every file against the manifest). New admin API: `GET` / `POST /api/v1/admin/backups` and `PATCH /api/v1/admin/backups/settings` (admin browser session only; members get 403 `admin_required`). Backups cannot be downloaded or restored from the web; restoring comes in the next PR as an offline command. Chinese summary: 完整备份:在 `<数据目录>/backups/full`(或 `FATCAT_AI_BACKUP_DIR`)里做成 `full-<时间>-<类别>/` 目录,包含一致的数据库快照、密钥文件、附件、插件、插件数据、home 和带每个文件大小与 SHA-256 的清单,不含主密钥;服务器运行时也能做;每天 03:00(服务器时区)自动做一份、保留 7 份,管理员在「设置 → 系统设置 → 备份」改时间、份数、关掉或立即备份,失败重试一次;已有安装在跑数据库迁移前先做一份升级前备份,做不成(如空间不够)就不升级并说明原因,设置 `FATCAT_AI_SKIP_PRE_UPGRADE_BACKUP=1` 可以只带原有的单库备份照常升级;附件、插件、home 里读不了的文件跳过并记进清单,不让整份备份失败;手动和升级前的各留 5 份,不受每日的影响;新增离线命令 `backup create / list / verify`;新增管理员接口(成员 403);网页上不能下载或恢复,恢复在下一个 PR(离线命令)。
-- Screen readers and visual settings (ADR 0055 sections 4 and 5, PR 5 of 5): the page now has a single hidden announcement area. A reply is read once when it is finished, not while it is being written (code blocks are read as "code omitted"); a failed run reads its error; approval needed, a queued sentence in continuous conversation, settings saved and new approvals in other conversations are announced from the same place. The other live regions (the streaming reply, the running tools card, the voice status lines, the mail and item views) no longer announce on their own. The message list has the role "log". When signing in, an invite or reset code, or a two-step code fails, focus moves to the field and the error is linked to it with `aria-describedby`. Images being sent have their file name as alternative text. With the system's reduced-motion setting all transitions and animations stop. Fixed: in the cat theme the current sidebar item's text was 3.9:1 against its background; it is now 4.9:1. New docs page Accessibility (keyboard shortcuts, what screen readers announce, known limits) and a self-check list in `docs/milestones/a11y-self-check.md`. Chinese summary: 屏幕阅读器与视觉:页面只有一个隐藏的播报区,回复写完后读一次(写的过程中不读,代码块读作「代码省略」),失败读错误,需要审批、连续对话里排队、已保存、其他会话的新审批也从这里读;其他几处各自播报的区域(流式回复、正在执行、语音状态、邮件与条目视图)不再单独播报;消息列表是「日志」角色;登录、邀请码、重置码、两步验证出错时焦点到出错字段并用 `aria-describedby` 连上错误;发送中的图片以文件名作替代文字;系统设置减少动态效果时所有过渡与动画停下;修复猫主题侧栏当前项文字对比度只有 3.9:1(现在 4.9:1);文档站新增「可访问性」页,新增自检清单。
+
+### M13 · Agent loop deepening
+
+#### Added
+
 - Minimal main screen on phones (ADR 0049 section 10.6, PR 5 of 5): on a phone the voice-mode main screen also has no buttons, with the sphere in the middle and the caption and approval cards above the bottom safe area. When a tool opens a panel, the panel now follows automatically here too and rises from the bottom as a drawer (about 62% of the height) while the sphere shrinks to the top. While an approval is waiting the drawer drops to 40% so Approve and Deny stay reachable, and wide diffs in an approval card no longer make the page scroll sideways. On a desktop window around 900 px wide the working stage is now at least 22rem wide. With reduced motion the drawer does not animate. Chinese summary: 手机上的极简主界面:同样没有按钮,球居中,字幕和审批卡在底部安全区之上;工具打开面板时自动跟随,面板是从底部升起的抽屉(约 62% 高),球缩到顶部;等审批时抽屉降到 40%,「批准」「拒绝」不被挡住;审批卡里的宽差异不再让页面横向滚动;900 px 左右的桌面窗口里工作态舞台至少 22rem 宽;减少动态时抽屉不做动画。
 - Working layout on the minimal main screen (ADR 0049 section 10.5, PR 4 of 5): when a tool opens a panel, the sphere shrinks and moves into the left third and the panel floats in from the right at about two thirds of the width. Between them the tools of the current turn are listed as small vertical capsules that fade out when they finish, and the name of the running tool (or the one waiting for approval) shows briefly at the top right. Closing the panel brings the sphere back to the centre at full size. With reduced motion there are no transitions. Chinese summary: 极简主界面的工作态:工具打开面板时球缩小移到左侧,面板从右侧浮出约占 2/3 宽;中间竖排本轮工具的小胶囊,完成后淡出;右上角临时显示正在执行或等审批的工具名;关闭面板后球回到中央并放大;减少动态时不做过渡。
 - Sphere state colours (ADR 0049 section 10.4, PR 3 of 5): the main-screen visual now changes colour with the state in all three themes: listening is pale blue-white, voice detected (continuous conversation only) is bright green, thinking is violet and speaking is deep bright blue, with smooth transitions; the cat theme uses deeper shades of the same hues so they read on cream. In the tech theme thinking also spins the other way with a slow wobble, and while a reply is read aloud the stars pulse outward with the volume. With reduced motion only the colour changes. The status line now says speaking (not thinking) as soon as reading starts in a continuous conversation. Chinese summary: 球的状态色:三套主题的主视觉随状态换色,聆听淡蓝白、检测到语音亮绿(只在连续对话里)、思考紫、说话深亮蓝,平滑过渡;猫主题用更深的同色相;科技主题思考时反向转并摆动,朗读时星点随音量向外脉动;减少动态时只换色;连续对话里一开始朗读状态行就写「正在说话」。
@@ -65,13 +107,7 @@ All notable user-visible changes are listed here. The format follows [Keep a Cha
 
 - Windows: a `server.lock` left behind when the server was killed (for example by `node --watch`, which uses `TerminateProcess`) no longer blocks `secrets migrate` / `rekey` once Windows has given its process id to another program. The lock now records the server's program name and the check compares it with `tasklist`; an older lock without the name, or a failed lookup, is still treated as a running server. When the lock is treated as running, the `secrets migrate` / `rekey` error now names the full lock file path and says it can be deleted by hand after confirming the server has exited; program names are compared case-insensitively (`NODE.EXE` = `node.exe`).
 
-#### Performance
-
-- Conversation summaries no longer pile up (ADR 0054, finding 7): when the summaries of a long chat together take more than 20% of the model's context window, they are compressed again into one summary that covers the same range (rolling summary). If that is not possible (no summary model, or it fails), only the most recent summaries that fit are sent. The original messages are kept as before. In the 500-turn benchmark the cost per turn now stays flat (about 7–10 ms) instead of growing to 36 ms. No database migration. (English pending proofreading.) Chinese summary: 会话摘要不再越积越多:长会话的摘要合计超过模型上下文窗口的 20% 时,把它们再压成覆盖同一范围的一条(滚动摘要);压不成(没有摘要模型或失败)时只发放得下的最近几条。原文照旧保留。500 轮压测里每轮开销保持在 7–10 ms,不再涨到 36 ms;不需要数据库迁移。
-- Re-syncing authorized folders no longer rewrites files that have not changed (ADR 0054, finding 2): an item whose name, size, modification time, folder and position are the same is left alone, so its `updatedAt` stays put and `GET /api/v1/items/changes` no longer reports every file after each sync. With 9,600 files a sync with no changes drops from 3.4 s to 0.3 s. No database migration. (English pending proofreading.) Chinese summary: 授权文件夹再次同步时不再重写没变的文件:名字、大小、修改时间、所在文件夹和位置都没变的条目不写库,`updatedAt` 不变,`/items/changes` 也不会每次同步后列出全部文件。9600 个文件时,没有变化的同步从 3.4 s 降到 0.3 s;不需要数据库迁移。
-- Long chats no longer re-read the whole conversation every turn (ADR 0054, finding 1): building the model context now reads only the messages after the latest summary, filters out replaced replies in the database query, and database migration 0027 adds an index on `parent_message_id` (index only, no data changes; the database is backed up first as usual). In the 500-turn benchmark the cost of turn 500 drops from 67 ms to 36 ms. The remaining growth comes from summaries piling up and is tracked separately. (English pending proofreading.) Chinese summary: 长会话不再每轮读整个会话:组装上下文只读最新摘要之后的消息,在数据库查询里排除被替代的回复,迁移 0027 给 `parent_message_id` 加索引(只加索引、不改数据,照常先备份)。500 轮压测里第 500 轮的开销从 67 ms 降到 36 ms;剩下的增长来自摘要累积,另行处理。
-
-### M12 · UI redesign (in progress)
+### M12 · UI redesign
 
 #### Added
 
@@ -104,7 +140,7 @@ All notable user-visible changes are listed here. The format follows [Keep a Cha
 - Theme polish (all three themes): the RUNNING TOOLS card only appears once a tool is called; an empty idle chat shows a single status line ("Start a new conversation.") instead of two. In knowledge mode the selected memory appears only in its bubble, without a duplicate label next to the node; other labels move out of the bubble's way, are shortened when space is tight, or show on hover. In the cat theme the cat is fainter in knowledge mode and nodes, clusters and labels stay off its face and whiskers (top-level nodes sit on the body and tail). On phones the agent choice moved into the model pill's menu at the top. Chinese summary: 主题打磨:没有工具调用时不显示 RUNNING TOOLS;空对话只留一行状态文字;知识模式里选中的记忆只以气泡显示,其他标签避开气泡,放不下截短或悬停显示;猫咪主题的知识模式猫更淡,节点和文字避开猫脸和胡须;手机上代理选择收进顶部模型胶囊的菜单。
 - New visual identity (ADR 0046, first of the M12 pull requests): the dark theme uses the new colour tokens (deep navy background, `#121216` surfaces, a single ice-cyan accent used only for selected items, status and primary buttons), now kept in one file, `@fatcat-ai/ui/tokens.css`; existing styles recolour through the old variable names. The light theme keeps the previous palette until light tokens are designed. The sidebar shows the logo, a line icon on each menu item and the assistant has a small paw avatar. A new app icon (a single-line cat paw, with a heavier small-size cut for 16 and 24 px) replaces the placeholder in the desktop installers, the tray, the favicon, the web app manifest and the PWA icons; all of them are generated from one SVG master by `node scripts/make-icons.mjs`. The desktop tray menu and error dialog are in Chinese by default and in English when the system language is English. The installer version now comes from `apps/desktop/package.json` (single source) and the release workflow fails if a `desktop-vX.Y.Z` tag does not match it. Chinese summary: 新视觉(深色新 token、只用冰青强调色、侧栏 logo 与单线图标、助手头像)、新应用图标(安装包、托盘、favicon、PWA 全部由一个 SVG 母版生成)、中文托盘、安装包版本以 apps/desktop/package.json 为唯一来源并在发布时与标签核对;浅色主题暂沿用旧色板。
 
-### M11 · Mobile (in progress)
+### M11 · Mobile
 
 #### Fixed
 
@@ -121,7 +157,7 @@ All notable user-visible changes are listed here. The format follows [Keep a Cha
 
 - PWA shell (ADR 0045): the web UI can be installed from the browser ("Install app" button where the browser offers it) and has a web app manifest and icons. A service worker caches only the app shell and static assets, never anything under `/api/`, so the interface opens offline with an "offline" notice while conversations, mail and memory stay on the server. The server sends `Cache-Control: no-cache` for `sw.js`, the manifest and the offline page so updates are picked up. Voice recording now falls back to `audio/mp4` on Safari. Placeholder icons are used until real artwork exists. Chinese summary: 新增 PWA 外壳(可安装、离线打开界面并提示、service worker 绝不缓存 API 响应、Safari 录音回退 mp4);图标为占位。
 
-### M10 · Desktop app (in progress)
+### M10 · Desktop app
 
 #### Fixed
 
@@ -136,7 +172,7 @@ All notable user-visible changes are listed here. The format follows [Keep a Cha
 - Desktop shell skeleton (ADR 0044): `apps/desktop/src-tauri` is a Tauri v2 app that starts the server as a sidecar on a random loopback port, waits for `/healthz`, opens it in a window, keeps running in the tray when the window is closed, and quits from the tray menu. If the shell dies, the sidecar exits on its own. It is not an installer yet (packaging comes with the release PR) and it does not sign you in automatically; you sign in on the normal page. Chinese summary: 新增 Tauri 桌面壳骨架(随机端口启动核心、托盘驻留、壳崩溃后核心自动退出),尚未打包安装包。
 - Desktop sidecar packaging (ADR 0044, first part): `apps/desktop` can bundle the server into a few single files plus the platform's SQLite prebuild, and a smoke script starts it and checks `/healthz` (about 240 ms here) and that it exits when the parent closes its stdin (`FATCAT_AI_EXIT_WITH_PARENT=1`). CI runs this check on Linux. Chinese summary: 新增桌面 sidecar 打包与冒烟检查,核心可随桌面壳退出。
 
-### M9 · Internationalization and docs site (in progress)
+### M9 · Internationalization and docs site
 
 #### Added
 
@@ -160,7 +196,7 @@ All notable user-visible changes are listed here. The format follows [Keep a Cha
 - Multi-agent evaluation (M8 acceptance): three scripted cases are part of `pnpm eval`: "research X and write a report to the Reports folder" (a lead agent delegates to two sub-agents in parallel, then writes the file after you approve), a fully manipulated sub-agent trying tools outside its set (file write, mail send, memory write, re-delegation: none runs, all are audited as denied), and instructions hidden in a sub-agent's answer (they cannot bypass approval or the authorized folders). M8 self-check report added.
 - Database migration 0019 for agents (ADR 0042 section 6): table `agents` plus nullable columns `runs.agent_id` and `runs.parent_run_id`. Existing tables and data are untouched, nothing changes for chats that do not use an agent, and the usual automatic backup is taken before the migration runs. Older versions cannot open a migrated database (they refuse to start with "unknown to this version"); to roll back, stop the server, restore `backups/db-…-pre-0019.sqlite` and run the older version. Data written after that backup is lost.
 
-### M7 · Plugins (in progress)
+### M7 · Plugins
 
 #### Added
 
@@ -208,7 +244,7 @@ The project was renamed from AI-Personal to FatCat-AI and moved to <https://gith
 - Environment variables now start with `FATCAT_AI_` instead of `AIP_` (for example `FATCAT_AI_PORT`, `FATCAT_AI_DATA_DIR`, `FATCAT_AI_TOKEN`). The old names still work for now and print a deprecation warning.
 - Unchanged on purpose: the `aip_pat_` token prefix, the `aip_session` / `aip_csrf` cookies and the `X-AIP-Server-Version` header, so existing tokens and API v1 clients keep working.
 
-### M6 · Scheduled tasks and automation (in progress)
+### M6 · Scheduled tasks and automation
 
 #### Added
 
@@ -228,7 +264,7 @@ The project was renamed from AI-Personal to FatCat-AI and moved to <https://gith
 - File-change triggers: when the watched folder is deleted on disk but still authorized, the task now shows a "folder missing, watching paused" warning (`root_missing`), and watching resumes within about a minute after the folder is recreated, without restarting the server.
 - Secrets: the `backups/` directory itself is now restricted to the current user (Windows ACL, `chmod 700` elsewhere) when a secrets backup is made, not only the files inside it.
 
-### M5c · Release prep (in progress)
+### M5c · Release prep
 
 #### Added
 
@@ -240,7 +276,7 @@ The project was renamed from AI-Personal to FatCat-AI and moved to <https://gith
 - The mobile drawer now also closes when you tap the link to the page you are already on, moves focus into the drawer when it opens and back to the Menu button when it closes with Esc or a tap outside; in Mail, "Back to list" returns focus to the message you had open.
 - The Web UI now works on phone-sized screens (360 px and up, portrait and landscape). Below 720 px the sidebar becomes a drawer opened from a top bar (closed by a tap outside, Esc, or navigating); controls are at least 44 px tall and inputs use 16 px text so iOS does not zoom on focus; Mail shows the list and the open message as two screens with a "Back to list" button; the audit table scrolls inside its own container; the composer sticks to the bottom and respects safe areas. The page has `viewport-fit=cover` and a `theme-color`. No API changes. Real-device behaviour (iOS Safari, Android Chrome soft keyboard) is not verified yet.
 
-### M5b · Secrets, TOTP and the knowledge map (in progress)
+### M5b · Secrets, TOTP and the knowledge map
 
 #### Added
 
@@ -262,7 +298,7 @@ The project was renamed from AI-Personal to FatCat-AI and moved to <https://gith
 - `secrets rekey` now re-encrypts every encrypted backup in `backups/` with the new key, checks each one by reading it back, and puts everything back if any step fails. It also works when `secrets.yaml` is still plaintext but TOTP is on (only the TOTP secret in the database is re-encrypted). `secrets migrate` and `secrets rekey` refuse to run while the server is running (the server writes `server.lock` in the data directory). With `--plaintext-backups delete` the printed backup name is the rollback copy `secrets.yaml.migrated`; encrypted backups are pruned to the newest 5 by timestamp. `GET /api/v1/settings/secrets` answers 409 with a remedy, not 500, when both `secrets.yaml` and `secrets.yaml.enc` exist. (Review of #32.)
 - `pnpm check:egress` now also catches `import https from 'https'`, `node:http2`, `require('net')`, `fetch` passed or assigned without a call, and the `ws`, `node-fetch`, `axios`, `got` libraries and MCP SDK sse / streamableHttp clients. The memory gate (ADR 0018 rule 4) now also fails a slow leak that grows a few MiB on every run. (Review of #34 and #36.)
 
-### M5a · Channels (in progress)
+### M5a · Channels
 
 #### Added
 
@@ -479,9 +515,82 @@ Done. The owner's tests on Windows (2026-11-10) used DeepSeek (`deepseek-flash`)
 
 ---
 
-## 中文摘要(未发布)
+## 中文摘要(1.0.0)
 
-### M7 · 插件(进行中)
+### 升级到 1.0.0
+
+- 启动时自动迁移数据库,迁移前会自动做一次升级前备份。要回滚请恢复这份备份(`backup restore`),不要只换回旧镜像。
+- `engines.fatcat` 下限高于 `1.0.0` 的插件会被标为不兼容;把下限改成 `>=1.0.0` 后重新安装即可。
+- 预构建镜像 `ghcr.io/codinglossy/fatcat-ai:1.0.0`,桌面安装包在 GitHub Release `v1.0.0`;两者都没有做付费代码签名,安装前请核对 `SHA256SUMS`。
+
+### 备份、恢复与配置迁移(ADR 0056)
+
+- 完整备份:每日、升级前与手动三种,放在数据目录的 `backups/full`(或 `FATCAT_AI_BACKUP_DIR`),含数据库一致快照、附件与插件数据,不含主密钥;管理员可在设置页调整时间与保留份数(#179、#180)。
+- 离线恢复:新命令 `backup restore <目录>`(服务器需先停止),逐个文件核对清单,拒绝更高版本的备份;恢复前把当前数据移到 `.before-restore-<时间>/`,不删除任何东西(#181)。
+- 配置导出与导入:每个账户可以把设置、模型配置、智能体、MCP 服务器、任务和插件清单导出成 JSON,在另一台机器上导入(#182)。
+- 文档站新增「备份与迁移」指南与自检报告(#183)。
+
+### 可访问性(ADR 0055)
+
+- 每个页面跑 axe 检查,e2e 遇到严重问题即失败;页面结构补齐地标、标题层级与表单标签(#171–#173)。
+- 键盘焦点环、对话框焦点管理与审批快捷键(#174)。
+- 屏幕阅读器播报(回复写完后只读一次)、表单错误提示、减少动态效果与对比度复核(#177);工作台布局与三套主题重新区分(#175)。
+
+### 性能(ADR 0054)
+
+- 建立首字延迟、长会话、一万个文件的索引、多账户多渠道并发、备份与恢复耗时的基线(#163–#167)。
+- 长会话只读最新摘要之后的消息,第 500 轮开销从 67 ms 降到 36 ms(#168)。
+- 授权目录重新同步时跳过没有变化的条目(#169);会话摘要超出预算时再次合并,不再累积(#170)。
+
+### 2.0 · 多用户
+
+- 账户分管理员与成员,迁移 0022 给现有主人账户设为管理员,并保证至少保留一个管理员(#144、#145)。
+- 管理员用一次性邀请码添加家庭成员,可重置、停用与删除账户;用户名不区分大小写(#146、#162)。
+- 能操作服务器本机的能力只由管理员配置;每个成员有自己的密钥,可共用管理员的模型配置,插件可开放给成员(#152–#154)。
+- 账户之间公平调度、附件按账户分目录;升级到 2.0 的指南与自检、`auth reset-totp`,以及管道输入密码时忽略 BOM(#155–#158)。
+
+### 极简语音主屏(ADR 0049 第 10 节)
+
+- 语音模式主屏只留球体与三行文字,默认就在听(#147、#148)。
+- 球体按状态在三套主题下变色;工具打开面板时主屏分栏(#149、#150)。
+- 手机上的极简主屏布局(#151)。
+
+### M13 · 智能体循环深化
+
+- 运行管理拆分、工具分组与按需启用、按预算停止,以及所有面向模型的提示词集中到带版本的注册表(#121–#123)。
+- Skill(指令包,ADR 0048):插件清单支持 `skills` 与纯指令插件,`skill.use`,三个内置 Skill,设置页、插件页、智能体页与市场都能看到 Skill(#124、#126、#127、#135–#137)。
+- 语音优先输入与连续对话、代码项目与只读 git 工具、代码面板(ADR 0049,#129–#134)。
+- QQ 官方机器人渠道(ADR 0052),以及渠道中心、插件服务拆成独立包、ownerId 范围审计与不稳定测试修复(#128、#138–#143、#161)。
+
+### M12 · 界面重做
+
+- 新视觉与设计令牌、核心球体、工作台布局、工具结果可视化与审批差异预览、重新设计的设置页(#104–#109)。
+- 浏览器工具 `browser.open` / `read` / `screenshot`,桌面版内置浏览器面板与截图;`system.open` 用默认程序打开文件和链接(#110、#111、#118)。
+- 主题引擎与科技、自然、猫三套主题;「知识」入口合并;手机底部标签栏(#112–#117、#119、#120、#125)。
+
+### M11 · 移动端
+
+- 可安装的 PWA 外壳与离线提示,加固 Service Worker 缓存(#94、#97)。
+- 设备配对:轮换的设备令牌、「添加设备」页、手机配对页与静默续期(#98、#99)。
+- 增量同步 API(触发器维护的变更日志)与会话、最近消息的只读离线缓存(#93、#95、#101、#102)。
+
+### M10 · 桌面应用与知识球
+
+- Tauri 桌面外壳,服务器作为 sidecar 运行并随父进程退出(#86–#88)。
+- 全局快捷键、开机启动、单实例与白名单深链接;安装包发布工作流与 `cargo deny`(#89、#92、#96、#100、#103)。
+- 知识地图的知识球视图,以及记忆地图与会话地图(#90、#91)。
+
+### M9 · 国际化与文档站
+
+- 界面文案移入 `@fatcat-ai/i18n`,新增 `check:i18n`(#82、#83)。
+- Starlight 文档站,带搜索并部署到 Pages,补齐内容与 M9 自检(#84、#85)。
+
+### M8 · 多智能体
+
+- 智能体记录、`/agents` API 与按消息选择智能体运行(迁移 0019)(#77、#78)。
+- `delegate` 工具:工具集取交集,限制深度与预算,子运行可并行;智能体页、选择器、委派树与 CLI 命令(#79–#81)。
+
+### M7 · 插件
 
 - 插件开发指南(`docs/plugins/developing-plugins.md`,另有中文版;英文待校对)与 M7 自检报告(`docs/milestones/M7-self-check.md`)。
 - 插件升级与回退(ADR 0040 第 6.2 节):检查一个版本高于已装版本的包(本地目录或「市场」页签)时,安装确认页变成升级确认页,列出权限变化:新工具、工具级别升高、工具开始外发数据、新域名、新密钥和新条目类别都需要你同意,减少的权限也会列出;确认之前旧版本照常运行。升级会先备份 `plugin-data/<id>/`(超过 500 MiB 不自动备份,必须明确选择「不备份」才能升级),再启动新版本并做健康检查(握手、`tools/list`、声明的工具都在);没通过就换回旧版本、数据和状态并记下原因。级别升高、开始外发数据或被删除的工具,旧的预授权会被撤销并审计。上一个版本的代码与数据备份各留一份,`POST /plugins/{id}/rollback`(「回退」按钮)用它们恢复。`engines.fatcat` 不再满足核心版本的插件,启动时标为 `incompatible` 且不启动,装上兼容的新版本即恢复。新增错误码 `plugin_upgrade_failed`、`plugin_backup_too_large`、`plugin_network_unsupported`;没有数据库迁移。
@@ -511,7 +620,7 @@ Done. The owner's tests on Windows (2026-11-10) used DeepSeek (`deepseek-flash`)
 - 环境变量前缀由 `AIP_` 改为 `FATCAT_AI_`(如 `FATCAT_AI_PORT`、`FATCAT_AI_DATA_DIR`、`FATCAT_AI_TOKEN`);旧名暂时仍可用,并打印弃用警告。
 - 有意不改:令牌前缀 `aip_pat_`、Cookie `aip_session` / `aip_csrf` 与响应头 `X-AIP-Server-Version`,现有令牌与 API v1 客户端不受影响。
 
-### M6 · 定时任务与自动化(进行中)
+### M6 · 定时任务与自动化
 
 - 通用任务调度器(ADR 0033,迁移 0016):任务与运行记录存在数据库里,按用户时区排期,重启后仍然有效;每次运行只记录状态、错误码和时间(不存内容)。失败按 1、5、15 分钟重试;服务器关闭期间错过的触发按任务设置跳过或只补跑一次;任务可设静默时段;同时最多运行两个任务。记忆维护(衰减、分层、过期)现在是内置系统任务「记忆维护」,可以停用、立即运行或改时间。新增 Web 页面「任务」与 `/api/v1/tasks` 接口(客户端 SDK 同步)。自建任务、事件触发和自然语言创建在 M6 之后的改动中加入。
 - 预授权域名(ADR 0039):任务预授权表单说明匹配规则(`example.com` 只匹配它本身,`*.example.com` 匹配所有子域但不含 `example.com`),填裸域名时提示补上 `www.` 或 `*.`,可用逗号填多个;带协议、路径、端口或过宽的通配(`*.com`)时保存前给出中文报错。库里以前存下的、缺了域名的预授权不再生效。
@@ -526,7 +635,7 @@ Done. The owner's tests on Windows (2026-11-10) used DeepSeek (`deepseek-flash`)
 - 错过的触发只记一次:错过策略为「跳过」(以及超过 24 小时的补跑,含内置的记忆整理任务)时,重启不再重复记同一条「错过」。
 - 被限流的事件触发记为 `event`(原来写成 `schedule`);记忆整理今天的名额用完时,手动运行会记为跳过并提示「今天的名额已用完」。
 
-### M5c · 发布收尾(进行中)
+### M5c · 发布收尾
 
 #### 新增
 
@@ -538,7 +647,7 @@ Done. The owner's tests on Windows (2026-11-10) used DeepSeek (`deepseek-flash`)
 - **新增**:发布准备(ADR 0032)。`.github/workflows/release.yml` 在改动 Dockerfile 的 PR 和手动触发时,分别在原生 runner 上构建 `linux/amd64` 与 `linux/arm64` 镜像并做健康检查,**默认不推送**:只有 `v*` tag,或手动触发并勾选 `push` 才会推送到 GHCR(手动只得到 `sha-<7>` 标签)。标签策略与「确认没有发布」的核对见 `docs/release/image-tags.md` 与 `scripts/check-no-release.mjs`。`docs/release/` 里有 v1.0 发布说明草稿(英文待校对;推荐的模型组合留空等业主确认)。README 快速开始改为以 Docker 开头。新增 `scripts/perf/chat-peak.mjs`,在镜像里测对话时的内存峰值。没有打 tag、没有发 Release、没有推送镜像。
 - Web UI 适配手机尺寸(360 px 起,竖屏与横屏)。宽度小于 720 px 时侧栏变成顶栏打开的抽屉(点遮罩、按 Esc 或换页即关闭);控件高度不低于 44 px,输入框用 16 px 字号避免 iOS 聚焦时放大;邮件页改为「列表 → 邮件」两屏并带「返回列表」按钮;审计表在自己的容器里横向滚动;输入区贴底并避开安全区。页面加了 `viewport-fit=cover` 与 `theme-color`。不改任何接口。真机(iOS Safari、Android Chrome 软键盘)尚未验证。
 
-### M5b · 密钥、TOTP 与知识地图(进行中)
+### M5b · 密钥、TOTP 与知识地图
 
 - **新增**:密钥加密存储(ADR 0026)。`secrets.yaml` 可以整体加密为 `secrets.yaml.enc`(AES-256-GCM,信封 `fcsec1`),不会自动进行:在「设置 → 密钥」查看状态、主密钥来源与指纹,确认后迁移(并选择已有明文备份保留、加密或删除),或用离线命令 `node dist/index.js secrets migrate`、`secrets rekey --new-key-file <文件>`、`secrets cleanup`。迁移顺序为备份、写入并回读校验加密文件,全部通过后才把明文改名为 `secrets.yaml.migrated`,任何一步失败都保留明文原样。主密钥来自 `FATCAT_MASTER_KEY`、`FATCAT_MASTER_KEY_FILE` 或自动生成的 `master.key`(权限 600)。全新安装从第一个密钥起就写加密文件。主密钥缺失或不匹配时服务器照常启动,依赖密钥的功能报「密钥不可用」,不改动任何文件。`master.key`、`secrets.yaml.enc`、`secrets.yaml.migrated` 不会进仓库(`pnpm check:secrets`)。
 - **接口**:新增 `GET /api/v1/settings/secrets` 与 `POST /api/v1/settings/secrets/migrate`(请求体 `confirm: true`,可选 `plaintextBackups`:`keep` / `encrypt` / `delete`),响应里没有任何密钥值;均为增量。
@@ -558,7 +667,7 @@ Done. The owner's tests on Windows (2026-11-10) used DeepSeek (`deepseek-flash`)
 - `secrets rekey` 现在把 `backups/` 下所有加密备份一起用新密钥重新加密,逐个回读比对,任何一步失败就整体恢复;`secrets.yaml` 还是明文但已启用 TOTP 时也能运行(只重新加密数据库里的 TOTP 密钥)。`secrets migrate` 与 `secrets rekey` 在服务器运行时拒绝执行(服务器在数据目录写 `server.lock`)。`--plaintext-backups delete` 时输出的备份名是回滚副本 `secrets.yaml.migrated`;加密备份按时间戳只留最近 5 份。明文与密文并存时 `GET /api/v1/settings/secrets` 返回 409 并附处理办法,不再是 500。(来自 #32 的审查)
 - `pnpm check:egress` 还能发现 `import https from 'https'`、`node:http2`、`require('net')`、不带括号传递或赋值的 `fetch`,以及 `ws`、`node-fetch`、`axios`、`got` 与 MCP SDK 的 sse / streamableHttp 客户端。内存检查(ADR 0018 规则 4)还会拦住每次只涨几 MiB 的慢泄漏。(来自 #34、#36 的审查)
 
-### M5a · 渠道(进行中)
+### M5a · 渠道
 
 - **新增**:记忆召回不完整时,「本次用到的记忆」面板会说明,即使这一轮没有用到记忆,例如「向量检索超时,本轮只用了全文与关联检索,相关记忆可能不全」;嵌入密钥可能失效或嵌入接口拒绝请求时,说明里带设置页的链接。有相关记忆因预算没有展示时,显示未展示的条数(ADR 0017)。
 - **新增**:API:`memory-used` 事件增加可选的 `degraded`(`[{ path, reason }]`,reason 为 `timeout`、`auth`、`rejected` 或 `error`)与 `omitted`;`POST /api/v1/memory/retrieve` 的结果增加 `degraded`。召回不完整时即使 `ids` 为空也发送 `memory-used`。没有嵌入配置档不算不完整。都是向后兼容的增量。
@@ -691,3 +800,6 @@ Done. The owner's tests on Windows (2026-11-10) used DeepSeek (`deepseek-flash`)
 ### M0 · 工程脚手架(2026-11-03)
 
 - 单仓工程与工具链、最小 server 与 Web 壳、双许可与合规文件、CI 检查、Docker 镜像与内存门禁。
+
+[Unreleased]: https://github.com/CodingLossy/FatCat-AI/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/CodingLossy/FatCat-AI/releases/tag/v1.0.0
