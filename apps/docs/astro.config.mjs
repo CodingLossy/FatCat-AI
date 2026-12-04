@@ -40,6 +40,7 @@ export default defineConfig({
                         { slug: 'guides/plugins' },
                         { slug: 'guides/tool-groups' },
                         { slug: 'guides/accessibility' },
+                        { slug: 'guides/backup' },
                         { slug: 'security' },
                     ],
                 },

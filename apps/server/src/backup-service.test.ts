@@ -104,6 +104,25 @@ describe('BackupService.tick', () => {
         expect(svc.lastResult()).toMatchObject({ ok: true });
     });
 
+    it('收紧备份目录权限失败时备份照样成功,日志里记一条警告', async () => {
+        const warnings: string[] = [];
+        const svc = new BackupService({
+            dataDir: dir,
+            backupDir: join(dir, 'backups', 'full'),
+            snapshot: () => ({
+                sqlite: conn.sqlite,
+                appVersion: 'test',
+                schema: currentSchema(conn.sqlite),
+                masterKeyFingerprint: null,
+                restrict: (_d: string, warn: (m: string) => void) => warn('could not restrict x (icacls 5)'),
+            }),
+            now: () => local(2026, 12, 3, 3, 0),
+            log: { info: () => undefined, warn: (_, msg) => warnings.push(msg) },
+        });
+        await svc.run('manual');
+        expect(warnings).toEqual(['full backup: could not restrict x (icacls 5)']);
+    });
+
     it('备份目录读不了时检查不抛错(定时器里抛错会让进程退出),只记警告', async () => {
         writeFileSync(join(dir, 'not-a-dir'), 'x');
         const warnings: string[] = [];

@@ -131,6 +131,7 @@ export class BackupService {
                 kind,
                 now,
                 keep,
+                onWarning: (message) => this.deps.log.warn({ kind }, `full backup: ${message}`),
             });
             const name = path.split(/[\\/]/).pop()!;
             this.last = { kind, at: now.toISOString(), ok: true, name };

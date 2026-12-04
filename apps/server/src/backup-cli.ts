@@ -113,6 +113,7 @@ export async function runBackupCommand(argv: readonly string[], io: BackupComman
                 appVersion: SERVER_VERSION,
                 schema: currentSchema(conn.sqlite),
                 masterKeyFingerprint: fingerprint,
+                onWarning: (message) => io.err(`Warning: ${message}`),
             });
             const size = manifest.files.reduce((sum, f) => sum + f.size, 0);
             io.out(`Backup: ${path}`);

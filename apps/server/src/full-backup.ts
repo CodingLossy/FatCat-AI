@@ -10,7 +10,7 @@ import { chmod, lstat, mkdir, readdir, readFile, rename, rm, stat, statfs, write
 import { dirname, join, relative, sep } from 'node:path';
 import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { SECRETS_ENC_FILE, SECRETS_FILE } from '@fatcat-ai/providers';
+import { restrictToCurrentUser, SECRETS_ENC_FILE, SECRETS_FILE } from '@fatcat-ai/providers';
 import type { Connection } from '@fatcat-ai/storage';
 
 export type BackupKind = 'daily' | 'manual' | 'pre-upgrade';
@@ -88,6 +88,10 @@ export interface CreateFullBackupOptions {
     keep?: number;
     /** 测试用:剩余空间(字节)。 */
     freeBytes?: (dir: string) => Promise<number>;
+    /** 测试用:替换收紧目录权限(默认 Windows 上用 icacls 只留当前用户,其他系统 chmod 700)。 */
+    restrict?: (dir: string, onWarning: (message: string) => void) => void;
+    /** 不影响备份成败的问题(例如收紧权限失败),由调用者写进日志。 */
+    onWarning?: (message: string) => void;
 }
 
 const NAME = /^full-(\d{8}T\d{6}Z)-(daily|manual|pre-upgrade)$/;
@@ -222,6 +226,12 @@ export async function createFullBackup(
 
         await rm(partial, { recursive: true, force: true });
         await mkdir(partial, { mode: 0o700 });
+        // Windows 上 mode 不起作用:写任何文件之前先把目录收紧为当前用户,里面的文件都继承这个权限
+        const warn = options.onWarning ?? (() => undefined);
+        (options.restrict ?? ((dir, onWarning) => restrictToCurrentUser(dir, { isDirectory: true, onWarning })))(
+            partial,
+            warn,
+        );
         const files: ManifestFile[] = [];
         const changed: string[] = [];
         const skipped: string[] = [];
@@ -402,7 +412,11 @@ export async function preUpgradeBackup(
     log: { info: (obj: object, msg: string) => void; warn: (obj: object, msg: string) => void },
 ): Promise<'done' | 'skipped'> {
     try {
-        const { path, manifest } = await createFullBackup({ ...options, kind: 'pre-upgrade' });
+        const { path, manifest } = await createFullBackup({
+            onWarning: (message) => log.warn({}, `full backup before upgrade: ${message}`),
+            ...options,
+            kind: 'pre-upgrade',
+        });
         log.info({ path, skipped: manifest.skipped.length }, 'full backup before upgrade');
         return 'done';
     } catch (error) {
