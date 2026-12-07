@@ -212,6 +212,9 @@ export class PluginService {
     private readonly staged = new Map<string, Staged>();
     /** 正在升级或回退的插件;同一个插件同一时间只做一件事。 */
     private readonly busy = new Set<string>();
+    /** 还没跑完的启动 / 重启(多数是 `void this.activate(...)`);closeAll 要等它们,否则关闭后又起一个进程。 */
+    private readonly activating = new Set<Promise<void>>();
+    private closed = false;
     readonly codeRoot: string;
     readonly dataRoot: string;
     private readonly stagingRoot: string;
@@ -302,6 +305,7 @@ export class PluginService {
 
     /** 服务启动时:清理过期暂存目录、完成中断的卸载、在后台拉起已启用的插件。 */
     async start(): Promise<void> {
+        this.closed = false; // closeAll 之后可以重新 start(测试里模拟重启就是这样)
         this.cleanStaging();
         const { repos } = this.options;
         // 已经装了插件才探测(没有插件时不加载任何插件代码);结果缓存,详情页的保护程度表直接用
@@ -353,7 +357,13 @@ export class PluginService {
             );
     }
 
+    /**
+     * 停掉全部插件进程。先挡住新的启动,再等正在进行的启动 / 重启结束,最后停进程:
+     * 否则改设置触发的重启会在关闭之后才起新进程,留下孤儿进程(Windows 上它占着数据目录,目录删不掉)。
+     */
     async closeAll(): Promise<void> {
+        this.closed = true;
+        await Promise.allSettled([...this.activating]);
         await this.runtime?.closeAll();
     }
 
@@ -388,11 +398,18 @@ export class PluginService {
         };
     }
 
-    private async activate(record: PluginRecord): Promise<void> {
-        const runtime = await this.load();
-        const status = await runtime.apply(this.runtimeRecord(record));
-        if (status.state === 'error') return; // onState 已写入存储
-        this.options.log?.info({ plugin: record.pluginId, tools: status.tools.length }, 'plugin ready');
+    private activate(record: PluginRecord): Promise<void> {
+        if (this.closed) return Promise.resolve();
+        const run = (async () => {
+            const runtime = await this.load();
+            if (this.closed) return;
+            const status = await runtime.apply(this.runtimeRecord(record));
+            if (status.state === 'error') return; // onState 已写入存储
+            this.options.log?.info({ plugin: record.pluginId, tools: status.tools.length }, 'plugin ready');
+        })();
+        this.activating.add(run);
+        void run.finally(() => this.activating.delete(run)).catch(() => undefined);
+        return run;
     }
 
     // ───────────── 视图 ─────────────

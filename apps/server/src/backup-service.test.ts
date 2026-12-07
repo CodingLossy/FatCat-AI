@@ -128,7 +128,9 @@ describe('BackupService.tick', () => {
         const warnings: string[] = [];
         const svc = new BackupService({
             dataDir: dir,
-            backupDir: join(dir, 'not-a-dir', 'full'),
+            // 备份目录本身是个文件:readdir 在 Linux 和 Windows 上都报 ENOTDIR。
+            // 不能用 not-a-dir/full:Windows 上那是 ENOENT,会被当成「还没有备份」,接着去做备份。
+            backupDir: join(dir, 'not-a-dir'),
             snapshot: () => {
                 throw new Error('unused');
             },

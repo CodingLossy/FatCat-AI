@@ -79,14 +79,16 @@ async function setup(options: Parameters<typeof createTestServer>[1] = {}) {
 /** 路径与大小的快照(第 6.1 节「卸载验收」);只看插件目录,数据库文件本身随写入变化。 */
 function tree(root: string): Record<string, number> {
     const out: Record<string, number> = {};
+    // 键一律用 /:Windows 上 join 出来的是反斜杠,断言里的 '/plugin-data/probe' 会对不上
+    const key = (full: string) => full.slice(root.length).replaceAll('\\', '/');
     const walk = (dir: string) => {
         for (const name of readdirSync(dir)) {
             const full = join(dir, name);
             const stat = statSync(full);
             if (stat.isDirectory()) {
-                out[`${full.slice(root.length)}/`] = 0;
+                out[`${key(full)}/`] = 0;
                 walk(full);
-            } else out[full.slice(root.length)] = stat.size;
+            } else out[key(full)] = stat.size;
         }
     };
     for (const sub of ['plugins', 'plugin-data']) {
@@ -282,6 +284,18 @@ describe('插件 REST', () => {
         const detail = PluginDetail.parse(await (await send('GET', '/api/v1/plugins/probe')).json());
         expect(detail.settingsSchema?.required).toEqual(['city']);
         expect(detail.protections.find((r) => r.key === 'direct-network')?.level).toBe('layered');
+    });
+
+    it('改设置触发的重启还没跑完就关闭:关闭会等它,之后不留插件进程(Windows 上残留进程会让数据目录删不掉)', async () => {
+        const { send, install, settled } = await setup();
+        expect((await install(sourceDir())).res.status).toBe(201);
+        await settled();
+        // PATCH 后插件在后台重启(先停旧进程再起新进程),紧接着关闭
+        expect((await send('PATCH', '/api/v1/plugins/probe', { settings: {} })).status).toBe(200);
+        await s.plugins.closeAll();
+        await new Promise((r) => setTimeout(r, 300));
+        const detail = PluginDetail.parse(await (await send('GET', '/api/v1/plugins/probe')).json());
+        expect(detail.run.state).toBe('disabled');
     });
 
     it('插件条目出现在知识地图、能打开,卸载后消失;推送的条目按配额拒绝', async () => {
