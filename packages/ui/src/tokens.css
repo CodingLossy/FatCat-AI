@@ -58,6 +58,9 @@
     /* accent tints for selected rows and active states */
     --accent-weak: rgb(56 189 248 / 13%);
     --accent-line: rgb(56 189 248 / 45%);
+    /* filled-accent states (primary button): derived from the theme's own accent / text / background, no literals */
+    --accent-hover: color-mix(in srgb, var(--accent) 88%, var(--fg));
+    --accent-active: color-mix(in srgb, var(--accent) 80%, var(--bg));
     --code-bg: #0a0f18;
     --topbar-bg: rgb(7 10 16 / 88%);
 
@@ -68,6 +71,7 @@
     --ok: #7fc99a;
     --ok-bg: rgb(127 201 154 / 16%);
     --warn: #d8b36a;
+    --warn-bg: color-mix(in srgb, var(--warn) 16%, transparent);
     /* text on a solid --danger / --warn fill (recording button, alert badge) */
     --on-danger: var(--fc-black);
     --on-warn: var(--fc-black);
@@ -80,6 +84,36 @@
     /* Glass card (RUNNING TOOLS): matte, 1px border, a light backdrop blur, no glow */
     --glass-bg: rgb(18 21 30 / 72%);
     --glass-blur: 12px;
+    /* text plate on the minimal / voice stage: readable over any background image */
+    --stage-plate: rgb(0 0 0 / 45%);
+    --stage-plate-line: rgb(255 255 255 / 12%);
+    --stage-blur: 16px;
+    --voice-capsule-shadow: 0 6px 20px rgb(15 23 42 / 8%);
+    /* voice stage status pill: listening / voice heard (green) and thinking / speaking (blue) */
+    --voice-listen-fg: #a7f3d0;
+    --voice-listen-bg: rgb(16 185 129 / 14%);
+    --voice-listen-line: rgb(52 211 153 / 30%);
+    --voice-listen-dot: #34d399;
+    --voice-listen-glow: 0 0 8px rgb(52 211 153 / 70%);
+    --voice-speak-fg: #bae6fd;
+    --voice-speak-bg: rgb(56 189 248 / 14%);
+    --voice-speak-line: rgb(56 189 248 / 28%);
+    --voice-speak-dot: #38bdf8;
+    --voice-speak-glow: 0 0 8px rgb(56 189 248 / 65%);
+    /* voice stage over the full-screen dark illustrations (nature / tech / cat) */
+    --stage-scrim-gradient: linear-gradient(to top, rgb(6 9 14 / 94%) 0%, rgb(6 9 14 / 72%) 52%, transparent 100%);
+    --stage-status-bg: rgb(10 14 20 / 62%);
+    --stage-status-line: rgb(255 255 255 / 12%);
+    --stage-caption: #f4f7fb;
+    --stage-caption-shadow: 0 2px 14px rgb(0 0 0 / 78%);
+    --stage-hint: #cbd5e1;
+    --stage-hint-hover: #ffffff;
+    --stage-kbd-line: rgb(255 255 255 / 28%);
+    --stage-btn-fg: #f8fafc;
+    --stage-btn-bg: rgb(15 19 27 / 78%);
+    --stage-btn-line: rgb(255 255 255 / 14%);
+    --scroll-thumb: rgb(255 255 255 / 14%);
+    --scroll-thumb-hover: rgb(255 255 255 / 28%);
 
     /* ---- Theme engine: shape, type, texture, glow and control variants (Tech values) ---- */
     --border-width: 1px;
@@ -154,21 +188,33 @@
     --map-edge: var(--border-strong);
 
     /* ---- Typography [owner: body 14px sans, code 12px mono] ---- */
-    --font-sans: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
-    --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, 'Liberation Mono', monospace;
+    /* Inter and JetBrains Mono ship with the web app (@fontsource, latin subset, same origin). Chinese glyphs fall through
+       to the system CJK fonts, and the stacks still work when the font files are missing. */
+    --font-sans:
+        'Inter', system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, 'Liberation Mono', monospace;
     --text-body: 14px;
-    --text-code: 12px;
-    --text-small: 12px; /* [proposed] captions, badges */
+    --text-code: 12px; /* code-area exception: code, line numbers and terminal output stay 12px, below the 13px floor */
+    --text-label: 13px; /* floor of the type scale: labels, captions, badges, meta, code in the workbench */
+    --text-small: var(--text-label); /* was 12px; nothing in the UI is smaller than 13px (ui-redesign type scale) */
+    --text-read: 15px; /* conversation reading text; UI chrome stays at --text-body */
     --text-title: 16px; /* [proposed] card titles */
     --text-header: 32px; /* design-sheet header; page titles use --text-title */
     --line-body: 1.55;
     --line-code: 1.6;
+    --line-read: 1.65;
 
     /* ---- Shape, spacing, motion [proposed] ---- */
     --radius-sm: 6px;
     --radius: 10px;
     --radius-lg: 14px;
     --radius-pill: 999px;
+    /* control sizes: pointer row height, touch target (44px), top bar. Breakpoints are 900px (narrow: bottom tab bar +
+       drawers) and 1180px (full sidebar); custom properties cannot be used in media queries, so those two numbers
+       are written out where used. */
+    --row-h: 32px;
+    --hit: 44px;
+    --top-h: 48px;
     --space-1: 4px;
     --space-2: 8px;
     --space-3: 12px;
@@ -225,6 +271,8 @@
  */
 :root[data-theme='light'] {
     color-scheme: light;
+    --scroll-thumb: rgb(15 23 42 / 18%);
+    --scroll-thumb-hover: rgb(15 23 42 / 34%);
     --bg: #f8f9fb;
     --sidebar: #f1f3f7;
     --surface: #ffffff;

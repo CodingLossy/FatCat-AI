@@ -11,6 +11,7 @@ import { addTick, currentQuality, fitCanvas, prefersReducedMotion } from '../voi
 import { type AnchoredKnowledgePalette, drawAnchoredKnowledge } from './anchored-knowledge.js';
 import { CAT_FACE, catPose, catStrokes, catWhiskers, flowGlow, outlineAnchors, posePoint } from './cat-model.js';
 import { drawBackdrop, loadBackdrop } from './backdrop.js';
+import { CALM_ALPHA_SWING, calmAlpha, calmLevel, calmScale, calmWave, isCalm } from './calm.js';
 import {
     type HeroState,
     mixRgb,
@@ -110,7 +111,11 @@ export function createCatHero(canvas: HTMLCanvasElement, options: HeroOptions): 
     const draw = (nowMs: number) => {
         if (!reduced && ++frames % 120 === 0) palette = readPalette(canvas);
         const t = reduced ? 0 : (nowMs - start) / 1000;
-        smooth += ((level ?? 0) - smooth) * 0.2;
+        const quiet = isCalm(heroState);
+        // 聆听态:强阻尼 + 死区,人声起伏像缓慢的水面;其他状态照旧
+        smooth = quiet
+            ? calmLevel(smooth, level, lastMs ? Math.min(100, nowMs - lastMs) : 0)
+            : smooth + ((level ?? 0) - smooth) * 0.2;
         const knowledge = mode === 'knowledge';
         const pose = catPose(state, reduced ? 0 : smooth, t, knowledge);
         // 状态色染在轮廓线和光点的光晕上(亮芯与胡须不变);知识模式不染色
@@ -146,8 +151,8 @@ export function createCatHero(canvas: HTMLCanvasElement, options: HeroOptions): 
 
         const catImg = options.backdrop !== false ? loadBackdrop('/themes/cat-editorial.webp') : null;
         if (catImg) {
-            const lv = level ?? 0;
-            const breathe = reduced ? 1 : 1.008 + 0.008 * Math.sin(t * 1.1) + 0.02 * lv;
+            const lv = quiet ? smooth : (level ?? 0);
+            const breathe = reduced ? 1 : quiet ? calmScale(t, lv) : 1.008 + 0.008 * Math.sin(t * 1.1) + 0.02 * lv;
             drawBackdrop(g, catImg, w, h, {
                 scale: breathe,
                 alpha: knowledge ? 0.65 : 0.96,
@@ -161,8 +166,8 @@ export function createCatHero(canvas: HTMLCanvasElement, options: HeroOptions): 
                 g.strokeStyle = rgbString(tint.color);
                 g.lineWidth = 2;
                 for (let ai = 0; ai < 2; ai++) {
-                    const p = (t * 1.6 + ai * 0.45) % 1;
-                    g.globalAlpha = (1 - p) * 0.75;
+                    const p = calmWave(t, ai * 0.5);
+                    g.globalAlpha = (1 - p) * CALM_ALPHA_SWING * 2;
                     g.beginPath();
                     g.arc(w * 0.5, h * 0.24, Math.min(w, h) * (0.06 + p * 0.14), -Math.PI * 0.82, -Math.PI * 0.18);
                     g.stroke();
@@ -172,7 +177,8 @@ export function createCatHero(canvas: HTMLCanvasElement, options: HeroOptions): 
 
             // 聆听 / 思考 / 说话:围绕猫咪的丝线流光与弹性声波环
             if (!reduced && !knowledge) {
-                const ringR = Math.min(w, h) * (0.31 + lv * 0.06 + 0.012 * Math.sin(t * 2));
+                const ringR =
+                    Math.min(w, h) * (quiet ? 0.31 * calmScale(t, lv) : 0.31 + lv * 0.06 + 0.012 * Math.sin(t * 2));
                 if (state === 'speaking' || state === 'listening') {
                     g.save();
                     g.strokeStyle = tint.amount > 0.15 ? rgbString(tint.color) : palette.line;
@@ -194,7 +200,7 @@ export function createCatHero(canvas: HTMLCanvasElement, options: HeroOptions): 
                     const ang = (i / count) * Math.PI * 2 + t * speed;
                     const px = w * 0.5 + Math.cos(ang) * Math.min(w, h) * 0.38;
                     const py = h * 0.48 + Math.sin(ang * 2) * Math.min(w, h) * 0.18;
-                    g.globalAlpha = 0.45 + 0.4 * Math.sin(t * 2.2 + i);
+                    g.globalAlpha = quiet ? calmAlpha(0.6, t, i * 0.45) : 0.45 + 0.4 * Math.sin(t * 2.2 + i);
                     g.beginPath();
                     g.arc(px, py, (state === 'thinking' ? 3 : 2.2) + lv * 1.4, 0, Math.PI * 2);
                     g.fill();

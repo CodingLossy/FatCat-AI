@@ -60,7 +60,7 @@ export function PairPage() {
     return (
         <main className="auth">
             <header className="auth-brand">
-                <img className="auth-logo" src="/icons/icon-192.png" alt="" width="64" height="64" />
+                <img className="auth-logo" src="/icons/app-icon.svg" alt="" width="64" height="64" />
                 <h1>{t('pair.title')}</h1>
                 <p className="muted">{t('pair.hint')}</p>
             </header>

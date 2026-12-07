@@ -10,6 +10,18 @@
     </head>
     <body>
 <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+            <symbol id="i-brand" viewBox="0 0 24 24">
+                <path
+                    fill="currentColor"
+                    stroke="none"
+                    d="M4.2 3.2L7.7 6.2H10.7L14.2 3.2L15.5 6.2H19.4L17.8 8.8H7.5V11.5H14.6L13.2 13.9H7.5V20.2H4.8C4.4 20.2 4.2 19.9 4.2 19.5V3.2Z"
+                />
+                <path
+                    fill="currentColor"
+                    stroke="none"
+                    d="M19.8 10.2L17.1 11.7V15.1C17.1 16.8 15.8 17.8 14 17.8H10.2L11.6 20.4H14.2C17.6 20.4 19.8 18.2 19.8 14.8V10.2Z"
+                />
+            </symbol>
             <symbol id="i-paw" viewBox="0 0 24 24">
                 <g transform="rotate(12 12 12)">
                     <ellipse cx="5.6" cy="12" rx="1.7" ry="2.5" transform="rotate(-18 5.6 12)" />
@@ -113,7 +125,7 @@
         <symbol id="i-paw-sm" viewBox="0 0 24 24"><g transform="rotate(10 12 12)"><path d="M6 8.6v.01M12 5.6v.01M18 8.6v.01" stroke-width="3.4"/><path d="M12 12.6c-3.4 0-5.8 2.4-5.8 4.8 0 2 1.7 3.2 3.6 3.2 1.1 0 1.6-.6 2.2-.6s1.1.6 2.2.6c1.9 0 3.6-1.2 3.6-3.2 0-2.4-2.4-4.8-5.8-4.8z" stroke-width="2.2"/></g></symbol>
 </svg>
 <div class="view" data-view="wb"><div class="topbar">
-<div class="brand"><svg class="ic"><use href="#i-paw"/></svg><span>FatCat-AI <small class="mono" data-version></small></span></div>
+<div class="brand"><svg class="ic"><use href="#i-brand"/></svg><span>FatCat-AI <small class="mono" data-version></small></span></div>
 <div class="search"><svg class="ic sm"><use href="#i-search"/></svg><span>搜索文件、命令,或直接提问…</span><kbd>Ctrl K</kbd></div>
 <span class="pill muted-pill"><svg class="ic sm"><use href="#i-cat"/></svg>未选择模型</span>
 </div><div class="workbench"><section class="stage">
@@ -173,7 +185,7 @@
 <div class="approval"><div class="what"><b>browser.fill</b> <span class="chip risk">需审批</span><small>在 example.com 的「邮箱」输入框填写内容。导航与读取默认允许,点击、填写、提交每次都要批准。</small></div>
 <button class="btn">拒绝</button><button class="btn primary"><svg class="ic sm"><use href="#i-check"/></svg>允许</button></div></div></div><div class="statusbar"><span><svg class="ic sm"><use href="#i-pulse"/></svg> 核心运行中</span><span class="r"><span>第 27 行</span><span>JavaScript</span><span>UTF-8</span></span></div></div></div></div></div>
 <div class="view" data-view="settings"><div class="topbar">
-<div class="brand"><svg class="ic"><use href="#i-paw"/></svg><span>FatCat-AI <small class="mono" data-version></small></span></div>
+<div class="brand"><svg class="ic"><use href="#i-brand"/></svg><span>FatCat-AI <small class="mono" data-version></small></span></div>
 <div class="search"><svg class="ic sm"><use href="#i-search"/></svg><span>搜索文件、命令,或直接提问…</span><kbd>Ctrl K</kbd></div>
 <span class="pill muted-pill"><svg class="ic sm"><use href="#i-cat"/></svg>未选择模型</span>
 </div>
@@ -188,7 +200,7 @@
 <div class="card"><h4><svg class="ic sm"><use href="#i-chat"/></svg>语音交互</h4><div class="row" style="justify-content:space-between;margin-top:10px"><span>朗读回复</span><span class="switch"></span></div><div class="row" style="justify-content:space-between;margin-top:12px"><span>按住说话</span><span class="switch on"></span></div><div class="src">GET / PUT /api/v1/settings → voice</div></div>
 <div class="note">原型示意:带「示意」的图形只表示版式。卡片底部灰色的「原型注释」(接口路径)只是给评审看的说明,正式界面不显示接口路径;数值只来自这些接口,没有数据就显示空状态(小猫线稿),不写假数字。</div>
 </div></div></div>
-<div class="view" data-view="ds"><div class="topbar"><div class="brand"><svg class="ic"><use href="#i-paw"/></svg><span>FatCat-AI</span></div><span class="ds-title">FatCat-AI Design System <b>&amp; Component Kit</b></span></div>
+<div class="view" data-view="ds"><div class="topbar"><div class="brand"><svg class="ic"><use href="#i-brand"/></svg><span>FatCat-AI</span></div><span class="ds-title">FatCat-AI Design System <b>&amp; Component Kit</b></span></div>
 <div class="sheet">
 <div class="card"><h2>COLOR PALETTE</h2><div class="swatches"><div><div class="sw" style="background:#0b0d1d"></div><b>Deep Navy</b><span class="muted">底</span><br><span class="mono" style="font-size:11px">#0B0D1D</span></div><div><div class="sw" style="background:#121216"></div><b>Obsidian</b><span class="muted">面</span><br><span class="mono" style="font-size:11px">#121216</span></div><div><div class="sw" style="background:#12151e"></div><b>Slate</b><span class="muted">次面</span><br><span class="mono" style="font-size:11px">#12151E</span></div><div><div class="sw" style="background:#1f2633"></div><b>Border</b><span class="muted">边框</span><br><span class="mono" style="font-size:11px">#1F2633</span></div><div><div class="sw" style="background:#38bdf8"></div><b>Ice Cyan</b><span class="muted">强调</span><br><span class="mono" style="font-size:11px">#38BDF8</span></div><div><div class="sw" style="background:#e2e8ff"></div><b>Silver</b><span class="muted">正文</span><br><span class="mono" style="font-size:11px">#E2E8FF</span></div></div>
 <div class="bars"><i></i><i class="g1"></i><i class="g2"></i><i></i><i class="g1"></i><i class="g2"></i></div></div>
@@ -218,7 +230,7 @@
 </svg><span>空状态插画<br>(仅用于空状态与装饰)</span></span></div></div>
 </div></div>
 <div class="view phone" data-view="phone"><div class="topbar">
-<div class="brand"><svg class="ic"><use href="#i-paw"/></svg><span>FatCat-AI <small class="mono" data-version></small></span></div>
+<div class="brand"><svg class="ic"><use href="#i-brand"/></svg><span>FatCat-AI <small class="mono" data-version></small></span></div>
 <div class="search"><svg class="ic sm"><use href="#i-search"/></svg><span>搜索文件、命令,或直接提问…</span><kbd>Ctrl K</kbd></div>
 <span class="pill muted-pill"><svg class="ic sm"><use href="#i-cat"/></svg>未选择模型</span>
 </div>

@@ -50,6 +50,7 @@ import { currentSentence, markdownToSpeech, splitForSpeech } from './speech-text
 import { announce } from './announcer.js';
 import { useAssistantState } from './use-voice.js';
 import { VoiceIndicator } from './VoiceIndicator.js';
+import { Icon } from './Icon.js';
 import { LevelBar } from './LevelBar.js';
 
 /** 按下不到这么久就松开,视为「点按开始、再点结束」的语音消息。 */
@@ -184,6 +185,26 @@ function MessageImages({ message }: { message: Message }) {
 
 /** 卸载时输入框是否有焦点(见 ChatView 里的 useLayoutEffect)。 */
 let composerHadFocus = false;
+
+/** Compact, dismissible footer notice: non-fatal hints (no microphone, nothing heard) should not shout. */
+function Notice(props: { tone: 'warn' | 'error'; text: string; closeLabel: string; onClose: () => void }) {
+    return (
+        <div
+            className={`notice${props.tone === 'error' ? ' notice--error error' : ''}`}
+            role={props.tone === 'error' ? 'alert' : 'status'}
+        >
+            <span className="notice-text">{props.text}</span>
+            <button
+                type="button"
+                className="btn btn--icon btn--quiet"
+                aria-label={props.closeLabel}
+                onClick={props.onClose}
+            >
+                <Icon name="x" size={16} />
+            </button>
+        </div>
+    );
+}
 
 export function ChatView({
     sessionId,
@@ -841,7 +862,7 @@ export function ChatView({
         const onKey = (e: globalThis.KeyboardEvent) => {
             // 输入法正在组字、或别处已经处理过的按键不再处理
             if (e.defaultPrevented || e.isComposing) return;
-            if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'i') {
+            if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key.toLowerCase() === 'i' || e.code === 'KeyI')) {
                 e.preventDefault();
                 setPopupOpen((open) => !open);
             } else if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'h') {
@@ -849,14 +870,17 @@ export function ChatView({
                 e.preventDefault();
                 setShowHistory((open) => !open);
             } else if (e.key === 'Escape') {
+                // 先取消录音;再收起文字弹窗(草稿保留);弹窗没开时先打断正在生成的回复,再结束连续对话
                 if (cancelRef.current()) e.preventDefault();
-                else if (conversationState().active && !popupOpenRef.current) {
+                else if (popupOpenRef.current) {
                     e.preventDefault();
-                    endConversation('user');
-                } else if (popupOpenRef.current) setPopupOpen(false);
-                else if (liveRef.current?.runId) {
+                    setPopupOpen(false);
+                } else if (liveRef.current?.runId) {
                     e.preventDefault();
                     void stopRef.current();
+                } else if (conversationState().active) {
+                    e.preventDefault();
+                    endConversation('user');
                 } else setShowHistory(false);
             }
         };
@@ -903,6 +927,20 @@ export function ChatView({
     );
 
     const minimal = (voiceFirst && !showHistory) || voiceStageOpen;
+    // 极简语音态的快捷键:「/」或 Enter 打开文字弹窗(随后自动聚焦输入框);空格说话的逻辑在上面,不变
+    useEffect(() => {
+        if (!minimal || popupOpen) return;
+        const onKey = (e: globalThis.KeyboardEvent) => {
+            if (e.defaultPrevented || e.isComposing || e.repeat) return;
+            if (e.ctrlKey || e.metaKey || e.altKey || typingTarget(e.target)) return;
+            if (e.key === '/' || e.key === 'Enter') {
+                e.preventDefault();
+                setPopupOpen(true);
+            }
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [minimal, popupOpen]);
 
     // 连续语音默认开着(ADR 0049 第 10.3 节):主界面打开、或从后台回来时自动开始聆听;
     // 麦克风没授权过、用户点球暂停过、或静音超时之后不自动打开,等用户点球
@@ -1129,13 +1167,18 @@ export function ChatView({
                     </div>
                     <div className="composer-actions-right">
                         {live ? (
-                            <button type="button" onClick={() => void stop()} disabled={!live.runId}>
+                            <button
+                                type="button"
+                                className="btn btn--secondary"
+                                onClick={() => void stop()}
+                                disabled={!live.runId}
+                            >
                                 {t('chat.stop')}
                             </button>
                         ) : (
                             <button
                                 type="button"
-                                className="primary"
+                                className="btn btn--primary"
                                 onClick={() => void submit()}
                                 disabled={(!input.trim() && images.length === 0) || uploading || noVision}
                             >
@@ -1247,6 +1290,16 @@ export function ChatView({
                     touch.current = null;
                 }}
             >
+                {voiceFirst && !voiceStageOpen ? (
+                    <button
+                        type="button"
+                        className="voice-exit-btn"
+                        onClick={() => setShowHistory(true)}
+                        data-testid="open-history"
+                    >
+                        {t('voice.history')}
+                    </button>
+                ) : null}
                 {voiceStageOpen ? (
                     <button
                         type="button"
@@ -1267,6 +1320,10 @@ export function ChatView({
                         <span>{t('voice.micOn')}</span>
                     </div>
                 ) : null}
+                <p className="voice-min-meta">
+                    <LevelBar level={level} />
+                    <span>{profile?.label ?? t('wb.noModel')}</span>
+                </p>
                 <div className="voice-min-stage" data-testid="voice-stage">
                     <button
                         type="button"
@@ -1315,27 +1372,57 @@ export function ChatView({
                     >
                         <VoiceIndicator state={orbState} heard={phase === 'heard'} level={level} />
                     </button>
-                    <p className="voice-min-status" data-testid="voice-status">
-                        {phase === 'idle' ? name : t(`voice.stage.${phase}`, { name })}
-                    </p>
-                    <p className="voice-min-meta">
-                        <LevelBar level={level} />
-                        <span>{profile?.label ?? t('wb.noModel')}</span>
-                    </p>
-                    <p className="voice-min-caption" data-testid="voice-caption">
-                        {sentence}
-                    </p>
+                    <div className="voice-min-plate" data-phase={phase}>
+                        <p className="voice-min-status" data-testid="voice-status">
+                            <span className="voice-min-status-dot" aria-hidden="true" />
+                            {phase === 'listening' || phase === 'heard' || phase === 'speaking' ? (
+                                <LevelBar level={level} />
+                            ) : null}
+                            <span>{phase === 'idle' ? name : t(`voice.stage.${phase}`, { name })}</span>
+                        </p>
+                        <p className="voice-min-caption" data-testid="voice-caption">
+                            {sentence}
+                        </p>
+                        {popupOpen ? null : live?.runId ? (
+                            <button type="button" className="voice-min-stop" onClick={() => void stop()}>
+                                <Icon name="x" size={16} />
+                                <span>{t('chat.stop')}</span>
+                                <kbd className="voice-min-kbd">Esc</kbd>
+                            </button>
+                        ) : (
+                            <p className="voice-min-hints">
+                                <span className="voice-min-hint">
+                                    <kbd className="voice-min-kbd">Space</kbd>
+                                    {t('voice.talkIdle')}
+                                </span>
+                                <span className="voice-min-hint-sep" aria-hidden="true">
+                                    ·
+                                </span>
+                                <button
+                                    type="button"
+                                    className="voice-min-text-btn"
+                                    onClick={() => setPopupOpen(true)}
+                                    aria-keyshortcuts="/ Enter"
+                                    data-testid="open-text-popup"
+                                >
+                                    <kbd className="voice-min-kbd">/</kbd>
+                                    <Icon name="keyboard" size={16} />
+                                    <span>{t('voice.textPopup')}</span>
+                                </button>
+                            </p>
+                        )}
+                        {error ? <p className="error">{t('chat.failed', { msg: error })}</p> : null}
+                        {voiceNotice ? (
+                            <p className="small warning" role="status">
+                                {voiceNotice}
+                            </p>
+                        ) : null}
+                    </div>
                     {live?.tools
                         .filter((tool) => tool.approval && !tool.approval.decision)
                         .map((tool) => (
                             <ToolCard key={tool.callId} tool={tool} live />
                         ))}
-                    {error ? <p className="error">{t('chat.failed', { msg: error })}</p> : null}
-                    {voiceNotice ? (
-                        <p className="small warning" role="status">
-                            {voiceNotice}
-                        </p>
-                    ) : null}
                 </div>
                 {popupOpen ? composerView : null}
             </div>
@@ -1484,11 +1571,21 @@ export function ChatView({
                             omitted={used.omitted}
                         />
                     ) : null}
-                    {error ? <p className="error">{t('chat.failed', { msg: error })}</p> : null}
+                    {error ? (
+                        <Notice
+                            tone="error"
+                            text={t('chat.failed', { msg: error })}
+                            closeLabel={t('chat.dismiss')}
+                            onClose={() => setError(null)}
+                        />
+                    ) : null}
                     {voiceNotice ? (
-                        <p className="small warning" role="status">
-                            {voiceNotice}
-                        </p>
+                        <Notice
+                            tone="warn"
+                            text={voiceNotice}
+                            closeLabel={t('chat.dismiss')}
+                            onClose={() => setVoiceNotice(null)}
+                        />
                     ) : null}
                     <div ref={bottom} />
                 </div>
@@ -1497,11 +1594,12 @@ export function ChatView({
                 <div className="voice-controls">
                     <button
                         type="button"
-                        className="link small"
+                        className="btn btn--secondary voice-collapse"
                         aria-expanded={showHistory}
                         onClick={() => setShowHistory(false)}
                         data-testid="voice-history"
                     >
+                        <Icon name="down" size={16} />
                         {t('voice.hideHistory')}
                     </button>
                 </div>

@@ -16,6 +16,7 @@ const ALLOWED = new Set([
     'Unlicense',
     'CC0-1.0',
     'CC-BY-4.0',
+    'OFL-1.1', // @fontsource/inter and @fontsource/jetbrains-mono: SIL Open Font License, bundling and commercial use allowed
     'BlueOak-1.0.0',
     'Python-2.0',
     'Zlib',

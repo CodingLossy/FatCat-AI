@@ -20,6 +20,7 @@ import {
     TREE_BASE,
 } from './nature-model.js';
 import { drawBackdrop, loadBackdrop } from './backdrop.js';
+import { CALM_ALPHA_SWING, calmLevel, calmScale, calmWave, isCalm } from './calm.js';
 import {
     type HeroState,
     mixRgb,
@@ -111,7 +112,11 @@ export function createNatureHero(canvas: HTMLCanvasElement, options: HeroOptions
     const draw = (nowMs: number) => {
         if (!reduced && ++frames % 120 === 0) palette = readPalette(canvas);
         const t = reduced ? 2.4 : (nowMs - start) / 1000;
-        smooth += ((level ?? 0) - smooth) * 0.2;
+        const quiet = isCalm(heroState);
+        // 聆听态:强阻尼 + 死区,人声起伏像缓慢的水面;其他状态照旧
+        smooth = quiet
+            ? calmLevel(smooth, level, lastMs ? Math.min(100, nowMs - lastMs) : 0)
+            : smooth + ((level ?? 0) - smooth) * 0.2;
         const knowledge = mode === 'knowledge';
         const look = natureLook(state, reduced ? 0 : smooth, knowledge);
         // 状态色染在树冠光点和萤火上(枝干保持金色);知识模式不染色
@@ -173,8 +178,8 @@ export function createNatureHero(canvas: HTMLCanvasElement, options: HeroOptions
 
         const treeImg = options.backdrop !== false ? loadBackdrop('/themes/nature-worldtree.webp') : null;
         if (treeImg) {
-            const lv = level ?? 0;
-            const breathe = reduced ? 1 : 1.01 + 0.01 * Math.sin(t * 0.6) + 0.02 * lv;
+            const lv = quiet ? smooth : (level ?? 0);
+            const breathe = reduced ? 1 : quiet ? calmScale(t, lv) : 1.01 + 0.01 * Math.sin(t * 0.6) + 0.02 * lv;
             drawBackdrop(g, treeImg, w, h, {
                 scale: breathe,
                 alpha: knowledge ? 0.56 : 0.94,
@@ -209,11 +214,11 @@ export function createNatureHero(canvas: HTMLCanvasElement, options: HeroOptions
                 g.save();
                 g.strokeStyle = tinted(palette.trunk);
                 for (let ri = 0; ri < rippleCount; ri++) {
-                    const p = (t * (heroState === 'heard' ? 1.1 : 0.55) + ri / rippleCount) % 1;
+                    const p = quiet ? calmWave(t, ri / rippleCount) : (t * 0.55 + ri / rippleCount) % 1;
                     const rx = w * (0.08 + p * (0.28 + lv * 0.14));
                     const ry = rx * 0.14;
                     g.lineWidth = (1.6 + lv * 1.2) * (1 - p);
-                    g.globalAlpha = (1 - p) * (heroState === 'heard' ? 0.72 : 0.48);
+                    g.globalAlpha = (1 - p) * (quiet ? CALM_ALPHA_SWING * 2 : 0.48);
                     g.beginPath();
                     g.ellipse(w * 0.5, h * 0.86, rx, ry, 0, 0, Math.PI * 2);
                     g.stroke();

@@ -9,7 +9,7 @@ import { useI18n } from './i18n.js';
 function Brand({ tagline }: { tagline: string }) {
     return (
         <header className="auth-brand">
-            <img className="auth-logo" src="/icons/icon-192.png" alt="" width="64" height="64" />
+            <img className="auth-logo" src="/icons/app-icon.svg" alt="" width="64" height="64" />
             <h1>FatCat-AI</h1>
             <p className="muted">{tagline}</p>
         </header>

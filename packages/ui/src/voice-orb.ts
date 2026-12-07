@@ -5,6 +5,7 @@
 // 数值与逻辑在 orb-model.ts。所有球共用一个 requestAnimationFrame 循环,页面不可见时暂停;
 // prefers-reduced-motion 时每次状态变化只画一帧静态图;Canvas 不可用时 createVoiceOrb 返回 null,调用方只显示文字。
 
+import { calmLevel, calmScale } from './heroes/calm.js';
 import {
     generateParticles,
     initialQuality,
@@ -186,7 +187,13 @@ function drawSphere(
     const proj: Projection = {
         cx: w / 2,
         cy: h / 2,
-        radius: R * (1 + preset.pulse * (reduced ? 0 : preset.lift ? energy : Math.sin(tSec * 2.2))),
+        radius:
+            R *
+            (reduced
+                ? 1
+                : state === 'listening'
+                  ? calmScale(tSec, energy)
+                  : 1 + preset.pulse * (preset.lift ? energy : Math.sin(tSec * 2.2))),
         rotation: tSec * preset.spin + 0.6,
         tilt: TILT,
     };
@@ -289,10 +296,15 @@ export function createVoiceOrb(canvas: HTMLCanvasElement, options: VoiceOrbOptio
     const start = performance.now();
 
     let frames = 0;
+    // 聆听态用的强阻尼电平(上升慢、回落更慢、底噪死区)
+    let calm = 0;
+    let lastMs = 0;
     const render = (nowMs: number) => {
+        calm = calmLevel(calm, level, lastMs ? Math.min(100, nowMs - lastMs) : 0);
+        lastMs = nowMs;
         if (!reduced && ++frames % 120 === 0) palette = readPalette(canvas); // 同一状态下切换主题也会跟上
         const t = reduced ? 4.2 : (nowMs - start) / 1000; // 静态图固定相位,截图可复现
-        const energy = reduced ? 0 : orbEnergy(state, level, t);
+        const energy = reduced ? 0 : orbEnergy(state, state === 'listening' ? calm : level, t);
         drawSphere(canvas, palette, state, energy, t, reduced);
         if (options.waveCanvas) drawWave(options.waveCanvas, palette, state, energy, t, reduced);
     };

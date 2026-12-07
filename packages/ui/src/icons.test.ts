@@ -20,6 +20,11 @@ describe('icons', () => {
         }
     });
 
+    it('包含工作台设计原型新增的 plus 与 arrow-up', () => {
+        expect(ICON_NAMES).toContain('plus');
+        expect(ICON_NAMES).toContain('arrow-up');
+    });
+
     it('iconSvg 使用 currentColor 与 1.75 描边', () => {
         const svg = iconSvg('gear', 20);
         expect(svg).toContain('stroke="currentColor"');

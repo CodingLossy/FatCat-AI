@@ -188,10 +188,12 @@ export function waveHeights(
 ): number[] {
     if (reducedMotion) return new Array<number>(count).fill(3);
     const amp = presetFor(state).wave;
+    // 聆听态的声波条放慢到约 3s 一个起伏,不跟着帧抖
+    const tt = state === 'listening' ? t * 0.3 : t;
     const out: number[] = [];
     for (let i = 0; i < count; i++) {
         const env = count > 1 ? Math.sin((Math.PI * i) / (count - 1)) : 1;
-        const v = Math.abs(Math.sin(i * 0.9 + t * 7) * 0.6 + Math.sin(i * 0.37 - t * 4) * 0.4);
+        const v = Math.abs(Math.sin(i * 0.9 + tt * 7) * 0.6 + Math.sin(i * 0.37 - tt * 4) * 0.4);
         const drive = state === 'speaking' ? 0.35 + 0.65 * energy : 1;
         out.push(Math.max(3, 4 + amp * drive * env * v * (maxPx - 4)));
     }

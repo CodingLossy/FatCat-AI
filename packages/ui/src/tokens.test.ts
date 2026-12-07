@@ -56,6 +56,24 @@ describe('design tokens', () => {
         }
     });
 
+    it('工作台设计原型的字号 / 尺寸 token 与强调色状态 token 存在,且字号下限为 13px', () => {
+        const css = stripComments(readFileSync(join(here, 'tokens.css'), 'utf8'));
+        expect(css).toMatch(/--text-label:\s*13px/);
+        expect(css).toMatch(/--text-small:\s*var\(--text-label\)/);
+        expect(css).toMatch(/--text-read:\s*15px/);
+        for (const name of [
+            '--line-read',
+            '--row-h',
+            '--hit',
+            '--top-h',
+            '--accent-hover',
+            '--accent-active',
+            '--warn-bg',
+        ]) {
+            expect(css).toContain(`${name}:`);
+        }
+    });
+
     it('表面色阶不使用原稿笔误 #121512,且旧变量 --panel 映射到 --surface', () => {
         const css = stripComments(readFileSync(join(here, 'tokens.css'), 'utf8'));
         expect(css).not.toMatch(/#121512/);
