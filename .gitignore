@@ -29,3 +29,8 @@ target/
 gen/
 # tauri-build writes these from the app manifest on every build (apps/desktop/src-tauri/build.rs)
 apps/desktop/src-tauri/permissions/
+
+# AI skill vendor copies and local artifacts (pinned in .ai-skills/registry.yaml; see .ai-skills/HANDOFF.md)
+.ai-skills/vendor/
+.ai-skills/_incoming/
+.ai-skills/audit.log
