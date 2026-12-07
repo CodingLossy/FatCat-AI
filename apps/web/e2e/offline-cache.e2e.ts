@@ -86,7 +86,7 @@ async function cachedCount(page: import('@playwright/test').Page): Promise<numbe
 }
 
 test('联网时缓存会话;断网重开页面仍能看到并打开它们;登出后缓存清空', async ({ page, context }) => {
-    await page.setViewportSize({ width: 1100, height: 800 });
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(base);
     await page.getByLabel('用户名').fill('owner');
     await page.getByLabel('密码', { exact: true }).fill(PASSWORD);
@@ -127,7 +127,7 @@ test('联网时缓存会话;断网重开页面仍能看到并打开它们;登出
 });
 
 test('服务器答复未登录(例如设备被吊销)时清空缓存和记住的设置,之后断网也不再显示缓存', async ({ page, context }) => {
-    await page.setViewportSize({ width: 1100, height: 800 });
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(base);
     await page.getByLabel('用户名').fill('owner');
     await page.getByLabel('密码', { exact: true }).fill(PASSWORD);

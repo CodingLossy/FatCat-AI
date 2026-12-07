@@ -35,6 +35,7 @@ import {
     markControls,
     type FilePreview,
 } from './file-workspace.js';
+import { BrandLogo } from './BrandLogo.js';
 import { Icon } from './Icon.js';
 import { useI18n, type Key } from './i18n.js';
 import { MailPage } from './MailPage.js';
@@ -726,7 +727,7 @@ export function Workbench({
             >
                 <div className="wb-side-head">
                     <Link to={{ name: 'home' }} className="wb-brand" label="FatCat-AI">
-                        <Icon name="paw" size={24} />
+                        <BrandLogo size={24} />
                         <span className="wb-side-text">FatCat-AI</span>
                     </Link>
                     <button
@@ -834,7 +835,7 @@ export function Workbench({
                         </button>
                         {narrow && canInstall ? (
                             <button type="button" className="wb-side-item" onClick={() => void install()}>
-                                <Icon name="paw" size={16} />
+                                <BrandLogo size={16} />
                                 <span className="wb-side-text">{t('pwa.install')}</span>
                             </button>
                         ) : null}
@@ -861,7 +862,7 @@ export function Workbench({
                         onClick={() => setDrawerAt(drawer ? null : routeKey)}
                         data-testid="wb-logo"
                     >
-                        <Icon name="paw" size={20} />
+                        <BrandLogo size={20} />
                     </button>
                 ) : null}
                 <header className="wb-topbar" hidden={minimal}>
@@ -1033,29 +1034,32 @@ export function Workbench({
                             ) : null}
                         </div>
                         {!narrow && !pageView ? (
-                            <nav className="wb-panel-seg" aria-label={t('wb.railLabel')}>
-                                {sidePanels.map((item) => {
-                                    const active = panel.open && panel.panel === item.id;
-                                    return (
-                                        <button
-                                            key={item.id}
-                                            type="button"
-                                            className={`wb-seg-btn${active ? ' on' : ''}`}
-                                            aria-label={t(item.label)}
-                                            aria-pressed={active}
-                                            title={t(item.label)}
-                                            onClick={() =>
-                                                active
-                                                    ? dispatch({ type: 'close' })
-                                                    : dispatch({ type: 'pin', panel: item.id })
-                                            }
-                                        >
-                                            <Icon name={item.icon} size={16} />
-                                            <span>{t(item.label)}</span>
-                                        </button>
-                                    );
-                                })}
-                            </nav>
+                            <>
+                                <span className="wb-top-sep" aria-hidden="true" />
+                                <nav className="wb-panel-seg" aria-label={t('wb.railLabel')}>
+                                    {sidePanels.map((item) => {
+                                        const active = panel.open && panel.panel === item.id;
+                                        return (
+                                            <button
+                                                key={item.id}
+                                                type="button"
+                                                className={`wb-seg-btn${active ? ' on' : ''}`}
+                                                aria-label={t(item.label)}
+                                                aria-pressed={active}
+                                                title={t(item.label)}
+                                                onClick={() =>
+                                                    active
+                                                        ? dispatch({ type: 'close' })
+                                                        : dispatch({ type: 'pin', panel: item.id })
+                                                }
+                                            >
+                                                <Icon name={item.icon} size={16} />
+                                                <span>{t(item.label)}</span>
+                                            </button>
+                                        );
+                                    })}
+                                </nav>
+                            </>
                         ) : null}
                     </div>
                 </header>
@@ -1352,6 +1356,8 @@ export function Workbench({
                         </aside>
                     ) : null}
                 </div>
+                {/* wide desktop: the licence / source line sits at the bottom of the main panel, so the sidebar can run full height */}
+                {!narrow && !minimal ? <Footer meta={meta} /> : null}
             </div>
             {narrow && !minimal ? (
                 <nav className="wb-tabs" aria-label={t('wb.tabs')}>

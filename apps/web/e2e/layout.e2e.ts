@@ -121,8 +121,8 @@ test('桌面宽度:滚动右侧内容时侧边栏高度等于视口且不动', a
         });
     const before = await metrics();
     expect(before.contentScrollable, '设置页应比 640px 视口长').toBe(true);
-    // 侧边栏占满页脚以上的全部高度(页脚固定在视口底部)
-    expect(before.sideTop + before.sideHeight).toBe(before.footerTop);
+    // 侧边栏占满整个视口高度;页脚在右侧主面板底部,贴着视口底边
+    expect(before.sideTop + before.sideHeight).toBe(before.viewport);
     expect(before.footerTop + before.footerHeight).toBe(before.viewport);
     await shot(page, 'settings-top');
     await page.locator('.wb-page').evaluate((el) => (el.scrollTop = el.scrollHeight));

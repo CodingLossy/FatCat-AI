@@ -9,6 +9,7 @@ import { MAX_PARTICLES, orbEnergy, type OrbState, projectPoint, type Projection 
 import type { Hero, HeroMode, HeroOptions } from '../theme.js';
 import { addTick, currentQuality, fitCanvas, prefersReducedMotion } from '../voice-orb.js';
 import { drawBackdrop, drawStarSpike, loadBackdrop } from './backdrop.js';
+import { CALM_ALPHA_SWING, calmLevel, calmScale, calmWave, isCalm } from './calm.js';
 import {
     type HeroState,
     mixRgb,
@@ -94,13 +95,17 @@ export function createTechHero(canvas: HTMLCanvasElement, options: HeroOptions):
     // 知识层的漂移时间:有选中的节点(气泡打开)时停住,气泡不跟着跑
     let layoutT = 0;
     let lastLayoutMs = 0;
+    // 聆听态用的强阻尼电平
+    let calm = 0;
 
     const draw = (nowMs: number) => {
         if (!reduced && ++frames % 120 === 0) palette = readPalette(canvas);
         const t = reduced ? 4.2 : (nowMs - start) / 1000;
         const look = techLook(state, mode === 'knowledge');
-        const lv = level ?? 0;
         const dt = lastMs ? Math.min(100, nowMs - lastMs) : 0;
+        calm = calmLevel(calm, level, dt);
+        const quiet = isCalm(heroState);
+        const lv = quiet ? calm : (level ?? 0);
         // 状态色平滑过渡;减少动态时直接换色(每次变化只画一帧)
         tint = stepTint(tint, heroState, palette.states, dt, reduced || !lastMs);
         // 转速与摆动也平滑过渡,换状态时不会突然反转
@@ -109,7 +114,7 @@ export function createTechHero(canvas: HTMLCanvasElement, options: HeroOptions):
         wobble += (look.wobble - wobble) * ease;
         if (!reduced && lastMs) angle += spin * (dt / 1000);
         lastMs = nowMs;
-        const energy = reduced ? 0 : orbEnergy(state, level, t);
+        const energy = reduced ? 0 : orbEnergy(state, quiet ? calm : level, t);
         const fit = fitCanvas(canvas);
         if (!fit) return;
         const { ctx: g, w, h } = fit;
@@ -125,7 +130,7 @@ export function createTechHero(canvas: HTMLCanvasElement, options: HeroOptions):
         const useBackdrop = options.backdrop !== false;
         const pillarsImg = useBackdrop ? loadBackdrop('/themes/tech-pillars.webp') : null;
         if (pillarsImg) {
-            const breathe = reduced ? 1 : 1.01 + 0.012 * Math.sin(t * 0.7) + 0.025 * lv;
+            const breathe = reduced ? 1 : quiet ? calmScale(t, lv) : 1.01 + 0.012 * Math.sin(t * 0.7) + 0.025 * lv;
             drawBackdrop(g, pillarsImg, w, h, {
                 scale: breathe,
                 alpha: mode === 'knowledge' ? 0.52 : 0.92,
@@ -163,7 +168,11 @@ export function createTechHero(canvas: HTMLCanvasElement, options: HeroOptions):
             }
 
             // 中心主恒星八芒星芒(说话时随音量电平实时扩张)
-            const starR = Math.min(w, h) * (0.055 + (state === 'speaking' ? 0.075 * lv : 0.015 * Math.sin(t * 1.8)));
+            const starR =
+                Math.min(w, h) *
+                (quiet && !reduced
+                    ? 0.055 * calmScale(t, lv)
+                    : 0.055 + (state === 'speaking' ? 0.075 * lv : 0.015 * Math.sin(t * 1.8)));
             drawStarSpike(
                 g,
                 w * 0.61,
@@ -175,11 +184,11 @@ export function createTechHero(canvas: HTMLCanvasElement, options: HeroOptions):
 
             // 检测到人声:向外扩散翠青脉冲环
             if (!reduced && heroState === 'heard') {
-                const wave = (t * 1.35) % 1;
+                const wave = calmWave(t);
                 g.save();
                 g.strokeStyle = tintCss;
                 g.lineWidth = 2 * (1 - wave);
-                g.globalAlpha = (1 - wave) * 0.75;
+                g.globalAlpha = (1 - wave) * CALM_ALPHA_SWING * 2;
                 g.beginPath();
                 g.arc(w * 0.56, h * 0.46, Math.min(w, h) * (0.08 + wave * 0.38), 0, Math.PI * 2);
                 g.stroke();

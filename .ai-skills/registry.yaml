@@ -1,0 +1,331 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 尹绪柏 (Theodore Yin)
+#
+# AI skill registry (install phase). Metadata only: loader.mjs reads this file at startup and never opens vendor/.
+# install_path is relative to this directory. All skills ship with enabled=false and stage=ui_design.
+# A module can be loaded only when the gate is open (UI_DESIGN_APPROVED=true and AI_SKILL_STAGE=ui_design)
+# AND both the skill and the module are enabled here AND the sha256 below matches the vendor file.
+version: 1
+registry_updated_at: '2026-12-07T02:04:06Z'
+gate:
+  env_approved: UI_DESIGN_APPROVED
+  env_stage: AI_SKILL_STAGE
+  required_stage: ui_design
+skills:
+  - name: taste-skill
+    role: ui_design_primary_candidate
+    source: https://github.com/Leonxlnx/taste-skill
+    branch: main
+    commit: 952435f63acece7d2fcb4b4d3c1786c1c43603e0
+    upstream_subdir: 'skills/taste-skill (plus root LICENSE as LICENSE.upstream)'
+    license: MIT
+    license_file: LICENSE.upstream
+    license_verified: root LICENSE file header only; per-skill licenses not checked
+    install_path: vendor/taste-skill
+    stage: ui_design
+    enabled: false
+    installed_at: '2026-12-07T02:04:06Z'
+    file_count: 1632
+    manifest_sha256: 1e074ba961a7f2d82f2e660265c9afb503fdc88c417c89380837247d513097b7
+    modules:
+      - name: skill-core
+        entry: SKILL.md
+        sha256: 0c7a5852a5217be79cab422c6d58329b776f0c25bd6da8a7a01707ce75be6206
+        enabled: false
+      - name: ref-backgrounds
+        entry: references/backgrounds.md
+        sha256: b8d593ffaadcc390503d86fc094ed3bf4e070c1ee7927c1e1c1251443409c9c1
+        enabled: false
+      - name: ref-cards
+        entry: references/cards.md
+        sha256: f70d8c41c55ff7e777b5ce51cbe61fee05c024b268c744beb53528ec8a4869a1
+        enabled: false
+      - name: ref-copy-moves
+        entry: references/copy-moves.md
+        sha256: 6e5c7eb52ab5cbe61c07eb936c3d17d4432f02dbae2da1f1bbab5e9aef7b2400
+        enabled: false
+      - name: ref-copy-registers
+        entry: references/copy-registers.md
+        sha256: 8e2e6d5b9ef09e38bfdd2f1c9a32796bd91c1f3f99c6c51abbbe89d99119d6fd
+        enabled: false
+      - name: ref-copy-tells
+        entry: references/copy-tells.md
+        sha256: e113d4f788f64e44e92cefa0823be4cf0662f2806ed87f91aa52d9cf8877d6ed
+        enabled: false
+      - name: ref-copy-voice
+        entry: references/copy-voice.md
+        sha256: 3a287b8f10384229aa52e6d75480fddc377aafd05f7d0ee9d1a180d2ebf44e8a
+        enabled: false
+      - name: ref-copy
+        entry: references/copy.md
+        sha256: 607520bc4213e06e6635f4fa44915d3fb5482b5b2e3779faa0a5c9d2abcc9e69
+        enabled: false
+      - name: ref-diagrams
+        entry: references/diagrams.md
+        sha256: 2aafd9ad74d2fc620174c23aa48f9ce6201ce33c1b441630973af9509a9b723e
+        enabled: false
+      - name: ref-effects-creative
+        entry: references/effects-creative.md
+        sha256: 5d91932981577d300c8f1b2907811335777552eccb333b07c50ef5b1c000bbc9
+        enabled: false
+      - name: ref-effects-objects
+        entry: references/effects-objects.md
+        sha256: 053eb08058dfa970cda3cb71ee469d14025fb86c4eb8d70b4a112ef47760c4cb
+        enabled: false
+      - name: ref-effects-usage
+        entry: references/effects-usage.md
+        sha256: 4522bce7971e31e776c845b008b6f40997ab97a68d49cf2bb4493f72798a5342
+        enabled: false
+      - name: ref-gate
+        entry: references/gate.md
+        sha256: 14946f5ad6b4abdf6dad65a693b2eeb98912e8253b9c4f10da0840e4efafc651
+        enabled: false
+      - name: ref-icons
+        entry: references/icons.md
+        sha256: d385f027d63d488a27ae63bef8bcff2cb4358e74cb0ad7454e4e9da6a49f8381
+        enabled: false
+      - name: ref-layout-v4
+        entry: references/layout-v4.md
+        sha256: 6316217db46993977700cf4203cc29f96cad0d7bf3a97e877241b1be0901fd19
+        enabled: false
+      - name: ref-moments
+        entry: references/moments.md
+        sha256: eee7b8e18aaa268ac6ea31b58d7444b164ff10b1cf0ccea93b02904b9a0dd9e7
+        enabled: false
+      - name: ref-motion
+        entry: references/motion.md
+        sha256: d7bc6fe01cab8a1c1e921309291828c68f875a25907317279842cf306391c373
+        enabled: false
+      - name: ref-perf
+        entry: references/perf.md
+        sha256: fcf55304221bd2b371ba3a80dd2e9efa1e176c104c1d28eac1dd266f804871c8
+        enabled: false
+      - name: ref-photos
+        entry: references/photos.md
+        sha256: b115cafc205ee20f19e6e90d061d24d31460966f1bd4315fb3434ca2d560c33e
+        enabled: false
+      - name: ref-scenes
+        entry: references/scenes.md
+        sha256: 3de1b89ecd2b9b9777b8b04f69c5e5a2fc0fb8dbff0f3feb06f2fe9e5b90599b
+        enabled: false
+      - name: ref-sections-library
+        entry: references/sections-library.md
+        sha256: ce1c6bc27c41a3b49430a9ad3f06e02efd22471b869e4d3ea802a947ae6fb0c9
+        enabled: false
+      - name: ref-sections
+        entry: references/sections.md
+        sha256: 999cb82dba04d205052725e93a240fcb59be1c1d7ab31129a191eb6f4ee31e89
+        enabled: false
+      - name: ref-system
+        entry: references/system.md
+        sha256: f6bfbdb36b49c4584b4fd10ff24e9e97098bd93d09da3e08e8424500ee641d01
+        enabled: false
+      - name: library-palettes
+        entry: library/palettes.json
+        sha256: 96d594648249b2dff17addcd0e2965b0eee0cf2815ae68542add82a87d856d6d
+        enabled: false
+      - name: library-type
+        entry: library/type.json
+        sha256: 144be2adc366028ec2d380782e9150436f6bf5f1e4177159674c84435250d830
+        enabled: false
+  - name: nicedesign
+    role: pain_point_modules
+    source: https://github.com/bo-516/NiceDesign
+    branch: main
+    commit: f971b25a3089d3c1f5a4cc4467d459fb1fde9466
+    upstream_subdir: 'skills (plus root LICENSE as LICENSE.upstream)'
+    license: MIT
+    license_file: LICENSE.upstream
+    license_verified: root LICENSE file header only; per-skill licenses not checked
+    install_path: vendor/nicedesign
+    stage: ui_design
+    enabled: false
+    installed_at: '2026-12-07T02:04:06Z'
+    file_count: 36
+    manifest_sha256: 69c7d450c9b191b92c210c4efd245c0bdb47df5b4c3b04d8540c3b19d2a2ea7e
+    modules:
+      - name: elder
+        entry: engineering/elder/SKILL.md
+        sha256: f684b0a1e7f6e2af417f91507abbb0bddc29c9ff7104b3f9b88d0de8002c8e5c
+        enabled: false
+      - name: peek
+        entry: engineering/peek/SKILL.md
+        sha256: dcbae8a6d89484550478ff5360fd5ac2715b0a322910de98ed51089c96297a79
+        enabled: false
+      - name: wish
+        entry: engineering/wish/SKILL.md
+        sha256: 424dda0797655e126faeef90316801bbe6ae5d35c4ec4190b5c34c4312e30d4c
+        enabled: false
+      - name: wish2ai
+        entry: engineering/wish2ai/SKILL.md
+        sha256: 20a1517206b76140a6b498165e42b2dd11fa54155723109004b631abad6264be
+        enabled: false
+      - name: wish2human
+        entry: engineering/wish2human/SKILL.md
+        sha256: 8ac6b7a491914c726edb6494a87861794389e5075c6c7829f77b4394e2ea7b4c
+        enabled: false
+      - name: web-animation
+        entry: web/web-animation/SKILL.md
+        sha256: b46744ffb245102d82fcbdd03498762d275e3087e38f0318510ed9c8a06cda75
+        enabled: false
+      - name: web-color-depth
+        entry: web/web-color-depth/SKILL.md
+        sha256: eb4beb29d1ca5600b08ef0f33debbd4856176bf8b9b712c8c86f3fc4817079b2
+        enabled: false
+      - name: web-interaction
+        entry: web/web-interaction/SKILL.md
+        sha256: 2a07e2d22b22e0eeb5448f58457834c1bec65fea8fad636e9b2f5055d5fdd00c
+        enabled: false
+      - name: web-layout
+        entry: web/web-layout/SKILL.md
+        sha256: 5dc810b936be9623bd140b25fbfe930b8a0bb5c6fce973fb3532138ae8953fe2
+        enabled: false
+      - name: windup
+        entry: web/windup/SKILL.md
+        sha256: 60a901c9da62876f00323dc7d97e244f141df40be4f388fdcc1457ad7f9bb2e6
+        enabled: false
+  - name: garden-skills
+    role: style_recipe_reference_index_only
+    source: https://github.com/ConardLi/garden-skills
+    branch: main
+    commit: f2d7adeaf53dcce3d0eb19cbffe8c04f4c636c2a
+    upstream_subdir: 'skills (plus root LICENSE as LICENSE.upstream)'
+    license: MIT
+    license_file: LICENSE.upstream
+    license_verified: root LICENSE file header only; per-skill licenses not checked
+    install_path: vendor/garden-skills
+    stage: ui_design
+    enabled: false
+    installed_at: '2026-12-07T02:04:06Z'
+    file_count: 419
+    manifest_sha256: 13cb1e4b14bc015e09217bcae5f38fcaa962acbd95340260b7c7fdabbc0c527c
+    modules:
+      - name: beautiful-article
+        entry: beautiful-article/SKILL.md
+        sha256: 0ca56194c1c799ce1cee785f35d108b56564720f721803f4a7a57ffe6ecc0118
+        enabled: false
+      - name: gpt-image-2
+        entry: gpt-image-2/SKILL.md
+        sha256: 919cfb275970571cbf4b87657fbc8d5609076c45f6e07f678ac2ef4789b5feb1
+        enabled: false
+      - name: kb-retriever
+        entry: kb-retriever/SKILL.md
+        sha256: 9329fac8ad1935b4eaf973605fa16fd7458db94430aa82de82182114c0039c5f
+        enabled: false
+      - name: motion-showreel
+        entry: motion-showreel/SKILL.md
+        sha256: 1f4c26afebac69aa2b6a8e61c3440c636c686623161f74905143993bcf4af343
+        enabled: false
+      - name: web-design-engineer
+        entry: web-design-engineer/SKILL.md
+        sha256: 00633aa430281e9921c35bb181ab233879d2a21e999d605fc330258a54e26df1
+        enabled: false
+      - name: web-video-presentation
+        entry: web-video-presentation/SKILL.md
+        sha256: 0197b0dcbaad0a018ed645cb6ea241dda54c509d920a1b49ba3d516cc0f57f34
+        enabled: false
+    recipes:
+      - name: INDEX
+        path: web-design-engineer/references/style-recipes/INDEX.md
+        sha256: 2eac072037914205fcf219228e68683d1882a525ff5776dcd4ecb52ce4b62435
+        loadable: false
+      - name: active-theory
+        path: web-design-engineer/references/style-recipes/active-theory.md
+        sha256: 3bca2379cbe0fcf1be9f84de5b0291f1a6d4aeede42fe97e4b682cb29371d170
+        loadable: false
+      - name: aesop
+        path: web-design-engineer/references/style-recipes/aesop.md
+        sha256: 94a5d2f1d0613953d7390646322e907bf8139816dd7669916bb73f4ed532146d
+        loadable: false
+      - name: apple-hig
+        path: web-design-engineer/references/style-recipes/apple-hig.md
+        sha256: 94f511fabd22f65591679b7dfa101b96973f3c2060516adbecdfbb1f4f7e36cc
+        loadable: false
+      - name: are-na
+        path: web-design-engineer/references/style-recipes/are-na.md
+        sha256: 623804a342c853774bb824bb281e5df3d515dcef3cc9e77c7914ed5d6547ce94
+        loadable: false
+      - name: balenciaga-post-2017
+        path: web-design-engineer/references/style-recipes/balenciaga-post-2017.md
+        sha256: 21412888d7e6225e70bad89c8b0b2ed69da0730a7c560359f61490f293ee8b16
+        loadable: false
+      - name: bloomberg-businessweek-turley
+        path: web-design-engineer/references/style-recipes/bloomberg-businessweek-turley.md
+        sha256: 42d3beaf6892e2299e73190e2645b14e25acd8bc89b35e9403194151c854fb37
+        loadable: false
+      - name: bloomberg-terminal
+        path: web-design-engineer/references/style-recipes/bloomberg-terminal.md
+        sha256: 1ec2e502b3f1137ae0c85f24848f8387b95bed1428fcbbdaff1e77d5d1a84b9d
+        loadable: false
+      - name: dieter-rams-braun
+        path: web-design-engineer/references/style-recipes/dieter-rams-braun.md
+        sha256: ab2eb763c711877601c1c672b9e3c3a980fe3d0512197c83e05f942941f4cdd3
+        loadable: false
+      - name: field-io
+        path: web-design-engineer/references/style-recipes/field-io.md
+        sha256: c765ad82f53d440a8cda70df8dd0c8e799d194da4d6d2fd73e1839c49ccc357f
+        loadable: false
+      - name: headspace-meditation
+        path: web-design-engineer/references/style-recipes/headspace-meditation.md
+        sha256: 4940e6ee8f132b7695b719b4eb894dbeef8369294e53c9434e12e49ad8197f4a
+        loadable: false
+      - name: linear
+        path: web-design-engineer/references/style-recipes/linear.md
+        sha256: 06c554638918c6ebcc0ff2d9b0841fe6d6077bccbcc71051aef5ad1f7fa576be
+        loadable: false
+      - name: mailchimp-freddie
+        path: web-design-engineer/references/style-recipes/mailchimp-freddie.md
+        sha256: 1b06325763809c4b0656527f3ce6c25f3160c001c6fd2ab94de6af300150e3e0
+        loadable: false
+      - name: mid-century-modern
+        path: web-design-engineer/references/style-recipes/mid-century-modern.md
+        sha256: 281f5acfca37d69bd02cdc37f33e3b2f5dbf3390c57a2629fb24e4ba3db0a0c9
+        loadable: false
+      - name: monocle-magazine
+        path: web-design-engineer/references/style-recipes/monocle-magazine.md
+        sha256: df9c7c4713dd84725fe544fb8335377ef841e9371359d133efbdbef3bc4075b2
+        loadable: false
+      - name: muji-kenya-hara
+        path: web-design-engineer/references/style-recipes/muji-kenya-hara.md
+        sha256: a447bfbea3db9ec5bea0dc55c6aa3c4426fc4d4d018f1b1f893957a1701a8a1b
+        loadable: false
+      - name: notion-pre-ai
+        path: web-design-engineer/references/style-recipes/notion-pre-ai.md
+        sha256: 1b85ae5aa77ee1b0a523b3557045678c022e748f6bd427248f19052d00f8cbe1
+        loadable: false
+      - name: nyt-the-daily
+        path: web-design-engineer/references/style-recipes/nyt-the-daily.md
+        sha256: d7a3b8a3969b62b19a917fc1e0e0602acdfeb6f16dfdb4c9d4d6a208261c300a
+        loadable: false
+      - name: pentagram
+        path: web-design-engineer/references/style-recipes/pentagram.md
+        sha256: e42a40687b0b7f06ac23ecd747cfe0fa902c60e2d6b3b553ab2ab7996fa75a7f
+        loadable: false
+      - name: raycast
+        path: web-design-engineer/references/style-recipes/raycast.md
+        sha256: b22651b5b35a67b2ec06217d1554c193912177c2eb56406fe6dafc171f3304c6
+        loadable: false
+      - name: resn-storytelling
+        path: web-design-engineer/references/style-recipes/resn-storytelling.md
+        sha256: 88602c9962d8630d0c06ac4e72b732bc4dbedd8e4ef9ed4fe9cac0dbfea0ac1e
+        loadable: false
+      - name: stripe-press
+        path: web-design-engineer/references/style-recipes/stripe-press.md
+        sha256: f5b3863bc4f8fcd7b803eedbb8884f8b97c76a2e082c2627d635605d779a5644
+        loadable: false
+      - name: tufte-dataink
+        path: web-design-engineer/references/style-recipes/tufte-dataink.md
+        sha256: 28d0503016076db52508cb1d05406939f8c765e58fe13e57806f0417b9f9bcc9
+        loadable: false
+      - name: vercel-mesh
+        path: web-design-engineer/references/style-recipes/vercel-mesh.md
+        sha256: 04b8710a6ffe26619ac53804f2c5fd59c2641727b9ed8e638cbb52d75b16be5d
+        loadable: false
+      - name: vignelli-swiss-helvetica
+        path: web-design-engineer/references/style-recipes/vignelli-swiss-helvetica.md
+        sha256: c249bc06c32d6fa8daeee4c9e51dfb587f0a88726d6afc6679767d8e9300e203
+        loadable: false
+      - name: y2k-retrofuturism
+        path: web-design-engineer/references/style-recipes/y2k-retrofuturism.md
+        sha256: 0f9495838f2477ade046e092bbbedf04c83f82f48ce89505ff514546ef69ef2b
+        loadable: false

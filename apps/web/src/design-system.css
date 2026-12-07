@@ -1,0 +1,101 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Copyright (C) 2026 尹绪柏 (Theodore Yin) */
+
+/*
+ * Design-system primitives for the workbench redesign (design-preview/workbench-dark.html).
+ * Opt-in classes only: nothing here changes an element that does not carry one of these classes, so it can be adopted
+ * one component at a time. Colours, sizes and radii come from @fatcat-ai/ui/tokens.css; no colour literals here.
+ *
+ * Buttons: one shape, three looks.
+ *   .btn--primary    the single filled accent button of a view (send, confirm)
+ *   .btn--secondary  bordered neutral button
+ *   .btn--quiet      text-only button for toolbars and rows
+ *   .btn--icon       square, icon-only (pair with aria-label)
+ * The keyboard focus ring is the global :focus-visible rule in styles.css (2px accent, 2px offset, not animated).
+ * Narrow screens (< 900px) raise every .btn to the 44px touch target.
+ */
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: var(--row-h);
+    padding: 0 var(--space-3);
+    border: var(--border-width) solid transparent;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--fg);
+    font: inherit;
+    font-size: var(--text-body);
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+        background var(--motion-fast) var(--ease),
+        border-color var(--motion-fast) var(--ease);
+}
+
+.btn:disabled,
+.btn[aria-disabled='true'] {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.btn--primary {
+    background: var(--accent);
+    color: var(--accent-fg);
+}
+
+.btn--primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+}
+
+.btn--primary:active:not(:disabled) {
+    background: var(--accent-active);
+}
+
+.btn--secondary {
+    background: var(--surface-2);
+    border-color: var(--border-strong);
+}
+
+.btn--secondary:hover:not(:disabled) {
+    background: var(--surface-hover);
+}
+
+.btn--quiet {
+    color: var(--fg-2);
+}
+
+.btn--quiet:hover:not(:disabled) {
+    background: var(--surface-hover);
+    color: var(--fg);
+}
+
+.btn--icon {
+    width: var(--row-h);
+    padding: 0;
+}
+
+.btn .icon {
+    flex: none;
+}
+
+@media (max-width: 899.98px) {
+    .btn {
+        min-height: var(--hit);
+    }
+
+    .btn--icon {
+        width: var(--hit);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btn {
+        transition-duration: 0.01ms;
+    }
+}

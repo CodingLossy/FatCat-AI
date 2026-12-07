@@ -903,6 +903,7 @@ export const en: Record<Key, string> = {
     'voice.noMic': 'The microphone is not available, so typing is used for now.',
     'voice.history': 'Show the whole conversation',
     'voice.hideHistory': 'Hide the conversation',
+    'chat.dismiss': 'Dismiss',
     'voice.cancelled': 'Recording cancelled.',
     'settings.voice': 'Voice',
     'settings.voiceStt': 'Speech-to-text profile',

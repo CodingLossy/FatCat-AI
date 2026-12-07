@@ -5,6 +5,7 @@
 // 线上缀着的小光点,以及各状态的耳朵、尾巴、呼吸和沿轮廓流动的光。坐标:x 向右、y 向下,猫大致在 [-1, 1] 里。
 
 import type { OrbState } from '../orb-model.js';
+import { breath, CALM_BREATH_SEC } from './calm.js';
 
 export type CatPart = 'head' | 'earL' | 'earR' | 'body' | 'legs' | 'tail' | 'face';
 export type Pt = readonly [number, number];
@@ -133,16 +134,17 @@ export function catPose(state: OrbState, level: number, tSec: number, knowledge:
             brightness: 0.55,
         };
     if (state === 'listening') {
-        // 两只耳朵轮流抖一下
+        // 两只耳朵轮流轻抖一下,一个平静呼吸周期各一次
         const twitch = (phase: number) => {
-            const x = (tSec * 1.6 + phase) % 2;
+            const x = ((tSec / CALM_BREATH_SEC) * 2 + phase) % 2;
             return x < 0.35 ? 0.22 * Math.sin((x / 0.35) * Math.PI) : 0;
         };
         return {
             earL: twitch(0),
             earR: twitch(1),
             tail: 0.06 * Math.sin(tSec),
-            breathe,
+            // 只微涨不收缩:0 到 +1.25%,周期 CALM_BREATH_SEC
+            breathe: 0.00625 * (1 + breath(tSec)),
             flow: 0,
             flowSpeed: 0,
             brightness: 0.95,

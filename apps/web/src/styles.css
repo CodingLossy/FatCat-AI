@@ -23,6 +23,41 @@ body {
     background: var(--bg);
     background-image: var(--texture);
     background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* Code reads literally: JetBrains Mono's ligatures would draw === as one glyph and => as an arrow. */
+code,
+pre,
+kbd,
+samp {
+    font-variant-ligatures: none;
+}
+
+/* thin, quiet scrollbars everywhere (replaces the bright system bars on Windows) */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll-thumb) transparent;
+}
+
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb);
+    border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--scroll-thumb-hover);
 }
 
 h1,
@@ -114,8 +149,8 @@ pre {
 }
 
 /* 桌面宽度:整页固定为视口高度,侧边栏满高不随右侧内容拉伸,长页面只在工作台的 .wb-page 里滚动。
-   手机单栏的高度规则见文件末尾。 */
-@media (min-width: 721px) {
+   手机单栏的高度规则见文件末尾。断点只有两个:900px(窄屏:底栏 + 抽屉)和 1180px(完整侧栏)。 */
+@media (min-width: 900px) {
     .layout {
         height: 100vh;
         height: 100dvh;
@@ -511,7 +546,7 @@ fieldset {
     position: absolute;
     top: 0.3rem;
     right: 0.3rem;
-    font-size: 0.75rem;
+    font-size: var(--text-label);
     padding: 0.1rem 0.4rem;
 }
 
@@ -838,7 +873,7 @@ td .badge {
     background: var(--panel);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 899.98px) {
     .mail-layout {
         grid-template-columns: 1fr;
     }
@@ -988,7 +1023,7 @@ td .badge {
     min-width: 0;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 899.98px) {
     .items-layout {
         grid-template-columns: 1fr;
     }
@@ -1019,13 +1054,13 @@ td .badge {
     }
 }
 
-/* 手机适配(M5c PR 3):≤720px 时侧栏收成抽屉,触控目标至少 44px,输入框 16px 防止 iOS 聚焦时缩放,
+/* 手机适配(M5c PR 3):900px 以下时侧栏收成抽屉,触控目标至少 44px,输入框 16px 防止 iOS 聚焦时缩放,
    长内容换行或在自己的容器里横向滚动,页面本身不横向滚动。 */
 .table-scroll {
     overflow-x: auto;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 899.98px) {
     .layout {
         min-height: 100dvh;
     }
@@ -1847,12 +1882,7 @@ td .badge {
 .diff-body {
     max-height: 360px;
     overflow: auto;
-    font:
-        12px/1.5 ui-monospace,
-        SFMono-Regular,
-        Menlo,
-        Consolas,
-        monospace;
+    font: var(--text-code) / var(--line-code) var(--font-mono);
 }
 
 .diff-ln {
@@ -1886,6 +1916,7 @@ td .badge {
 .diff-mark {
     flex: none;
     width: 14px;
+    color: var(--fg-2);
     user-select: none;
 }
 
@@ -2162,13 +2193,13 @@ button.link {
     text-decoration: underline;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1179.98px) {
     .dash-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 899.98px) {
     .dash-grid {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -2261,6 +2292,8 @@ button.link {
     display: flex;
     align-items: center;
     gap: var(--space-3);
+    min-height: var(--row-h);
+    min-width: 0;
     color: var(--fg);
     text-decoration: none;
     font-weight: 600;
@@ -3165,8 +3198,7 @@ input.kn-search {
     grid-auto-columns: minmax(0, 1fr);
     padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     border-top: var(--border-width) solid var(--border);
-    background: var(--glass-bg);
-    backdrop-filter: blur(var(--glass-blur));
+    background: var(--sidebar);
 }
 
 .wb-tab {
@@ -3181,11 +3213,11 @@ input.kn-search {
     border-radius: 0;
     background: transparent;
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--text-label);
 }
 
 .wb-tab[aria-current='page'] {
-    color: var(--accent);
+    color: var(--fg);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3546,12 +3578,7 @@ input.code-timeout {
     overflow: auto;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-    font:
-        12px/1.5 ui-monospace,
-        SFMono-Regular,
-        Menlo,
-        Consolas,
-        monospace;
+    font: var(--text-code) / var(--line-code) var(--font-mono);
 }
 
 .code-header {
@@ -3706,7 +3733,7 @@ input.code-timeout {
 
 .voice-min .mic-on {
     position: absolute;
-    top: max(var(--space-3), env(safe-area-inset-top));
+    top: calc(max(var(--space-4), env(safe-area-inset-top)) + 28px);
     right: var(--space-3);
     border-radius: 999px;
 }
@@ -3765,29 +3792,295 @@ input.code-timeout {
 }
 
 .voice-min-status {
-    margin: var(--space-3) 0 0;
-    font-size: 1.5rem;
-    font-weight: 600;
-    line-height: 1.3;
-    color: var(--fg);
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: var(--text-label);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+    color: var(--fg-2);
+    background: var(--surface-2);
+    border: var(--border-width) solid var(--border);
+}
+
+.voice-min-status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--muted);
+    flex: none;
+}
+
+:root[data-theme='nature'] .voice-min-plate[data-phase='listening'] .voice-min-status,
+:root[data-theme='nature'] .voice-min-plate[data-phase='heard'] .voice-min-status,
+:root[data-theme='tech'] .voice-min-plate[data-phase='listening'] .voice-min-status,
+:root[data-theme='tech'] .voice-min-plate[data-phase='heard'] .voice-min-status,
+:root[data-theme='cat'] .voice-min-plate[data-phase='listening'] .voice-min-status,
+:root[data-theme='cat'] .voice-min-plate[data-phase='heard'] .voice-min-status {
+    color: var(--voice-listen-fg);
+    background: var(--voice-listen-bg);
+    border-color: var(--voice-listen-line);
+}
+
+.voice-min-plate[data-phase='listening'] .voice-min-status-dot,
+.voice-min-plate[data-phase='heard'] .voice-min-status-dot {
+    background: var(--voice-listen-dot);
+    box-shadow: var(--voice-listen-glow);
+}
+
+:root[data-theme='nature'] .voice-min-plate[data-phase='speaking'] .voice-min-status,
+:root[data-theme='nature'] .voice-min-plate[data-phase='thinking'] .voice-min-status,
+:root[data-theme='tech'] .voice-min-plate[data-phase='speaking'] .voice-min-status,
+:root[data-theme='tech'] .voice-min-plate[data-phase='thinking'] .voice-min-status,
+:root[data-theme='cat'] .voice-min-plate[data-phase='speaking'] .voice-min-status,
+:root[data-theme='cat'] .voice-min-plate[data-phase='thinking'] .voice-min-status {
+    color: var(--voice-speak-fg);
+    background: var(--voice-speak-bg);
+    border-color: var(--voice-speak-line);
+}
+
+.voice-min-plate[data-phase='speaking'] .voice-min-status-dot,
+.voice-min-plate[data-phase='thinking'] .voice-min-status-dot {
+    background: var(--voice-speak-dot);
+    box-shadow: var(--voice-speak-glow);
 }
 
 .voice-min-meta {
+    position: absolute;
+    top: max(var(--space-4), env(safe-area-inset-top));
+    right: var(--space-4);
+    z-index: 2;
+    pointer-events: none;
     margin: 0;
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    font-size: 0.75rem;
-    color: var(--muted);
+    font-size: var(--text-label);
+    color: var(--fg-2);
+    text-shadow: 0 1px 2px var(--scrim);
+}
+
+/* borderless bottom gradient scrim + floating glass action capsule */
+.voice-min-plate {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: none;
+    padding: var(--space-3) var(--space-4);
+    background: transparent;
+    border: none;
+    border-radius: 0;
 }
 
 .voice-min-caption {
-    margin: var(--space-2) 0 0;
-    min-height: 1.6em;
-    max-width: 40rem;
-    font-size: 1.125rem;
-    line-height: 1.6;
+    margin: 0;
+    min-height: 1.5em;
+    max-width: 38rem;
+    font-size: 1.0625rem;
+    font-weight: 400;
+    line-height: 1.65;
     color: var(--fg);
+    text-shadow: none;
+}
+
+/* ---- full-screen dark illustration themes (nature / tech / cat): bottom scrim, white caption, frosted capsule ---- */
+:root[data-theme='nature'] .voice-min-plate,
+:root[data-theme='tech'] .voice-min-plate,
+:root[data-theme='cat'] .voice-min-plate {
+    padding: 56px var(--space-5) max(28px, env(safe-area-inset-bottom));
+    background: var(--stage-scrim-gradient);
+}
+
+:root[data-theme='nature'] .voice-min-status,
+:root[data-theme='tech'] .voice-min-status,
+:root[data-theme='cat'] .voice-min-status {
+    background: var(--stage-status-bg);
+    border-color: var(--stage-status-line);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+:root[data-theme='nature'] .voice-min-caption,
+:root[data-theme='tech'] .voice-min-caption,
+:root[data-theme='cat'] .voice-min-caption {
+    color: var(--stage-caption);
+    text-shadow: var(--stage-caption-shadow);
+}
+
+/* bottom of the minimal stage: one quiet shortcut line; a compact stop button only while a reply is generating */
+.voice-min-hints {
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-label);
+    color: var(--fg-2);
+    opacity: 0.45;
+    transition: opacity 0.2s ease;
+}
+
+.voice-min-hints:hover,
+.voice-min-hints:focus-within {
+    opacity: 0.9;
+}
+
+.voice-min-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.voice-min-kbd {
+    font-family: var(--font-mono);
+    font-size: var(--text-code);
+    line-height: 1;
+    padding: 2px 5px;
+    color: var(--fg-2);
+    background: transparent;
+    border: var(--border-width) solid var(--border-strong);
+    border-radius: 4px;
+}
+
+.voice-min-text-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 4px;
+    border: none;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.voice-min-text-btn:hover {
+    color: var(--fg);
+}
+
+.voice-min-text-btn:focus-visible,
+.voice-min-stop:focus-visible {
+    outline: var(--focus-outline-width) solid var(--focus-outline);
+    outline-offset: 2px;
+}
+
+/* the keyboard icon is the touch affordance; the "/" key cap is the desktop one */
+.voice-min-text-btn svg {
+    display: none;
+}
+
+.voice-min-stop {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: var(--row-h);
+    padding: 0 6px 0 var(--space-3);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--fg-2);
+    font-size: var(--text-label);
+    cursor: pointer;
+}
+
+.voice-min-stop:hover {
+    color: var(--fg);
+    border-color: var(--border-strong);
+}
+
+@media (hover: none) {
+    .voice-min-hints {
+        opacity: 1;
+    }
+    .voice-min-hint,
+    .voice-min-hint-sep,
+    .voice-min-kbd {
+        display: none;
+    }
+}
+
+@media (hover: none) {
+    .voice-min-text-btn {
+        min-height: var(--hit);
+        padding: 0 var(--space-4);
+        border: var(--border-width) solid var(--border);
+        border-radius: var(--radius-pill);
+        background: var(--surface);
+        color: var(--fg);
+    }
+    .voice-min-text-btn svg {
+        display: inline-block;
+    }
+    .voice-min-stop {
+        min-height: var(--hit);
+    }
+}
+
+.wb-shell[data-narrow] .voice-min-hints {
+    opacity: 1;
+}
+
+.wb-shell[data-narrow] .voice-min-hint,
+.wb-shell[data-narrow] .voice-min-hint-sep,
+.wb-shell[data-narrow] .voice-min-kbd {
+    display: none;
+}
+
+.wb-shell[data-narrow] .voice-min-text-btn {
+    min-height: var(--hit);
+    padding: 0 var(--space-4);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--fg);
+}
+
+.wb-shell[data-narrow] .voice-min-text-btn svg {
+    display: inline-block;
+}
+
+.wb-shell[data-narrow] .voice-min-stop {
+    min-height: var(--hit);
+}
+
+/* over the dark illustration scrim: light hint text, frosted stop button */
+:root[data-theme='nature'] .voice-min-hints,
+:root[data-theme='tech'] .voice-min-hints,
+:root[data-theme='cat'] .voice-min-hints,
+:root[data-theme='nature'] .voice-min-kbd,
+:root[data-theme='tech'] .voice-min-kbd,
+:root[data-theme='cat'] .voice-min-kbd {
+    color: var(--stage-hint);
+}
+
+:root[data-theme='nature'] .voice-min-kbd,
+:root[data-theme='tech'] .voice-min-kbd,
+:root[data-theme='cat'] .voice-min-kbd {
+    border-color: var(--stage-kbd-line);
+}
+
+:root[data-theme='nature'] .voice-min-text-btn:hover,
+:root[data-theme='tech'] .voice-min-text-btn:hover,
+:root[data-theme='cat'] .voice-min-text-btn:hover {
+    color: var(--stage-hint-hover);
+}
+
+:root[data-theme='nature'] .voice-min-stop,
+:root[data-theme='tech'] .voice-min-stop,
+:root[data-theme='cat'] .voice-min-stop {
+    color: var(--stage-btn-fg);
+    background: var(--stage-btn-bg);
+    border-color: var(--stage-btn-line);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
 }
 
 .voice-min .tool-card {
@@ -3824,8 +4117,19 @@ input.code-timeout {
     }
 }
 
-.layout:has(> .wb-shell[data-minimal]) > .footer {
+.layout:has(> .wb-shell) > .footer {
     display: none;
+}
+
+/* the workbench renders its own footer: in the drawer (narrow / minimal) or at the bottom of the main panel (wide) */
+.wb-world > .footer {
+    flex: none;
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border: none;
+    background: transparent;
+    font-size: var(--text-label);
+    line-height: 1.4;
 }
 
 /*

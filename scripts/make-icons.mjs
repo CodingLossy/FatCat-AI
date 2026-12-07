@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const brand = join(root, 'packages/ui/brand');
-const tauriBin = join(root, 'apps/desktop/node_modules/.bin', process.platform === 'win32' ? 'tauri.cmd' : 'tauri');
+const tauriEntry = join(root, 'apps/desktop/node_modules/@tauri-apps/cli/tauri.js');
 const check = process.argv.includes('--check');
 
 /** 把若干 PNG 拼成一个 .ico(每个条目内嵌 PNG,Windows Vista 及以后都支持)。entries: [{ size, png }]。 */
@@ -44,9 +44,9 @@ function sameBytes(rel, a, b) {
 }
 
 function tauriIcon(svg, outDir, pngSizes) {
-    const args = ['icon', join(brand, svg), '-o', outDir];
+    const args = [tauriEntry, 'icon', join(brand, svg), '-o', outDir];
     if (pngSizes) args.push('--png', pngSizes.join(','));
-    execFileSync(tauriBin, args, { stdio: 'pipe', cwd: join(root, 'apps/desktop') });
+    execFileSync(process.execPath, args, { stdio: 'pipe', cwd: join(root, 'apps/desktop') });
 }
 
 function generate(tmp) {
@@ -105,7 +105,7 @@ function generate(tmp) {
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
-    if (!existsSync(tauriBin)) {
+    if (!existsSync(tauriEntry)) {
         console.error('make-icons: run `pnpm install` first (needs the Tauri CLI in apps/desktop)');
         process.exit(1);
     }

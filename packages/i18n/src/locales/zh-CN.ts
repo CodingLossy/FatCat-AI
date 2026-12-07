@@ -837,6 +837,7 @@ export const zh = {
     'voice.noMic': '无法使用麦克风,先用文字输入。',
     'voice.history': '查看完整对话',
     'voice.hideHistory': '收起对话',
+    'chat.dismiss': '关闭提示',
     'voice.cancelled': '已取消这次录音。',
     'settings.voice': '语音',
     'settings.voiceStt': '语音转文字配置档',
