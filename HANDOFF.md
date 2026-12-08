@@ -91,7 +91,7 @@ FatCat-AI:可自托管的开源个人 AI 助手框架(AGPL-3.0-only + 商业许�
 ## 7. 速查
 
 - 常用命令:`pnpm lint` / `typecheck` / `check:spdx` / `check:i18n` / `check:egress` / `check:placeholders` / `check:licenses` / `format:check`;单包测试 `pnpm --filter @fatcat-ai/<pkg> test`;`pnpm dev` 起 server(127.0.0.1:8787)和 web(127.0.0.1:5173)。
-- 文档入口:`docs/plan/`(总纲 + 记忆补充设计)、`docs/milestones/M*-plan.md` 与 `M*-self-check.md`、`docs/adr/`(0001–0059)、`docs/design/ui-redesign.md`、`CHANGELOG.md`(中英)、`docs/plugins/`、`docs/release/`。
+- 文档入口:`docs/plan/`(总纲 + 记忆补充设计)、`docs/milestones/M*-plan.md` 与 `M*-self-check.md`、`docs/adr/`(0001–0064)、`docs/design/ui-redesign.md`、`CHANGELOG.md`(中英)、`docs/plugins/`、`docs/release/`。
 - 手动测试端点(只记引用,不记密钥):对话用 DeepSeek,密钥来自环境变量引用;语音用 SiliconFlow 的 ASR 与 TTS。提交前扫一遍 fixtures 和日志有没有泄露密钥。
 - 业主联系邮箱见 `SECURITY.md`。
 - 新会话开场建议:`git status` 确认干净 → `git switch main && git pull --ff-only` → 读本文件 §6 和 `docs/milestones/M13-plan.md` 末尾 → 按顺序做下一项。
