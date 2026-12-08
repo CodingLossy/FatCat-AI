@@ -158,3 +158,12 @@ M13 持续里其余三项按这个顺序做:数据备份 / 恢复与配置导入
 - 顺带:ADR 0057 改为已采纳,`HANDOFF.md` 更新到 1.0.0 发布后,`CLAUDE.md` 的路线说明指向本方案。
 
 合并后下一项是更多渠道:Telegram 先,开工前先写 ADR。
+
+## 更多渠道:Telegram(M13 持续,ADR 0059)
+
+治理文档(#188)合并后开始。设计见 [ADR 0059](../adr/0059-telegram-channel.md):长轮询、只处理私聊、纯文本、配对码绑定、令牌写 `secrets.yaml`、每个渠道可选 HTTP(S) 代理。一次只开一个:
+
+1. `docs/telegram-channel-adr`:ADR 0059、本节与 `ROADMAP.md`(只写文档)。
+2. `feat/channel-telegram`:契约、适配器与假平台、凭据与代理接口、外连清单、Web、文档与 CHANGELOG;真机清单留给业主。
+
+之后的渠道(Slack、飞书、钉钉)按路线图另写 ADR。

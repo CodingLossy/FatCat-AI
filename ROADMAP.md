@@ -17,12 +17,12 @@ restore and configuration transfer. See the [CHANGELOG](CHANGELOG.md).
 
 ### Now
 
-- Governance: this roadmap, the [code of conduct](CODE_OF_CONDUCT.md) and the
-  [versioning and compatibility policy](docs/release/versioning.md).
+- Telegram channel: private chats with your own bot, long polling, optional per-channel proxy
+  ([ADR 0059](docs/adr/0059-telegram-channel.md)).
 
 ### Next
 
-- More channels, Telegram first, then Slack, Feishu and DingTalk.
+- More channels: Slack, Feishu and DingTalk.
 - Gmail and Outlook sign-in with OAuth; calendars over CalDAV.
 
 ### Later (not yet scheduled)
@@ -51,11 +51,11 @@ restore and configuration transfer. See the [CHANGELOG](CHANGELOG.md).
 
 ### 正在做
 
-- 治理:本路线图、[行为准则](CODE_OF_CONDUCT.md)、[版本与兼容性策略](docs/release/versioning.md)。
+- Telegram 渠道:用自己的机器人私聊,长轮询,每个渠道可选代理([ADR 0059](docs/adr/0059-telegram-channel.md))。
 
 ### 接下来
 
-- 更多渠道:Telegram 先,然后是 Slack、飞书、钉钉。
+- 更多渠道:Slack、飞书、钉钉。
 - Gmail 与 Outlook 的 OAuth 登录;CalDAV 日历。
 
 ### 以后(还没排期)
