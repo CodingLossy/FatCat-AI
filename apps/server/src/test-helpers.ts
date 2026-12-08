@@ -19,6 +19,8 @@ import {
 import type { BrowserToolOptions, WebFetchOptions } from '@fatcat-ai/tools';
 import { createItemService, createKnowledgeBase, type KnowledgeBase } from '@fatcat-ai/items';
 import { createChannelPushTool } from './scheduler/channel-push-tool.js';
+import { startMaintenance } from './maintenance-setup.js';
+import { startScheduler } from './scheduler-setup.js';
 import { ClientCalls, createClientBrowserHost, createClientOpenHost } from './client-calls.js';
 import { createMailComplete, createSummarizer, createToolRegistry } from './agent-setup.js';
 import { type AttachmentFiles, createAttachmentFiles, createImageLoader } from './attachment-files.js';
@@ -322,6 +324,21 @@ export async function createTestServer(
         log: { info: () => undefined, warn: () => undefined },
         ...(options.now ? { now: options.now } : {}),
     });
+    // 和 createApp 的默认排期器一样,但由这里持有:cleanup 时先停掉,免得关库后定时器还去读数据库
+    const scheduler = startScheduler({
+        repos,
+        maintenance: startMaintenance({
+            repos,
+            removeVectors: () => {},
+            isBusy: () => false,
+            onChanged: () => {},
+            onError: () => {},
+        }),
+        timeZone: () => 'UTC',
+        onError: () => {},
+        agent: { runs, secrets },
+        schedule: false,
+    });
     const app = createApp({
         backup: (tag) => backupDatabase(conn.sqlite, join(dir, 'backups'), tag, new Date()),
         fullBackups,
@@ -331,6 +348,7 @@ export async function createTestServer(
         wechat,
         qq,
         telegram,
+        scheduler,
         mcp,
         plugins,
         skills,
@@ -382,6 +400,7 @@ export async function createTestServer(
         pushed,
         plugins,
         async cleanup() {
+            scheduler.stop();
             await channels.stopAll();
             mcp.closeAll();
             await plugins.closeAll();
