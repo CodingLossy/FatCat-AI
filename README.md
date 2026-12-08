@@ -162,7 +162,7 @@ Anthropic / Gemini 用 `--kind anthropic` 或 `--kind gemini`(不需要 `--base-
 
 `pnpm lint`、`pnpm typecheck`、`pnpm test`(Vitest)、`pnpm build` 后运行 `pnpm test:e2e`(Playwright 冒烟,首次需 `pnpm --filter @fatcat-ai/web exec playwright install chromium`)。完整约定见 [AGENTS.md](AGENTS.md),更新记录见 [CHANGELOG.md](CHANGELOG.md)。
 
-参与开发请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。安全问题请看 [SECURITY.md](SECURITY.md)。
+参与开发请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md) 和 [行为准则](CODE_OF_CONDUCT.md)。安全问题请看 [SECURITY.md](SECURITY.md)。计划中的工作见 [路线图](ROADMAP.md),版本与兼容性规则见 [docs/release/versioning.md](docs/release/versioning.md)。
 
 ## 文档与架构
 

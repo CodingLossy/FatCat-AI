@@ -823,3 +823,9 @@ Copyright (C) 2026 尹绪柏 (Theodore Yin). All rights reserved for commercial 
 - 本 PR(`release/v1.0.0`)定版 1.0.0:工作区版本、OpenAPI `info.version`、CHANGELOG、SECURITY.md、发布说明与发布工作流。
 - 插件与 Skills 的 `engines.fatcat` 下限统一为 1.0.0(原按「插件随 1.1.0、Skills 随 1.2.0」写死)。
 - 第 16 节已定决策不变。
+
+### 2026-12-08(1.0.0 正式发布;M13 持续:治理文档,ADR 0058)
+- 业主 2026-12-08 发布 GitHub Release `v1.0.0`;私密漏洞报告、两个 tag、GHCR 公开都已完成。
+- ADR 0057(工作台 v2 与标准深 / 浅色主题)业主签核为已采纳;OFL-1.1 字体许可留在白名单。
+- 治理文档按 ADR 0058 做:行为准则、版本与兼容性策略、公开路线图 `ROADMAP.md`、贡献者指南补充;GitHub Projects 看板暂不建。
+- 之后是更多渠道(Telegram 先);第 16 节已定决策不变。

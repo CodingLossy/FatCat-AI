@@ -162,7 +162,7 @@ For Anthropic or Gemini use `--kind anthropic` or `--kind gemini` (no `--base-ur
 
 `pnpm lint`, `pnpm typecheck`, `pnpm test` (Vitest), and after `pnpm build`, `pnpm test:e2e` (Playwright smoke test; run `pnpm --filter @fatcat-ai/web exec playwright install chromium` once first). Conventions are in [AGENTS.md](AGENTS.md) and changes in [CHANGELOG.md](CHANGELOG.md).
 
-Please read [CONTRIBUTING.md](CONTRIBUTING.md) before contributing. For security issues, see [SECURITY.md](SECURITY.md).
+Please read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md) before contributing. For security issues, see [SECURITY.md](SECURITY.md). Planned work is in the [roadmap](ROADMAP.md); the versioning and compatibility rules are in [docs/release/versioning.md](docs/release/versioning.md).
 
 ## Docs and architecture
 
