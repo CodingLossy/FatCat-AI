@@ -142,8 +142,9 @@ export function Channels() {
             } catch (err) {
                 // 令牌被拒或连不上 Telegram / 代理:按当前语言说明,什么都没保存
                 const code = err instanceof FatCatApiError ? err.problem.code : null;
-                if (code === 'telegram_token_invalid') throw new Error(t('channels.error.telegram_token_invalid'));
-                if (code === 'channel_unreachable') throw new Error(t('channels.telegram.unreachable'));
+                if (code === 'telegram_token_invalid')
+                    throw new Error(t('channels.error.telegram_token_invalid'), { cause: err });
+                if (code === 'channel_unreachable') throw new Error(t('channels.telegram.unreachable'), { cause: err });
                 throw err;
             }
             setTgForm(null);
