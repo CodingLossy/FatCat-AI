@@ -148,3 +148,13 @@ M13 持续里其余三项按这个顺序做:数据备份 / 恢复与配置导入
 - `v*` 与 `desktop-v*` 两个 tag 的工作流落到同一个草稿 Release `vX.Y.Z`,由业主手动发布;合并后的步骤见 [image-tags.md](../release/image-tags.md)「发布 1.0.0 的步骤」。
 
 治理文档与更多渠道(Telegram 先)排在发版之后。
+
+## 治理文档(M13 持续,ADR 0058)
+
+1.0.0 于 2026-12-08 正式发布后,业主同意开始治理文档。设计见 [ADR 0058](../adr/0058-governance.md),只写文档,一个 PR(`docs/governance`):
+
+- `CODE_OF_CONDUCT.md`(自写,英文 + 中文)、`ROADMAP.md`(对外摘要)、`docs/release/versioning.md`(SemVer、兼容承诺覆盖的接口、弃用与支持期、插件 API 稳定性承诺)。
+- CONTRIBUTING 加「行为准则」「改动怎么决定」「版本与兼容性」三节;README 加链接;Issue 模板的安全入口改为私密漏洞报告。
+- 顺带:ADR 0057 改为已采纳,`HANDOFF.md` 更新到 1.0.0 发布后,`CLAUDE.md` 的路线说明指向本方案。
+
+合并后下一项是更多渠道:Telegram 先,开工前先写 ADR。

@@ -49,7 +49,7 @@ Every new source file starts with an SPDX header (the year is the year the file 
 
 ## 5. Dependency license allowlist
 
-Only permissively licensed dependencies are allowed: MIT, BSD-2-Clause, BSD-3-Clause, ISC, Apache-2.0, 0BSD, Unlicense, CC0-1.0, BlueOak-1.0.0, Python-2.0, and MPL-2.0 **only when used as an unmodified library**.
+Only permissively licensed dependencies are allowed: MIT, BSD-2-Clause, BSD-3-Clause, ISC, Apache-2.0, 0BSD, Unlicense, CC0-1.0, BlueOak-1.0.0, Python-2.0, MPL-2.0 **only when used as an unmodified library**, and OFL-1.1 for fonts used unmodified.
 
 Third-party copyleft dependencies (GPL, LGPL, AGPL, SSPL, EUPL, CDDL, …) are **forbidden**, because they would make the commercial edition impossible to distribute. `pnpm check:licenses` enforces this in CI.
 
@@ -58,5 +58,26 @@ Also forbidden: telemetry or crash-reporting SDKs (Sentry, PostHog, Segment, …
 ## 6. Security issues
 
 Please do not report vulnerabilities in public issues; see [SECURITY.md](SECURITY.md).
+
+## 7. Code of conduct
+
+Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md). Report problems privately by email as described
+there.
+
+## 8. How changes are decided
+
+- Small fixes: open a pull request directly.
+- New features or anything that changes behavior: open an issue first. If it touches the API, the plugin interface,
+  storage or security, it needs a design record (ADR) in `docs/adr/` before the code.
+- The maintainer (the copyright holder) makes the final decision. The settled decisions in section 16 of the
+  [development plan](docs/plan/FatCat-AI-开发计划.md) (licensing, CLA, scope of 1.0) are not open for change proposals.
+- What is planned is listed in the [roadmap](ROADMAP.md).
+
+## 9. Versioning and compatibility
+
+Releases follow Semantic Versioning. What counts as a breaking change (the `/api/v1` API, the plugin interface,
+configuration files, offline commands, environment variables, the data directory) and how deprecations work is
+described in [docs/release/versioning.md](docs/release/versioning.md). A pull request that would break one of these
+needs an ADR and waits for the next major version.
 
 Copyright (C) 2026 尹绪柏 (Theodore Yin)

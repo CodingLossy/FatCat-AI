@@ -4,6 +4,10 @@ All notable user-visible changes are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+
+- Governance documents (ADR 0058): a [Code of Conduct](CODE_OF_CONDUCT.md), a public [roadmap](ROADMAP.md) and a [versioning and compatibility policy](docs/release/versioning.md) that says which interfaces stay compatible within a major version (`/api/v1`, the plugin interface, Skills, the configuration file, offline commands, `FATCAT_AI_*` variables and the data directory), how deprecations work and that only the latest minor release gets fixes. CONTRIBUTING gains how changes are decided and links to these; the issue template's security link now points to private vulnerability reporting. Chinese summary: 治理文档(ADR 0058):新增行为准则、公开路线图和版本与兼容性策略(同一主版本内保持兼容的接口:`/api/v1`、插件接口、Skills、配置文件、离线命令、`FATCAT_AI_*` 环境变量和数据目录;弃用规则;只有最新次版本接收修复);CONTRIBUTING 增加「改动怎么决定」并链接这些文件;Issue 模板的安全入口改为私密漏洞报告。
+
 ### Fixed
 
 - Release notes: the GitHub Release text is cut to whole subsections of the CHANGELOG section that fit in about 100,000 bytes, with a link to the full CHANGELOG for the rest. The 1.0.0 section holds the whole history (about 164,000 characters) and GitHub allows at most 125,000, so the `draft GitHub Release` job of the `v1.0.0` tag failed with HTTP 422. Chinese summary: 发布说明:GitHub Release 正文只放 CHANGELOG 该版本段落里放得下的完整小节(约 100,000 字节以内),其余链接到完整的 CHANGELOG。1.0.0 的段落包含全部历史(约 164,000 字符),超过 GitHub 125,000 字符的上限,导致 `v1.0.0` 的草稿 Release 任务 422 失败。
