@@ -174,6 +174,6 @@ M13 持续里其余三项按这个顺序做:数据备份 / 恢复与配置导入
 
 - [ADR 0060](../adr/0060-slack-channel.md) Slack(Socket Mode)、[ADR 0061](../adr/0061-feishu-channel.md) 飞书(长连接,已采纳:引入官方 SDK 只用长连接)、[ADR 0062](../adr/0062-dingtalk-channel.md) 钉钉(Stream 模式,按公开协议自己实现)。
 - [ADR 0063](../adr/0063-caldav-calendar.md) CalDAV 日历(写日程每次审批,需要一次迁移)。
-- [ADR 0064](../adr/0064-mail-oauth.md) 邮箱 OAuth:业主 2026-12-08 决定暂不做,ADR 0016 不变。
+- [ADR 0064](../adr/0064-mail-oauth.md) 邮箱 OAuth:业主 2026-12-08 决定只为 Outlook 做,Gmail 继续用应用专用密码。
 
-推荐的实现顺序:Telegram(已合并,#191)→ Slack → 钉钉 → 飞书 → 日历。邮箱 OAuth 暂不做。每一项的实现 PR 在上一项合并后再开。
+推荐的实现顺序:Telegram(已合并,#191)→ Slack → 钉钉 → 飞书 → 日历 → Outlook OAuth。每一项的实现 PR 在上一项合并后再开。
