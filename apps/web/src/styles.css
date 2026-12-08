@@ -932,6 +932,14 @@ td .badge {
     margin: 8px 0 12px;
 }
 
+/* Telegram 令牌与代理(ADR 0059 第 5 节):两张小表单上下排列 */
+.telegram-settings {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 8px 0 12px;
+}
+
 .qr-login {
     display: flex;
     flex-direction: column;

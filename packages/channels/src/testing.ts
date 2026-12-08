@@ -83,3 +83,4 @@ export class FakeChannelAdapter implements ChannelAdapter {
 }
 
 export * from './qq-fake.js';
+export * from './telegram-fake.js';

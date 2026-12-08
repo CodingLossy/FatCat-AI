@@ -13,12 +13,20 @@ import {
     Id,
     pageOf,
     QqCredentials,
+    TelegramCredentials,
+    TelegramProxy,
     WechatLoginStart,
     WechatLoginState,
 } from '@fatcat-ai/shared';
 import type { Repositories } from '@fatcat-ai/storage';
 import { requireOwner } from '../auth/middleware.js';
-import { type ChannelHub, type QqChannels, toChannel, type WechatChannels } from '@fatcat-ai/channels/hub';
+import {
+    type ChannelHub,
+    type QqChannels,
+    type TelegramChannels,
+    toChannel,
+    type WechatChannels,
+} from '@fatcat-ai/channels/hub';
 import { ApiError, notFound } from '../errors.js';
 import { authErrors, json, problem, router } from './common.js';
 
@@ -146,8 +154,53 @@ const qqCredentialsRoute = createRoute({
     },
 });
 
-export function channelRoutes(deps: { repos: Repositories; hub: ChannelHub; wechat: WechatChannels; qq: QqChannels }) {
-    const { repos, hub, wechat, qq } = deps;
+const telegramCredentialsRoute = createRoute({
+    method: 'put',
+    path: '/channels/{id}/telegram/credentials',
+    tags,
+    summary:
+        'Check the Telegram bot token with getMe, delete any webhook, then save it to secrets.yaml; the token is never returned',
+    request: {
+        params: idParam,
+        body: { content: { 'application/json': { schema: TelegramCredentials } }, required: true },
+    },
+    responses: {
+        204: { description: 'Saved; the channel restarts with the new token' },
+        400: problem('Invalid request, or Telegram rejected the token (telegram_token_invalid)'),
+        404: problem('Not found'),
+        409: problem('Not a Telegram channel'),
+        500: problem('secrets.yaml could not be written; it was not changed'),
+        502: problem('Telegram (or the proxy) could not be reached; nothing was saved (channel_unreachable)'),
+        ...authErrors,
+    },
+});
+
+const telegramProxyRoute = createRoute({
+    method: 'put',
+    path: '/channels/{id}/telegram/proxy',
+    tags,
+    summary: "Set or clear the HTTP(S) proxy used only by this Telegram channel's requests",
+    request: {
+        params: idParam,
+        body: { content: { 'application/json': { schema: TelegramProxy } }, required: true },
+    },
+    responses: {
+        204: { description: 'Saved; the channel restarts with the new proxy setting' },
+        400: problem('Invalid request'),
+        404: problem('Not found'),
+        409: problem('Not a Telegram channel'),
+        ...authErrors,
+    },
+});
+
+export function channelRoutes(deps: {
+    repos: Repositories;
+    hub: ChannelHub;
+    wechat: WechatChannels;
+    qq: QqChannels;
+    telegram: TelegramChannels;
+}) {
+    const { repos, hub, wechat, qq, telegram } = deps;
     const channelOr404 = (ownerId: string, id: string) => {
         const channel = repos.channels.get(ownerId, id);
         if (!channel) throw notFound('Channel');
@@ -157,6 +210,14 @@ export function channelRoutes(deps: { repos: Repositories; hub: ChannelHub; wech
         const channel = channelOr404(ownerId, id);
         if (channel.kind !== 'wechat') {
             throw new ApiError(409, 'conflict', 'Conflict', 'This channel does not use WeChat login.');
+        }
+        return channel;
+    };
+
+    const telegramOr409 = (ownerId: string, id: string) => {
+        const channel = channelOr404(ownerId, id);
+        if (channel.kind !== 'telegram') {
+            throw new ApiError(409, 'conflict', 'Conflict', 'This channel does not use a Telegram bot token.');
         }
         return channel;
     };
@@ -184,6 +245,7 @@ export function channelRoutes(deps: { repos: Repositories; hub: ChannelHub; wech
             await hub.remove(channel.id);
             if (channel.kind === 'wechat') wechat.forget(channel.id);
             if (channel.kind === 'qq') qq.forget(channel.id);
+            if (channel.kind === 'telegram') telegram.forget(channel.id);
             repos.channels.delete(ownerId, channel.id);
             return c.body(null, 204);
         })
@@ -217,6 +279,16 @@ export function channelRoutes(deps: { repos: Repositories; hub: ChannelHub; wech
                 throw new ApiError(409, 'conflict', 'Conflict', 'This channel does not use QQ bot credentials.');
             }
             await qq.saveCredentials(channel, c.req.valid('json'));
+            return c.body(null, 204);
+        })
+        .openapi(telegramCredentialsRoute, async (c) => {
+            const channel = telegramOr409(requireOwner(c), c.req.valid('param').id);
+            await telegram.saveCredentials(channel, c.req.valid('json'));
+            return c.body(null, 204);
+        })
+        .openapi(telegramProxyRoute, async (c) => {
+            const channel = telegramOr409(requireOwner(c), c.req.valid('param').id);
+            await telegram.saveProxy(channel, c.req.valid('json').proxyUrl);
             return c.body(null, 204);
         });
 }

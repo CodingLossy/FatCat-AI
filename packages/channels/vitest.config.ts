@@ -17,6 +17,7 @@ export default defineConfig({
                 'src/**/*.test.ts',
                 'src/testing.ts',
                 'src/qq-fake.ts',
+                'src/telegram-fake.ts',
                 'src/hub/test-harness.ts',
                 'src/hub/wechat-channels.ts',
             ],

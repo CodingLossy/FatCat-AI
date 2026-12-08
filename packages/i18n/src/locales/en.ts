@@ -542,6 +542,30 @@ export const en: Record<Key, string> = {
     'channels.error.qq_intent_not_permitted':
         'The bot may not receive direct messages. Turn them on at the QQ open platform',
     'channels.error.qq_bot_unavailable': 'The bot is delisted or banned. Check it at the QQ open platform',
+    'channels.kind.telegram': 'Telegram',
+    'channels.telegram.title': 'Telegram bot',
+    'channels.telegram.hint':
+        'In Telegram, send /newbot to @BotFather and paste the token it gives you here. The token is checked online before it is saved, is stored only in secrets.yaml, and is never shown again.',
+    'channels.telegram.token': 'Bot token',
+    'channels.telegram.save': 'Verify and save',
+    'channels.telegram.saved': 'Bot @{username}',
+    'channels.telegram.notSaved': 'No bot token yet',
+    'channels.telegram.proxy': 'HTTP proxy (optional)',
+    'channels.telegram.proxyHint':
+        'If Telegram cannot be reached from your network, enter the HTTP proxy address of your local proxy app, for example http://127.0.0.1:7890. Only http / https proxies without a username or password. Save the proxy before the token.',
+    'channels.telegram.proxySave': 'Save proxy',
+    'channels.telegram.proxyClear': 'Clear proxy',
+    'channels.telegram.proxyCurrent': 'proxy {url}',
+    'channels.telegram.unreachable':
+        'Could not reach Telegram (or the proxy, if one is set); the token was not saved. If your network needs a proxy, save it below first.',
+    'channels.telegram.openLink': 'Open in Telegram to bind',
+    'channels.error.telegram_token_invalid':
+        'The token is invalid or was revoked. Check it with @BotFather and save again',
+    'channels.error.telegram_conflict':
+        "Another program is receiving this bot's messages (another instance or a webhook). Stop it first",
+    'channels.error.telegram_proxy_needs_newer_node': 'Using a proxy needs Node.js 24.5 or newer',
+    'channels.error.telegram_proxy_unreachable':
+        'Could not reach the proxy. Check the address and that the proxy app is running',
     'nav.plugins': 'Plugins',
     'plugins.memberSharedNote':
         'Plugins an admin opened to members are listed below; their tools work in your conversations.',

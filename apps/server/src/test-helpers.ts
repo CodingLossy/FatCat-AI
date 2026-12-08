@@ -34,7 +34,8 @@ import { FailureLimiter } from './auth/rate-limit.js';
 import { dataDirMasterKey } from './data-dir.js';
 import { type BuiltinSkill, SkillService } from './skills.js';
 import { createLogger } from './log.js';
-import { type AdapterFactory, ChannelHub, QqChannels, WechatChannels } from '@fatcat-ai/channels/hub';
+import { type AdapterFactory, ChannelHub, QqChannels, TelegramChannels, WechatChannels } from '@fatcat-ai/channels/hub';
+import { createTelegramRequest } from '@fatcat-ai/channels';
 import { channelHubServerDeps } from './channel-setup.js';
 import { PluginService } from '@fatcat-ai/plugins';
 import { SERVER_VERSION } from './version.js';
@@ -126,6 +127,8 @@ export interface TestServerOptions {
     wechatBaseUrl?: string;
     /** QQ 官方机器人指向假的 QQ 开放平台(ADR 0052);设置后注册真实的 QQ 适配器,网关地址校验放开为本机。 */
     qqPlatform?: { apiBaseUrl: string; tokenUrl: string };
+    /** Fake Telegram Bot API base URL (see FakeTelegramPlatform). */
+    telegramPlatform?: { baseUrl: string };
     /** 渠道运行器的时钟(限流、配对码过期测试用)。 */
     now?: () => Date;
     /** 认证路由的时钟与临时凭证、第二因素限流(TOTP 测试用)。 */
@@ -278,12 +281,22 @@ export async function createTestServer(
               }
             : {}),
     });
+    const telegramPlatform = options.telegramPlatform;
+    const telegram = new TelegramChannels({
+        repos,
+        secrets,
+        logger,
+        ...(telegramPlatform
+            ? { request: (proxyUrl) => createTelegramRequest({ baseUrl: telegramPlatform.baseUrl, proxyUrl }) }
+            : {}),
+    });
     const adapters =
         options.channelAdapters ??
-        (options.wechatBaseUrl || options.qqPlatform
+        (options.wechatBaseUrl || options.qqPlatform || telegramPlatform
             ? {
                   ...(options.wechatBaseUrl ? { wechat: wechat.factory } : {}),
                   ...(options.qqPlatform ? { qq: qq.factory } : {}),
+                  ...(telegramPlatform ? { telegram: telegram.factory } : {}),
               }
             : undefined);
     const channels = new ChannelHub({
@@ -317,6 +330,7 @@ export async function createTestServer(
         channels,
         wechat,
         qq,
+        telegram,
         mcp,
         plugins,
         skills,

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 尹绪柏 (Theodore Yin)
 
-import { ILINK_DEFAULT_BASE_URL, QQ_API_BASE_URL } from '@fatcat-ai/channels';
+import { ILINK_DEFAULT_BASE_URL, QQ_API_BASE_URL, TELEGRAM_API_BASE_URL } from '@fatcat-ai/channels';
 import { ANTHROPIC_BASE_URL } from '@fatcat-ai/providers';
 import { EgressTarget, type McpServer } from '@fatcat-ai/shared';
 import type { ChannelRecord, MailAccountRecord, ModelProfileRecord } from '@fatcat-ai/storage';
@@ -136,6 +136,19 @@ describe('targets per category', () => {
             ['channel:q1:gateway', 'wss://api.bot.qq.com', true],
         ]);
         expect(QQ_API_BASE_URL).toBe('https://api.bot.qq.com');
+    });
+
+    it('channel: a Telegram channel lists api.telegram.org, plus its proxy when one is set', () => {
+        const targets = channelTargets([
+            channel({ id: 't1', kind: 'telegram', config: {} }),
+            channel({ id: 't2', kind: 'telegram', config: { proxyUrl: 'http://proxy.example.com:7890' } }),
+        ]);
+        expect(targets.map((t) => [t.id, t.origin, t.enabled])).toEqual([
+            ['channel:t1', 'https://api.telegram.org', true],
+            ['channel:t2', 'https://api.telegram.org', true],
+            ['channel:t2:proxy', 'http://proxy.example.com:7890', true],
+        ]);
+        expect(TELEGRAM_API_BASE_URL).toBe('https://api.telegram.org');
     });
 
     it('mcp: a stdio server is a local process without an origin', () => {

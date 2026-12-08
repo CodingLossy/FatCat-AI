@@ -55,7 +55,7 @@ import { fullBackupDir, preUpgradeBackup } from './full-backup.js';
 import { createLogger } from './log.js';
 import { acquireServerLock, installLockRelease, installShutdownHandlers, runningServerPid } from './server-lock.js';
 import { attachWebSocket } from './ws.js';
-import { ChannelHub, QqChannels, WechatChannels } from '@fatcat-ai/channels/hub';
+import { ChannelHub, QqChannels, TelegramChannels, WechatChannels } from '@fatcat-ai/channels/hub';
 import { channelHubServerDeps } from './channel-setup.js';
 import { findUnusableRefs, ownerSecrets } from './member-secrets.js';
 
@@ -355,9 +355,10 @@ const sweepJob = scheduleDaily(() => {
         })
         .catch((err: unknown) => logger.warn({ err }, 'attachment cleanup failed'));
 }, ownerTimeZone());
-// IM 渠道(ADR 0022):微信 iLink(ADR 0024)与 QQ 官方机器人(ADR 0052);每天清理 3 天前的去重记录
+// IM 渠道(ADR 0022):微信 iLink(ADR 0024)、QQ 官方机器人(ADR 0052)与 Telegram(ADR 0059);每天清理 3 天前的去重记录
 const wechat = new WechatChannels({ repos, secrets, logger });
 const qq = new QqChannels({ repos, secrets, logger });
+const telegram = new TelegramChannels({ repos, secrets, logger });
 const channels: ChannelHub = new ChannelHub({
     repos,
     runs,
@@ -366,7 +367,7 @@ const channels: ChannelHub = new ChannelHub({
     ...channelHubServerDeps({ repos, runs, secrets, files: attachmentFiles }),
     logger,
     sourceUrl: config.sourceUrl,
-    adapters: { wechat: wechat.factory, qq: qq.factory },
+    adapters: { wechat: wechat.factory, qq: qq.factory, telegram: telegram.factory },
 });
 const inboxJob = scheduleDaily(() => {
     const removed = channels.pruneInbox();
@@ -431,6 +432,7 @@ const app = createApp({
     clientCalls,
     channels,
     wechat,
+    telegram,
     scheduler,
     taskComplete: createMailComplete(repos, providerFor),
     embeddings,

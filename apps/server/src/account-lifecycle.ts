@@ -3,10 +3,10 @@
 
 // 账户停用、启用、删除时让运行中的部分跟上(ADR 0053 第 2 节):库里的凭据由 accounts 仓储作废,
 // 这里关掉已建立的 WebSocket、停掉进行中的运行、停止渠道与 MCP 服务器、让定时任务重新排期;
-// 删除时再从 secrets.yaml 删掉这个账户的密钥行(成员前缀 `U<ownerId>_` 与 QQ 渠道的 AppSecret)。
+// 删除时再从 secrets.yaml 删掉这个账户的密钥行(成员前缀 `U<ownerId>_`、QQ 渠道的 AppSecret 与 Telegram 渠道的 Bot Token)。
 // 后台启动时的筛选(停用账户的任务、渠道、邮箱、MCP 不启动;MCP 只为管理员启动)在仓储的 SQL 里。
 import type { RunManager } from '@fatcat-ai/agent';
-import type { ChannelHub, QqChannels } from '@fatcat-ai/channels/hub';
+import type { ChannelHub, QqChannels, TelegramChannels } from '@fatcat-ai/channels/hub';
 import type { SecretStore } from '@fatcat-ai/providers';
 import type { Repositories } from '@fatcat-ai/storage';
 import { closeAccountSockets } from './device-sockets.js';
@@ -22,9 +22,16 @@ export interface AccountLifecycleDeps {
     secrets: Pick<SecretStore, 'keyNames' | 'remove'>;
     channels?: Pick<ChannelHub, 'apply' | 'remove'> | undefined;
     qq?: Pick<QqChannels, 'forget'> | undefined;
+    telegram?: Pick<TelegramChannels, 'forget'> | undefined;
     mcp?: Pick<McpControl, 'apply' | 'remove'> | undefined;
     scheduler?: Pick<Scheduler, 'engine' | 'syncWatchers'> | undefined;
     logger: { warn(fields: Record<string, unknown>, msg: string): void };
+}
+
+/** 渠道自己在 secrets.yaml 里有一行密钥的渠道(删除账户后要清理)。 */
+export interface ChannelSecretOwner {
+    kind: 'qq' | 'telegram';
+    id: string;
 }
 
 export class AccountLifecycle {
@@ -63,21 +70,22 @@ export class AccountLifecycle {
         }
     }
 
-    /** 删除之前:断开、停掉一切,返回要在删除后清理的 QQ 渠道 id。 */
-    async beforeDelete(ownerId: string): Promise<string[]> {
+    /** 删除之前:断开、停掉一切,返回要在删除后清理密钥行的 QQ 与 Telegram 渠道。 */
+    async beforeDelete(ownerId: string): Promise<ChannelSecretOwner[]> {
         closeAccountSockets(ownerId);
-        const qqChannels = this.deps.repos.channels
+        const owners = this.deps.repos.channels
             .list(ownerId)
-            .filter((c) => c.kind === 'qq')
-            .map((c) => c.id);
+            .flatMap((c): ChannelSecretOwner[] =>
+                c.kind === 'qq' || c.kind === 'telegram' ? [{ kind: c.kind, id: c.id }] : [],
+            );
         await this.stopRuntime(ownerId);
-        return qqChannels;
+        return owners;
     }
 
     /** 删除之后:删掉 secrets.yaml 里这个账户的行(每行先备份、只删这一行);失败只记日志,不影响删除。 */
-    afterDelete(ownerId: string, qqChannels: string[]): void {
-        const { secrets, qq, logger } = this.deps;
-        for (const id of qqChannels) qq?.forget(id);
+    afterDelete(ownerId: string, channelSecrets: ChannelSecretOwner[]): void {
+        const { secrets, qq, telegram, logger } = this.deps;
+        for (const c of channelSecrets) (c.kind === 'qq' ? qq : telegram)?.forget(c.id);
         const prefix = memberSecretPrefix(ownerId);
         try {
             for (const name of secrets.keyNames().filter((n) => n.startsWith(prefix))) secrets.remove(name);
