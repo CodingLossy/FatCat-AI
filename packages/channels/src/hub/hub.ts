@@ -146,6 +146,15 @@ export function toChannel(record: ChannelRecord): Channel {
         notifyDegraded: record.notifyDegraded,
         // 只返回 AppID;AppSecret 与它的引用都不出服务器(ADR 0052 第 2 节)
         ...(record.kind === 'qq' ? { qq: { appId: record.config.appId ?? null } } : {}),
+        // 只返回用户名与代理地址;Bot Token 与它的引用都不出服务器(ADR 0059 第 2 节)
+        ...(record.kind === 'telegram'
+            ? {
+                  telegram: {
+                      botUsername: record.config.botUsername ?? null,
+                      proxyUrl: record.config.proxyUrl ?? null,
+                  },
+              }
+            : {}),
         createdAt: record.createdAt,
         updatedAt: record.updatedAt,
     };

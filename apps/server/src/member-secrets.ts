@@ -18,8 +18,8 @@ export const memberSecretPrefix = (ownerId: string) => `U${ownerId}_`;
 /** 任何账户的成员前缀(U + ULID + _)。 */
 export const MEMBER_KEY = /^U[0-9A-HJKMNP-TV-Z]{26}_/;
 
-/** 渠道自己管理的键(微信登录令牌、QQ 的 AppSecret):只能由渠道写入和删除,不能通过密钥接口改。 */
-export const CHANNEL_KEY = /^(ILINK_TOKEN_|QQBOT_SECRET_)/;
+/** 渠道自己管理的键(微信登录令牌、QQ 的 AppSecret、Telegram 的 Bot Token):只能由渠道写入和删除,不能通过密钥接口改。 */
+export const CHANNEL_KEY = /^(ILINK_TOKEN_|QQBOT_SECRET_|TELEGRAM_BOT_TOKEN_)/;
 
 /** 键名的格式与引用的 `NAME` 一样(ADR 0006),最长 64 个字符。 */
 export const KEY_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;

@@ -10,3 +10,4 @@ export * from './limits.js';
 export * from './ilink.js';
 export * from './wechat.js';
 export * from './qq.js';
+export * from './telegram.js';

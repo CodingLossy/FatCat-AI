@@ -408,6 +408,8 @@ function minimal(schema: Schema | undefined, depth = 0): unknown {
 const BODIES: Record<string, unknown> = {
     'PATCH /api/v1/channels/{id}': { label: 'mine now' },
     'PUT /api/v1/channels/{id}/qq/credentials': { appId: '102030', appSecret: 'not-saved' },
+    'PUT /api/v1/channels/{id}/telegram/credentials': { botToken: `123456789:${'n'.repeat(35)}` },
+    'PUT /api/v1/channels/{id}/telegram/proxy': { proxyUrl: null },
     'PATCH /api/v1/tasks/{id}': { name: 'mine now' },
     'POST /api/v1/tasks/{id}/confirm': { version: '2026-01-01T00:00:00.000Z' },
     'POST /api/v1/tool-calls/{callId}/result': { ok: false, code: 'unsupported' },

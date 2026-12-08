@@ -2,6 +2,7 @@
 // Copyright (C) 2026 尹绪柏 (Theodore Yin)
 
 import type { Channel, ChannelKind, ChannelPairing, ChannelStatus, WechatLoginState } from '@fatcat-ai/shared';
+import { FatCatApiError } from '@fatcat-ai/client';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { api, errorText } from './api.js';
 import { useI18n } from './i18n.js';
@@ -12,7 +13,8 @@ type Row = Channel & { status: ChannelStatus | null };
 /**
  * 设置页「渠道」(ADR 0022):列出渠道、启用 / 停用、生成配对码、显示绑定的账号与最近错误、降级提醒开关。
  * 微信:扫码登录(ADR 0024)在本页渲染二维码并每 2 秒轮询状态。QQ 官方机器人(ADR 0052):填写 AppID 与 AppSecret,
- * AppSecret 提交后清空、不回显。配对码只在生成时显示一次。
+ * AppSecret 提交后清空、不回显。Telegram(ADR 0059):填写 BotFather 给的令牌(服务器先校验)与可选的 HTTP 代理,
+ * 配对时给出 t.me 深链接。配对码只在生成时显示一次。
  */
 export function Channels() {
     const { t, locale } = useI18n();
@@ -20,6 +22,7 @@ export function Channels() {
     const [label, setLabel] = useState('');
     const [kind, setKind] = useState<ChannelKind>('wechat');
     const [qqForm, setQqForm] = useState<{ channelId: string; appId: string; appSecret: string } | null>(null);
+    const [tgForm, setTgForm] = useState<{ channelId: string; botToken: string; proxyUrl: string } | null>(null);
     const [pairing, setPairing] = useState<(ChannelPairing & { channelId: string; minutes: number }) | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [login, setLogin] = useState<{ channelId: string; qrContent: string; state: WechatLoginState } | null>(null);
@@ -95,14 +98,28 @@ export function Channels() {
     };
 
     const kindName = (k: string) =>
-        k === 'wechat' ? t('channels.kind.wechat') : k === 'qq' ? t('channels.kind.qq') : t('channels.kindUnknown');
-    // QQ 没有扫码:needs-login 的意思是还没填或凭据被拒
+        k === 'wechat'
+            ? t('channels.kind.wechat')
+            : k === 'qq'
+              ? t('channels.kind.qq')
+              : k === 'telegram'
+                ? t('channels.kind.telegram')
+                : t('channels.kindUnknown');
+    // QQ 与 Telegram 没有扫码:needs-login 的意思是还没填或凭据被拒
     const stateName = (c: Row) =>
-        c.kind === 'qq' && c.status?.state === 'needs-login'
+        (c.kind === 'qq' || c.kind === 'telegram') && c.status?.state === 'needs-login'
             ? t('channels.state.needs-credentials')
             : t(`channels.state.${c.status!.state}`);
     const errorMessage = (error: NonNullable<ChannelStatus['lastError']>) => {
-        const known = ['qq_credentials_invalid', 'qq_intent_not_permitted', 'qq_bot_unavailable'] as const;
+        const known = [
+            'qq_credentials_invalid',
+            'qq_intent_not_permitted',
+            'qq_bot_unavailable',
+            'telegram_token_invalid',
+            'telegram_conflict',
+            'telegram_proxy_needs_newer_node',
+            'telegram_proxy_unreachable',
+        ] as const;
         const code = known.find((k) => k === error.code);
         return code ? t(`channels.error.${code}`) : error.message;
     };
@@ -115,6 +132,29 @@ export function Channels() {
             setQqForm(null);
         });
     };
+    const saveTelegram = (e: FormEvent) => {
+        e.preventDefault();
+        if (!tgForm) return;
+        const { channelId, botToken } = tgForm;
+        void run(async () => {
+            try {
+                await api.channels.telegramCredentials(channelId, { botToken: botToken.trim() });
+            } catch (err) {
+                // 令牌被拒或连不上 Telegram / 代理:按当前语言说明,什么都没保存
+                const code = err instanceof FatCatApiError ? err.problem.code : null;
+                if (code === 'telegram_token_invalid')
+                    throw new Error(t('channels.error.telegram_token_invalid'), { cause: err });
+                if (code === 'channel_unreachable') throw new Error(t('channels.telegram.unreachable'), { cause: err });
+                throw err;
+            }
+            setTgForm(null);
+        });
+    };
+    const saveTelegramProxy = (channelId: string, proxyUrl: string | null) =>
+        void run(async () => {
+            await api.channels.telegramProxy(channelId, { proxyUrl });
+            setTgForm((prev) => (prev?.channelId === channelId ? { ...prev, proxyUrl: proxyUrl ?? '' } : prev));
+        });
 
     return (
         <section>
@@ -183,6 +223,25 @@ export function Channels() {
                                         }
                                     >
                                         {t('channels.qq.title')}
+                                    </button>
+                                ) : null}
+                                {c.kind === 'telegram' ? (
+                                    <button
+                                        type="button"
+                                        aria-expanded={tgForm?.channelId === c.id}
+                                        onClick={() =>
+                                            setTgForm((prev) =>
+                                                prev?.channelId === c.id
+                                                    ? null
+                                                    : {
+                                                          channelId: c.id,
+                                                          botToken: '',
+                                                          proxyUrl: c.telegram?.proxyUrl ?? '',
+                                                      },
+                                            )
+                                        }
+                                    >
+                                        {t('channels.telegram.title')}
                                     </button>
                                 ) : null}
                                 {c.binding ? (
@@ -284,6 +343,66 @@ export function Channels() {
                                 </button>
                             </form>
                         ) : null}
+                        {c.kind === 'telegram' ? (
+                            <p className="small muted" data-telegram-bot>
+                                {c.telegram?.botUsername
+                                    ? t('channels.telegram.saved', { username: c.telegram.botUsername })
+                                    : t('channels.telegram.notSaved')}
+                                {c.telegram?.proxyUrl
+                                    ? ` · ${t('channels.telegram.proxyCurrent', { url: c.telegram.proxyUrl })}`
+                                    : ''}
+                            </p>
+                        ) : null}
+                        {tgForm?.channelId === c.id ? (
+                            <div className="telegram-settings">
+                                <form className="form telegram-credentials" onSubmit={saveTelegram}>
+                                    <p className="small muted">{t('channels.telegram.hint')}</p>
+                                    <label>
+                                        {t('channels.telegram.token')}
+                                        <input
+                                            type="password"
+                                            autoComplete="new-password"
+                                            required
+                                            maxLength={128}
+                                            value={tgForm.botToken}
+                                            onChange={(e) => setTgForm({ ...tgForm, botToken: e.target.value })}
+                                        />
+                                    </label>
+                                    <button type="submit" className="primary">
+                                        {t('channels.telegram.save')}
+                                    </button>
+                                </form>
+                                <form
+                                    className="form telegram-proxy"
+                                    onSubmit={(e) => {
+                                        e.preventDefault();
+                                        saveTelegramProxy(c.id, tgForm.proxyUrl.trim() || null);
+                                    }}
+                                >
+                                    <p className="small muted">{t('channels.telegram.proxyHint')}</p>
+                                    <label>
+                                        {t('channels.telegram.proxy')}
+                                        <input
+                                            type="url"
+                                            inputMode="url"
+                                            autoComplete="off"
+                                            placeholder="http://127.0.0.1:7890"
+                                            maxLength={256}
+                                            value={tgForm.proxyUrl}
+                                            onChange={(e) => setTgForm({ ...tgForm, proxyUrl: e.target.value })}
+                                        />
+                                    </label>
+                                    <div className="row">
+                                        <button type="submit">{t('channels.telegram.proxySave')}</button>
+                                        {c.telegram?.proxyUrl ? (
+                                            <button type="button" onClick={() => saveTelegramProxy(c.id, null)}>
+                                                {t('channels.telegram.proxyClear')}
+                                            </button>
+                                        ) : null}
+                                    </div>
+                                </form>
+                            </div>
+                        ) : null}
                         {pairing?.channelId === c.id && !c.binding ? (
                             <p className="small" role="status">
                                 <code>{pairing.code}</code>{' '}
@@ -291,6 +410,18 @@ export function Channels() {
                                     code: pairing.code,
                                     minutes: pairing.minutes,
                                 })}
+                                {c.kind === 'telegram' && c.telegram?.botUsername ? (
+                                    <>
+                                        {' '}
+                                        <a
+                                            href={`https://t.me/${encodeURIComponent(c.telegram.botUsername)}?start=${pairing.code}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                        >
+                                            {t('channels.telegram.openLink')}
+                                        </a>
+                                    </>
+                                ) : null}
                             </p>
                         ) : null}
                         <label className="small">
@@ -314,6 +445,7 @@ export function Channels() {
                 >
                     <option value="wechat">{t('channels.kind.wechat')}</option>
                     <option value="qq">{t('channels.kind.qq')}</option>
+                    <option value="telegram">{t('channels.kind.telegram')}</option>
                 </select>
                 <input
                     aria-label={t('channels.label')}

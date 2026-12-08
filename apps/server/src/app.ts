@@ -69,7 +69,7 @@ import { timingSafeEqual } from 'node:crypto';
 import type { TaskComplete } from './scheduler/nl-parse.js';
 import { startScheduler, type Scheduler } from './scheduler-setup.js';
 import { startMaintenance } from './maintenance-setup.js';
-import { ChannelHub, QqChannels, WechatChannels } from '@fatcat-ai/channels/hub';
+import { ChannelHub, QqChannels, TelegramChannels, WechatChannels } from '@fatcat-ai/channels/hub';
 import { channelHubServerDeps } from './channel-setup.js';
 import { TRANSCRIPTION_OVERHEAD_BYTES, type VoiceRouteDeps, voiceRoutes } from './routes/voice.js';
 import { ClientCalls } from './client-calls.js';
@@ -137,6 +137,8 @@ export interface AppDeps {
     wechat?: WechatChannels;
     /** QQ 官方机器人的凭据保存与适配器工厂(ADR 0052);测试时可指向假的 QQ 开放平台。 */
     qq?: QqChannels;
+    /** Telegram 的令牌与代理保存、适配器工厂(ADR 0059);测试时可指向假的 Bot API。 */
+    telegram?: TelegramChannels;
     /** 删除账户前备份数据库(ADR 0053 第 2 节),返回备份路径;不给时删除账户回 500。 */
     backup?: (tag: string) => Promise<string>;
     /** 完整备份与每日自动备份(ADR 0056);不给时列表为空,立即备份返回 500(只适合测试与导出 OpenAPI 文档)。 */
@@ -209,11 +211,12 @@ export function createApp(deps: AppDeps): OpenAPIHono<AppEnv> {
 
     const wechat = deps.wechat ?? new WechatChannels({ repos, secrets: deps.secrets, logger });
     const qq = deps.qq ?? new QqChannels({ repos, secrets: deps.secrets, logger });
+    const telegram = deps.telegram ?? new TelegramChannels({ repos, secrets: deps.secrets, logger });
     const channels =
         deps.channels ??
         new ChannelHub({
             repos,
-            adapters: { wechat: wechat.factory, qq: qq.factory },
+            adapters: { wechat: wechat.factory, qq: qq.factory, telegram: telegram.factory },
             runs: deps.runs,
             bus: deps.bus,
             secrets: deps.secrets,
@@ -225,6 +228,7 @@ export function createApp(deps: AppDeps): OpenAPIHono<AppEnv> {
 
     wechat.attach(channels);
     qq.attach(channels);
+    telegram.attach(channels);
 
     const scheduler =
         deps.scheduler ??
@@ -250,6 +254,7 @@ export function createApp(deps: AppDeps): OpenAPIHono<AppEnv> {
         secrets: deps.secrets,
         channels,
         qq,
+        telegram,
         mcp,
         scheduler,
         logger,
@@ -464,7 +469,7 @@ export function createApp(deps: AppDeps): OpenAPIHono<AppEnv> {
         .route('/', runRoutes(runDeps))
         .route('/', agentRoutes({ repos, runs: deps.runs }))
         .route('/', skillRoutes({ skills }))
-        .route('/', channelRoutes({ repos, hub: channels, wechat, qq }))
+        .route('/', channelRoutes({ repos, hub: channels, wechat, qq, telegram }))
         .route(
             '/',
             taskRoutes({

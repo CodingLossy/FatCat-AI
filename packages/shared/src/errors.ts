@@ -44,6 +44,9 @@ export const ErrorCode = z.enum([
     'plugin_network_unsupported',
     /** 以下自 2.0 起提供(多用户,ADR 0053 第 6 节):只有管理员能做的操作。 */
     'admin_required',
+    /** 以下自 Telegram 渠道起提供(ADR 0059 第 4 节):保存令牌时平台拒绝令牌,或连不上平台 / 代理。 */
+    'telegram_token_invalid',
+    'channel_unreachable',
 ]);
 export type ErrorCode = z.infer<typeof ErrorCode>;
 

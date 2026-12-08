@@ -59,7 +59,7 @@ const waitFor = async (check: () => boolean, what: string) => {
 
 const codeIn = (text: string | undefined) => /确认 ([A-Z][2-9])/.exec(text ?? '')?.[1];
 
-const KINDS: ChannelKind[] = ['wechat', 'qq'];
+const KINDS: ChannelKind[] = ['wechat', 'qq', 'telegram'];
 
 describe.each(KINDS)('ChannelHub (%s)', (kind) => {
     it('配对码绑定主人;之后只有主人的私聊进入会话', async () => {

@@ -7,10 +7,10 @@ import { z } from 'zod';
 import { Id, IsoDateTime } from './common.js';
 
 /**
- * 渠道类型。1.0 先做微信(iLink);QQ 官方机器人见 ADR 0052;企业微信已推迟(业主 2026-11-11),以后作为新值加入。
+ * 渠道类型。1.0 先做微信(iLink);QQ 官方机器人见 ADR 0052;Telegram 见 ADR 0059;企业微信已推迟(业主 2026-11-11),以后作为新值加入。
  * 枚举只增不改:客户端必须把未知的 kind 当作「不认识的渠道」显示,不能报错(ADR 0004)。
  */
-export const ChannelKind = z.enum(['wechat', 'qq']);
+export const ChannelKind = z.enum(['wechat', 'qq', 'telegram']);
 export type ChannelKind = z.infer<typeof ChannelKind>;
 
 /**
@@ -40,6 +40,10 @@ export const Channel = z.object({
     notifyDegraded: z.boolean(),
     /** 只在 kind 为 qq 时出现(ADR 0052 第 2 节):已保存的 AppID(在 QQ 开放平台本来就公开);AppSecret 永不返回。 */
     qq: z.object({ appId: z.string().nullable() }).optional(),
+    /**
+     * 只在 kind 为 telegram 时出现(ADR 0059 第 2 节):机器人用户名(本来就公开)与这个渠道的代理地址;Bot Token 永不返回。
+     */
+    telegram: z.object({ botUsername: z.string().nullable(), proxyUrl: z.string().nullable() }).optional(),
     createdAt: IsoDateTime,
     updatedAt: IsoDateTime,
 });
@@ -122,3 +126,49 @@ export const QqCredentials = z
     })
     .strict();
 export type QqCredentials = z.infer<typeof QqCredentials>;
+
+/**
+ * `PUT /api/v1/channels/{id}/telegram/credentials`(ADR 0059 第 4 节):从 @BotFather 拿到的 Bot Token。
+ * 服务器先用它调 getMe 校验,再写进 secrets.yaml(ADR 0022 第 9 节);任何响应都不返回它或它的引用。
+ */
+export const TelegramCredentials = z
+    .object({
+        botToken: z
+            .string()
+            .trim()
+            .regex(/^\d{5,16}:[A-Za-z0-9_-]{30,64}$/),
+    })
+    .strict();
+export type TelegramCredentials = z.infer<typeof TelegramCredentials>;
+
+/**
+ * 检查 Telegram 渠道的代理地址(ADR 0059 第 2 节):只接受 http: / https:,不带账号密码、路径、查询串和片段。
+ * 返回规范化后的 `协议://主机[:端口]`,不合格时返回 null。
+ */
+export function normalizeTelegramProxyUrl(raw: string): string | null {
+    let url: URL;
+    try {
+        url = new URL(raw.trim());
+    } catch {
+        return null;
+    }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    if (url.username || url.password || url.search || url.hash) return null;
+    if (url.pathname !== '/' && url.pathname !== '') return null;
+    if (!url.hostname) return null;
+    return `${url.protocol}//${url.host}`;
+}
+
+/** `PUT /api/v1/channels/{id}/telegram/proxy`:null 清除代理(直连)。 */
+export const TelegramProxy = z
+    .object({
+        proxyUrl: z
+            .string()
+            .max(256)
+            .nullable()
+            .refine((v) => v === null || normalizeTelegramProxyUrl(v) !== null, {
+                message: 'proxyUrl must be an http(s) proxy address without credentials, path or query',
+            }),
+    })
+    .strict();
+export type TelegramProxy = z.infer<typeof TelegramProxy>;

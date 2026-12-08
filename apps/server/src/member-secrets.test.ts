@@ -143,7 +143,7 @@ describe('member secrets (ADR 0053 section 5)', () => {
             403,
         );
         expect(env.code).toBe('admin_required');
-        for (const ref of [`file:U${other.id}_OPENAI_KEY`, 'file:QQBOT_SECRET_x']) {
+        for (const ref of [`file:U${other.id}_OPENAI_KEY`, 'file:QQBOT_SECRET_x', 'file:TELEGRAM_BOT_TOKEN_x']) {
             expect((await as(kid.session, 'POST', '/api/v1/models', profile({ apiKeyRef: ref }))).status).toBe(400);
         }
         // 管理员也不能引用成员的键;env: 和不带前缀的 file: 原样

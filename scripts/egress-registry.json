@@ -30,6 +30,18 @@
     "reason": "QQ official bot client (ADR 0052): access token, gateway address, messages and the WebSocket gateway, all on api.bot.qq.com (QQ_API_BASE_URL / QQ_TOKEN_URL); the gateway URL must be wss://*.qq.com"
   },
   {
+    "file": "packages/channels/src/telegram-fake.ts",
+    "kind": "local-only",
+    "listedAs": "-",
+    "reason": "Test-only fake Telegram Bot API and forward proxy (exported through @fatcat-ai/channels/testing): node:http servers on 127.0.0.1; never used by production code"
+  },
+  {
+    "file": "packages/channels/src/telegram.ts",
+    "kind": "fixed",
+    "listedAs": "channelTargets",
+    "reason": "Telegram Bot API client (ADR 0059): getMe, getUpdates, sendMessage and deleteWebhook on api.telegram.org (TELEGRAM_API_BASE_URL); an optional per-channel HTTP proxy is listed as channel:<id>:proxy"
+  },
+  {
     "file": "packages/client/src/transport.ts",
     "kind": "local-only",
     "listedAs": "-",

@@ -232,14 +232,14 @@ export function accountRoutes(deps: AccountRouteDeps) {
                 if (others.length <= 1) throw conflict('At least one active admin is required.');
             }
             const backupPath = await deps.backup('delete-account');
-            const qqChannels = await lifecycle.beforeDelete(id);
+            const channelSecrets = await lifecycle.beforeDelete(id);
             const removed = repos.accounts.remove(id);
             if (removed !== 'ok') {
                 // 并发改动让删除没成(例如最后一个管理员):账户还在,把停掉的运行时按它的设置恢复
                 if (removed === 'last_admin') await lifecycle.enabled(id);
                 changed(removed);
             }
-            lifecycle.afterDelete(id, qqChannels);
+            lifecycle.afterDelete(id, channelSecrets);
             c.get('logger').info({ ownerId: adminId, target: id, backup: backupPath }, 'account deleted');
             return c.body(null, 204);
         });

@@ -62,6 +62,8 @@ import type {
     ChannelCreate,
     ChannelPairing,
     QqCredentials,
+    TelegramCredentials,
+    TelegramProxy,
     WechatLoginStart,
     WechatLoginState,
     ChannelPatch,
@@ -683,6 +685,12 @@ export function createClient(options: ClientOptions) {
             /** QQ 官方机器人凭据(ADR 0052):AppSecret 写进服务器的 secrets.yaml,任何响应都不返回它。 */
             qqCredentials: (id: string, body: QqCredentials) =>
                 t.json<void>(`/channels/${enc(id)}/qq/credentials`, { method: 'PUT', body }),
+            /** Telegram 机器人令牌(ADR 0059):服务器先用 getMe 校验,通过才写进 secrets.yaml;成功无响应体。 */
+            telegramCredentials: (id: string, body: TelegramCredentials) =>
+                t.json<void>(`/channels/${enc(id)}/telegram/credentials`, { method: 'PUT', body }),
+            /** Telegram 渠道的 HTTP 代理(只认 http/https,不带账号密码);null 清除。 */
+            telegramProxy: (id: string, body: TelegramProxy) =>
+                t.json<void>(`/channels/${enc(id)}/telegram/proxy`, { method: 'PUT', body }),
         },
 
         tasks: {
