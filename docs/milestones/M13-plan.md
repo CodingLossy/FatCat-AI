@@ -167,3 +167,13 @@ M13 持续里其余三项按这个顺序做:数据备份 / 恢复与配置导入
 2. `feat/channel-telegram`:契约、适配器与假平台、凭据与代理接口、外连清单、Web、文档与 CHANGELOG;真机清单留给业主。
 
 之后的渠道(Slack、飞书、钉钉)按路线图另写 ADR。
+
+## 更多渠道与日历、邮箱 OAuth 的方案(ADR 0060–0064,提议)
+
+业主 2026-12-08 要求先把路线图上还没有方案的几项都写成 ADR,回来再逐个决定。只写文档,一个 PR:
+
+- [ADR 0060](../adr/0060-slack-channel.md) Slack(Socket Mode)、[ADR 0061](../adr/0061-feishu-channel.md) 飞书(长连接,要先定是否引入官方 SDK)、[ADR 0062](../adr/0062-dingtalk-channel.md) 钉钉(Stream 模式,按公开协议自己实现)。
+- [ADR 0063](../adr/0063-caldav-calendar.md) CalDAV 日历(写日程每次审批,需要一次迁移)。
+- [ADR 0064](../adr/0064-mail-oauth.md) 邮箱 OAuth:和 ADR 0016 的业主决定冲突,不回按「不做」。
+
+推荐的实现顺序:Telegram(进行中)→ Slack → 钉钉 → 飞书 → 日历 → 邮箱 OAuth(若业主同意)。每一项的实现 PR 在上一项合并后再开。

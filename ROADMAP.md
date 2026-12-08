@@ -22,8 +22,13 @@ restore and configuration transfer. See the [CHANGELOG](CHANGELOG.md).
 
 ### Next
 
-- More channels: Slack, Feishu and DingTalk.
-- Gmail and Outlook sign-in with OAuth; calendars over CalDAV.
+Each has a proposed design record waiting for the owner's decisions.
+
+- More channels: Slack ([ADR 0060](docs/adr/0060-slack-channel.md)), Feishu ([ADR 0061](docs/adr/0061-feishu-channel.md))
+  and DingTalk ([ADR 0062](docs/adr/0062-dingtalk-channel.md)).
+- Calendars over CalDAV ([ADR 0063](docs/adr/0063-caldav-calendar.md)).
+- Outlook (and maybe Gmail) sign-in with OAuth ([ADR 0064](docs/adr/0064-mail-oauth.md)): not decided yet; Outlook.com
+  no longer accepts passwords from mail apps.
 
 ### Later (not yet scheduled)
 
@@ -55,8 +60,11 @@ restore and configuration transfer. See the [CHANGELOG](CHANGELOG.md).
 
 ### 接下来
 
-- 更多渠道:Slack、飞书、钉钉。
-- Gmail 与 Outlook 的 OAuth 登录;CalDAV 日历。
+每一项都已有提议状态的设计记录,等业主决定。
+
+- 更多渠道:Slack([ADR 0060](docs/adr/0060-slack-channel.md))、飞书([ADR 0061](docs/adr/0061-feishu-channel.md))、钉钉([ADR 0062](docs/adr/0062-dingtalk-channel.md))。
+- CalDAV 日历([ADR 0063](docs/adr/0063-caldav-calendar.md))。
+- Outlook(也许还有 Gmail)的 OAuth 登录([ADR 0064](docs/adr/0064-mail-oauth.md)):还没定;Outlook.com 已经不接受邮件应用用密码登录。
 
 ### 以后(还没排期)
 
