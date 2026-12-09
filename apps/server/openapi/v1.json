@@ -69301,6 +69301,163 @@
                       "ok": {
                         "type": "boolean",
                         "enum": [
+                          true
+                        ]
+                      },
+                      "snapshot": {
+                        "type": "object",
+                        "properties": {
+                          "snapshotId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                          },
+                          "url": {
+                            "type": "string",
+                            "maxLength": 2048
+                          },
+                          "title": {
+                            "type": "string",
+                            "maxLength": 300
+                          },
+                          "elements": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "ref": {
+                                  "type": "string",
+                                  "pattern": "^e[1-9][0-9]{0,3}$"
+                                },
+                                "role": {
+                                  "type": "string",
+                                  "enum": [
+                                    "link",
+                                    "button",
+                                    "textbox",
+                                    "checkbox",
+                                    "radio",
+                                    "combobox",
+                                    "other"
+                                  ]
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "maxLength": 200
+                                },
+                                "inputType": {
+                                  "type": "string",
+                                  "maxLength": 30
+                                },
+                                "autocomplete": {
+                                  "type": "string",
+                                  "maxLength": 60
+                                },
+                                "href": {
+                                  "type": "string",
+                                  "maxLength": 300
+                                },
+                                "sensitive": {
+                                  "type": "boolean"
+                                },
+                                "offscreen": {
+                                  "type": "boolean"
+                                },
+                                "submits": {
+                                  "type": "boolean"
+                                },
+                                "form": {
+                                  "type": "object",
+                                  "properties": {
+                                    "action": {
+                                      "type": "string",
+                                      "maxLength": 300
+                                    },
+                                    "method": {
+                                      "type": "string",
+                                      "maxLength": 10
+                                    },
+                                    "fields": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                      },
+                                      "maxItems": 50
+                                    }
+                                  },
+                                  "required": [
+                                    "action",
+                                    "method",
+                                    "fields"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "ref",
+                                "role",
+                                "name",
+                                "sensitive",
+                                "offscreen",
+                                "submits"
+                              ]
+                            },
+                            "maxItems": 800
+                          },
+                          "text": {
+                            "type": "string",
+                            "maxLength": 24000
+                          },
+                          "truncated": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "snapshotId",
+                          "url",
+                          "title",
+                          "elements",
+                          "text",
+                          "truncated"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "ok",
+                      "snapshot"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "ok": {
+                        "type": "boolean",
+                        "enum": [
+                          true
+                        ]
+                      },
+                      "acted": {
+                        "type": "boolean",
+                        "enum": [
+                          true
+                        ]
+                      },
+                      "url": {
+                        "type": "string",
+                        "maxLength": 2048
+                      }
+                    },
+                    "required": [
+                      "ok",
+                      "acted",
+                      "url"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "ok": {
+                        "type": "boolean",
+                        "enum": [
                           false
                         ]
                       },
@@ -69312,7 +69469,9 @@
                           "timeout",
                           "load_failed",
                           "too_large",
-                          "failed"
+                          "failed",
+                          "stale_snapshot",
+                          "refused"
                         ]
                       },
                       "message": {

@@ -4,7 +4,13 @@
 // 内置浏览器面板的前端控制器(ADR 0046 第 3、14 节)。只在桌面壳里有用:壳把子 webview 盖在界面上的占位元素之上,
 // 这里负责把占位元素的位置告诉壳、转发导航命令、接收壳发来的页面事件,并执行服务器请求的截图。
 // 纯逻辑,不依赖 React;和壳之间的通道(invoke)由外部注入,测试里换成假的。
-import type { ClientCallFailureCode, ClientCallResult, OpenTarget } from '@fatcat-ai/shared';
+import {
+    BrowserSnapshot,
+    type BrowserAction,
+    type ClientCallFailureCode,
+    type ClientCallResult,
+    type OpenTarget,
+} from '@fatcat-ai/shared';
 
 export const BROWSER_EVENT = 'fatcat-browser';
 
@@ -66,9 +72,18 @@ export interface PanelState {
     blocked: { what: BlockedKind; reason?: string; origin?: string } | null;
     /** 壳返回的稳定错误码(不可用、被策略拒绝等);用户再次操作时清除。 */
     error: string | null;
+    /** 助手正在点击 / 填写 / 提交(已经本人批准):面板上方显示提示条(ADR 0046 第 22 节)。 */
+    acting: boolean;
 }
 
-export const INITIAL_PANEL: PanelState = { open: false, url: '', loading: false, blocked: null, error: null };
+export const INITIAL_PANEL: PanelState = {
+    open: false,
+    url: '',
+    loading: false,
+    blocked: null,
+    error: null,
+    acting: false,
+};
 
 export function reduceBrowserEvent(state: PanelState, event: BrowserEvent): PanelState {
     switch (event.type) {
@@ -105,6 +120,8 @@ const KNOWN_ERRORS = new Set([
     'unsupported',
     'timeout',
     'too_large',
+    'stale_snapshot',
+    'refused',
 ]);
 export function errorCode(error: unknown): string {
     const raw = typeof error === 'string' ? error : error instanceof Error ? error.message : '';
@@ -121,6 +138,8 @@ const REASON_KEYS = {
     unsupported: 'wb.browser.reason.unsupported',
     timeout: 'wb.browser.reason.timeout',
     too_large: 'wb.browser.reason.too_large',
+    stale_snapshot: 'wb.browser.reason.stale_snapshot',
+    refused: 'wb.browser.reason.refused',
     failed: 'wb.browser.reason.failed',
 } as const;
 export function reasonKey(
@@ -146,9 +165,31 @@ export function failureFor(code: string): ClientCallFailureCode {
             return 'timeout';
         case 'too_large':
             return 'too_large';
+        case 'stale_snapshot':
+            return 'stale_snapshot';
+        case 'refused':
+            return 'refused';
         default:
             return 'failed';
     }
+}
+
+/** 地址比较时忽略片段(#...):页内跳转不算换了页面。 */
+export function samePage(a: string, b: string): boolean {
+    const strip = (u: string) => {
+        const i = u.indexOf('#');
+        return i < 0 ? u : u.slice(0, i);
+    };
+    return strip(a) === strip(b);
+}
+
+/** 服务器请求的页面动作(已经本人批准)。 */
+export interface ActRequest {
+    url: string;
+    snapshotId: string;
+    ref: string;
+    action: BrowserAction;
+    value?: string;
 }
 
 interface ShellShot {
@@ -317,6 +358,49 @@ export class BrowserController {
         } catch (error) {
             const code = errorCode(error);
             return { ok: false, code: failureFor(code) };
+        }
+    }
+
+    /** 面板当前不在这个地址(或还没打开)时先导航过去并等加载完成。 */
+    private async ensureAt(url: string): Promise<void> {
+        if (this.state.open && !this.state.loading && samePage(this.state.url, url)) return;
+        const loaded = this.waitForLoaded();
+        loaded.catch(() => undefined);
+        await this.go(url);
+        await loaded;
+    }
+
+    /** 服务器请求的页面快照:可交互元素与可见文字,由壳里固定的脚本读出,这里再按协议校验一次。 */
+    async snapshot(url: string): Promise<ClientCallResult> {
+        try {
+            await this.ensureAt(url);
+            const parsed = BrowserSnapshot.safeParse(await this.invoke('browser_snapshot'));
+            return parsed.success ? { ok: true, snapshot: parsed.data } : { ok: false, code: 'failed' };
+        } catch (error) {
+            return { ok: false, code: failureFor(errorCode(error)) };
+        }
+    }
+
+    /**
+     * 服务器请求的点击 / 填写 / 提交。面板不在快照时的地址就不动手(返回 stale_snapshot,不会自己导航过去),
+     * 壳还会用快照 id 再核对一次页面没变。执行期间面板上方显示「助手正在操作此页面」。
+     */
+    async act(request: ActRequest): Promise<ClientCallResult> {
+        if (!this.state.open || !samePage(this.state.url, request.url)) return { ok: false, code: 'stale_snapshot' };
+        this.set({ ...this.state, acting: true, error: null });
+        try {
+            if (!this.view) await this.waitForView();
+            await this.invoke('browser_act', {
+                snapshotId: request.snapshotId,
+                target: request.ref,
+                action: request.action,
+                ...(request.value !== undefined ? { value: request.value } : {}),
+            });
+            return { ok: true, acted: true, url: this.state.url };
+        } catch (error) {
+            return { ok: false, code: failureFor(errorCode(error)) };
+        } finally {
+            this.set({ ...this.state, acting: false });
         }
     }
 }
