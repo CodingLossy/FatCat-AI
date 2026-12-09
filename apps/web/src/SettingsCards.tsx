@@ -208,14 +208,29 @@ function VoiceEngineCard({ settings, profiles, onManage }: CardsProps) {
     );
 }
 
-function ModelConfigCard({ settings, profiles, update, onManage }: CardsProps) {
+/**
+ * 「自动」后面写出现在实际会用哪个配置档,选法和服务器的 selectProfile 一致:
+ * 对话 = 默认对话或第一个对话配置档;廉价 = 第一个廉价配置档,没有就退回对话那个。
+ */
+function autoLabel(
+    profiles: ModelProfile[],
+    settings: Settings,
+    purpose: ModelPurpose,
+    t: ReturnType<typeof useI18n>['t'],
+): string {
+    const chat = pickProfile(profiles, settings.defaultChatProfileId, 'chat');
+    const resolved = purpose === 'cheap' ? (profiles.find((p) => p.purpose.includes('cheap')) ?? chat) : chat;
+    return resolved ? t('settings.autoResolved', { name: resolved.label }) : t('settings.autoNone');
+}
+
+function ModelConfigCard({ settings, profiles, update }: CardsProps) {
     const { t } = useI18n();
     const select = (key: 'defaultChatProfileId' | 'defaultCheapProfileId', purpose: ModelPurpose) => (
         <select
             value={settings[key] ?? ''}
             onChange={(e) => void update({ [key]: e.target.value === '' ? null : e.target.value })}
         >
-            <option value="">{t('settings.auto')}</option>
+            <option value="">{autoLabel(profiles, settings, purpose, t)}</option>
             {profiles
                 .filter((p) => p.purpose.includes(purpose) || p.id === settings[key])
                 .map((p) => (
@@ -231,14 +246,13 @@ function ModelConfigCard({ settings, profiles, update, onManage }: CardsProps) {
             <label className="dash-field">
                 {t('settings.defaultChat')}
                 {select('defaultChatProfileId', 'chat')}
+                <span className="small muted">{t('settings.defaultChatHint')}</span>
             </label>
             <label className="dash-field">
                 {t('settings.defaultCheap')}
                 {select('defaultCheapProfileId', 'cheap')}
+                <span className="small muted">{t('settings.defaultCheapHint')}</span>
             </label>
-            <button type="button" className="link" onClick={onManage}>
-                {t('settings.card.manage')}
-            </button>
         </Card>
     );
 }

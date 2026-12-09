@@ -390,6 +390,13 @@ function loadView(): SettingsView {
 export function SettingsPage({ settings, onSettings }: { settings: Settings; onSettings: (s: Settings) => void }) {
     const { t } = useI18n();
     const [profiles, setProfiles] = useState<ModelProfile[]>([]);
+    /** 配置档读到之后才决定「一个都没有」时把添加区放到最上面,避免加载期间跳一下。 */
+    const [profilesLoaded, setProfilesLoaded] = useState(false);
+    // 要稳定:ModelProfiles 把它放在 reload 的依赖里,每次渲染换一个新函数会让配置档无限重新加载
+    const onProfiles = useCallback((items: ModelProfile[]) => {
+        setProfiles(items);
+        setProfilesLoaded(true);
+    }, []);
     const [note, setNote] = useState<string | null>(null);
     const [view, setView] = useState<SettingsView>(loadView);
     /** 自动抽取开关保存期间禁用,避免连点发出相互覆盖的请求。 */
@@ -433,12 +440,12 @@ export function SettingsPage({ settings, onSettings }: { settings: Settings; onS
         let alive = true;
         void api.models
             .list()
-            .then((page) => alive && setProfiles(page.items))
+            .then((page) => alive && onProfiles(page.items))
             .catch(() => undefined);
         return () => {
             alive = false;
         };
-    }, []);
+    }, [onProfiles]);
 
     const voiceSelect = (key: 'defaultSttProfileId' | 'defaultTtsProfileId', purpose: 'stt' | 'tts') => (
         <select
@@ -541,18 +548,24 @@ export function SettingsPage({ settings, onSettings }: { settings: Settings; onS
                 return <MailAccounts />;
             case 'workbench/channels':
                 return <Channels />;
-            case 'models/overview':
-                return (
+            case 'models/overview': {
+                const cards = (
+                    <SettingsCards settings={settings} profiles={profiles} update={update} onManage={manageProfiles} />
+                );
+                const list = <ModelProfiles onChanged={onProfiles} />;
+                // 第一次用、一个配置档都没有:先给添加入口,状态卡片(大多是「还没有」)放到后面
+                return profilesLoaded && profiles.length === 0 ? (
                     <>
-                        <SettingsCards
-                            settings={settings}
-                            profiles={profiles}
-                            update={update}
-                            onManage={manageProfiles}
-                        />
-                        <ModelProfiles onChanged={setProfiles} />
+                        {list}
+                        {cards}
+                    </>
+                ) : (
+                    <>
+                        {cards}
+                        {list}
                     </>
                 );
+            }
             case 'models/voice':
                 return (
                     <SettingsGroup title={t('settings.voice')}>

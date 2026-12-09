@@ -52,6 +52,14 @@
     padding: var(--space-1) var(--space-2) 2px;
 }
 
+/* empty session list: one quiet line instead of a bare heading */
+.wb-side-empty {
+    margin: 0;
+    padding: var(--space-1) var(--space-2);
+    line-height: 1.5;
+}
+
+.wb-shell[data-sidebar='min'] .wb-side-empty,
 .wb-shell[data-sidebar='min'] .wb-side-label,
 .wb-shell[data-sidebar='min'] .wb-side-status {
     display: none;
