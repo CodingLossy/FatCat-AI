@@ -126,11 +126,15 @@ export const ClientCallFailureCode = z.enum([
     'load_failed',
     'too_large',
     'failed',
-    /** 自 ADR 0046 第 22 节起:页面在快照之后变了;壳拒绝填写敏感字段等。 */
-    'stale_snapshot',
-    'refused',
 ]);
 export type ClientCallFailureCode = z.infer<typeof ClientCallFailureCode>;
+
+/**
+ * 自 ADR 0046 第 22 节起,只用于 browser.act:页面在快照之后变了(stale_snapshot);壳拒绝动作(refused,
+ * 例如敏感字段)。单独成一个 oneOf 分支,不改动原有失败分支的形状(OpenAPI 只做增量)。
+ */
+export const ClientCallActionFailureCode = z.enum(['stale_snapshot', 'refused']);
+export type ClientCallActionFailureCode = z.infer<typeof ClientCallActionFailureCode>;
 
 /** POST /tool-calls/{callId}/result 的请求体:截图、「已打开」或失败三选一(OpenAPI 里是 oneOf)。 */
 export const ClientCallResult = z.xor([
@@ -152,5 +156,10 @@ export const ClientCallResult = z.xor([
     /** browser.act:动作已执行;url 是动作之后的页面地址。 */
     z.object({ ok: z.literal(true), acted: z.literal(true), url: z.string().max(2048) }),
     z.object({ ok: z.literal(false), code: ClientCallFailureCode, message: z.string().max(300).optional() }),
+    z.object({
+        ok: z.literal(false),
+        code: ClientCallActionFailureCode,
+        message: z.string().max(300).optional(),
+    }),
 ]);
 export type ClientCallResult = z.infer<typeof ClientCallResult>;

@@ -87,7 +87,7 @@ function formHost(action: string, pageUrl: string): string | null {
 
 /** 给模型看的快照文字:元素清单 + 可见文字。名字里的换行压成空格,双引号转义,避免伪造出新的一行。 */
 export function snapshotText(snapshot: BrowserSnapshot): string {
-    const clean = (text: string) => text.replace(/\s+/g, ' ').replace(/"/g, '\\"').trim();
+    const clean = (text: string) => text.replace(/\s+/g, ' ').replace(/[\\"]/g, '\\$&').trim();
     const lines = [
         `URL: ${snapshot.url}`,
         `Title: ${clean(snapshot.title) || '(none)'}`,

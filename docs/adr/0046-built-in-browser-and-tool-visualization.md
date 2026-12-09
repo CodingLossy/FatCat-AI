@@ -321,7 +321,7 @@ M12 **不包含**任何合成鼠标或键盘输入、或在浏览器面板之外
 
 **限额(第 4.5 节)。** 与其他 `browser.*` 共用每次运行 40 次;每次运行最多 8 次动作审批请求,之后在审批之前拒绝(`action_limit`),让模型停下来向用户汇报;同时只执行一个动作;快照文字 24,000 字符、元素 800 个、名字 200 字符。
 
-**契约(增量,ADR 0030)。** `ClientCapabilities` 增加可选 `actions`(只有声明了它的桌面客户端才会收到下面两种帧,旧客户端收不到);`ClientCall` 增加 `browser.snapshot {url}` 与 `browser.act {url, snapshotId, ref, action, value?}`;`ClientCallResult` 增加 `{ok:true, snapshot}` 与 `{ok:true, acted:true, url}`;失败码增加 `stale_snapshot`、`refused`。快照结果不受 64 KiB 的统一上限约束,而是按字段上限(元素 800 个、文字 24,000 字符),仍在 2 MiB 的请求体上限之内。
+**契约(增量,ADR 0030)。** `ClientCapabilities` 增加可选 `actions`(只有声明了它的桌面客户端才会收到下面两种帧,旧客户端收不到);`ClientCall` 增加 `browser.snapshot {url}` 与 `browser.act {url, snapshotId, ref, action, value?}`;`ClientCallResult` 增加 `{ok:true, snapshot}` 与 `{ok:true, acted:true, url}`;失败码增加 `stale_snapshot`、`refused`(放在单独的 oneOf 分支里,不改原有失败分支的形状,oasdiff 才认作增量)。快照结果不受 64 KiB 的统一上限约束,而是按字段上限(元素 800 个、文字 24,000 字符),仍在 2 MiB 的请求体上限之内。
 
 **界面。** 收到 `browser.act` 时把面板切到前台、确保页面是快照时的地址(不是就以 `stale_snapshot` 失败,不自动导航),交给壳执行;执行期间面板上方显示「AI 正在操作此页面」的提示条(界面里的普通元素,不注入页面,所以不是第 3.4 节设想的元素描边)。
 

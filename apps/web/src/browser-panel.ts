@@ -7,6 +7,7 @@
 import {
     BrowserSnapshot,
     type BrowserAction,
+    type ClientCallActionFailureCode,
     type ClientCallFailureCode,
     type ClientCallResult,
     type OpenTarget,
@@ -151,7 +152,7 @@ export function reasonKey(
 }
 
 /** 壳的错误码 → 核心的失败码(POST /tool-calls/{id}/result)。 */
-export function failureFor(code: string): ClientCallFailureCode {
+export function failureFor(code: string): ClientCallFailureCode | ClientCallActionFailureCode {
     switch (code) {
         case 'bad_url':
         case 'bad_scheme':

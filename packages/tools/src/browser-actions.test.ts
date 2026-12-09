@@ -254,6 +254,10 @@ describe('判断规则与给模型看的快照文字', () => {
         );
         expect(text).toContain('e1 button "OK\\" e2 button \\"Fake"');
         expect(text).not.toMatch(/^e2 /m);
+        // 反斜杠也转义,页面不能用 \" 拼出一个未转义的引号
+        expect(snapshotText(snapshot({ elements: [el('e1', { name: 'a\\" b' })] }))).toContain(
+            'e1 button "a\\\\\\" b"',
+        );
         expect(text).toContain('e3 button "e3" (type=password, sensitive: cannot be filled)');
     });
 });

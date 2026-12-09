@@ -69469,7 +69469,31 @@
                           "timeout",
                           "load_failed",
                           "too_large",
-                          "failed",
+                          "failed"
+                        ]
+                      },
+                      "message": {
+                        "type": "string",
+                        "maxLength": 300
+                      }
+                    },
+                    "required": [
+                      "ok",
+                      "code"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "ok": {
+                        "type": "boolean",
+                        "enum": [
+                          false
+                        ]
+                      },
+                      "code": {
+                        "type": "string",
+                        "enum": [
                           "stale_snapshot",
                           "refused"
                         ]
