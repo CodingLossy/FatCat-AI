@@ -18,6 +18,7 @@
     "allow-browser-screenshot",
     "allow-browser-snapshot",
     "allow-browser-act",
-    "allow-system-open"
+    "allow-system-open",
+    "allow-desktop-notify"
   ]
 }
