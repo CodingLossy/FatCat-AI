@@ -753,6 +753,18 @@ test('连续语音默认开着、球的状态色:三套主题的聆听 / 检测�
     expect(await mobile.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await mobile.waitForTimeout(300);
     if (shots) await mobile.screenshot({ path: join(shots, 'phone-history.png') });
+    // 完整对话里也能直接打字:「文字输入」打开弹窗,输入框和发送按钮都在弹窗卡片里
+    await mobile.getByTestId('history-text-input').click();
+    const popup = mobile.getByTestId('composer-popup');
+    await expect(popup).toBeVisible();
+    const card = (await popup.boundingBox())!;
+    for (const part of [popup.locator('textarea'), popup.getByRole('button', { name: '发送' })]) {
+        const b = (await part.boundingBox())!;
+        expect(b.x + b.width).toBeLessThanOrEqual(card.x + card.width + 1);
+        expect(b.y + b.height).toBeLessThanOrEqual(card.y + card.height + 1);
+    }
+    await popup.getByRole('button', { name: '收起' }).click();
+    await expect(popup).toHaveCount(0);
     await mobile.getByTestId('voice-history').click();
     await expect(mobile.getByTestId('voice-conversation')).toBeVisible();
     await phone.close();

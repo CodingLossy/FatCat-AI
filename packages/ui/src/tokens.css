@@ -429,6 +429,23 @@
     --scrim: rgb(59 42 32 / 35%);
     --glass-bg: rgb(255 253 249 / 86%);
     --glass-blur: 10px;
+    /* the cat illustration is light: the voice stage gets a cream scrim and dark text, not the dark-theme ones */
+    --stage-scrim-gradient: linear-gradient(
+        to top,
+        rgb(255 246 236 / 96%) 0%,
+        rgb(255 246 236 / 78%) 52%,
+        transparent 100%
+    );
+    --stage-status-bg: rgb(255 253 249 / 82%);
+    --stage-status-line: rgb(91 58 38 / 18%);
+    --stage-caption: #3b2a20;
+    --stage-caption-shadow: 0 1px 10px rgb(255 246 236 / 90%);
+    --stage-hint: #5c4537;
+    --stage-hint-hover: #3b2a20;
+    --stage-kbd-line: rgb(91 58 38 / 32%);
+    --stage-btn-fg: #3b2a20;
+    --stage-btn-bg: rgb(255 253 249 / 86%);
+    --stage-btn-line: rgb(91 58 38 / 18%);
 
     --radius-control: 12px;
     --radius-card: 20px;
