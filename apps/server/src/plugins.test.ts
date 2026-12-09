@@ -283,7 +283,8 @@ describe('插件 REST', () => {
         expect(PluginView.parse(await good.json()).settings).toEqual({ city: 'Paris', days: 3 });
         const detail = PluginDetail.parse(await (await send('GET', '/api/v1/plugins/probe')).json());
         expect(detail.settingsSchema?.required).toEqual(['city']);
-        expect(detail.protections.find((r) => r.key === 'direct-network')?.level).toBe('layered');
+        // 取决于本机的探测结果:能建挂载命名空间时是 enforced,否则 layered(见 protectionTable 的单测)
+        expect(['layered', 'enforced']).toContain(detail.protections.find((r) => r.key === 'direct-network')?.level);
     });
 
     it('改设置触发的重启还没跑完就关闭:关闭会等它,之后不留插件进程(Windows 上残留进程会让数据目录删不掉)', async () => {
@@ -799,7 +800,7 @@ describe('升级与回退', () => {
 });
 
 describe('protectionTable', () => {
-    it('never claims enforced direct-network: the Linux namespace leaves Unix socket files to the preload', () => {
+    it('claims enforced direct-network only when the mount namespace also hides Unix socket files', () => {
         for (const kind of ['unshare', 'sandbox-exec', 'none'] as const) {
             const direct = protectionTable('linux', true, kind).find((p) => p.key === 'direct-network');
             expect(direct?.level).toBe('layered');
@@ -807,6 +808,9 @@ describe('protectionTable', () => {
         expect(protectionTable('linux', true, 'unshare').find((p) => p.key === 'direct-network')?.detail).toMatch(
             /Unix socket/,
         );
+        const mounted = protectionTable('linux', true, 'unshare-mount').find((p) => p.key === 'direct-network');
+        expect(mounted).toMatchObject({ level: 'enforced' });
+        expect(mounted?.detail).toMatch(/\/tmp, \/var\/tmp, \/run and \/dev\/shm/);
     });
 
     it('describes brokered network and the item quota as implemented', () => {

@@ -222,7 +222,7 @@ fn set_bounds(webview: &Webview, bounds: Bounds) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
-fn browser_webview(app: &AppHandle) -> Result<Webview, String> {
+pub(crate) fn browser_webview(app: &AppHandle) -> Result<Webview, String> {
     app.get_webview(BROWSER_LABEL)
         .ok_or_else(|| "the browser panel is not open".to_string())
 }

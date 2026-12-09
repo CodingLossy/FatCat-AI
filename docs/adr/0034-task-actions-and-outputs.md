@@ -1,6 +1,6 @@
 # ADR 0034 · 任务的动作、输出与无人值守的安全规则
 
-- 状态:提议(M6 PR 3 `feat/task-actions`;本 PR 无数据库迁移)
+- 状态:已实施(2026-12-09 核对计划时确认实现已合并到 `main`)。原状态:提议(M6 PR 3 `feat/task-actions`;本 PR 无数据库迁移)
 - 日期:2026-11-17
 - 相关:M6 方案第 2、4 节;ADR 0010(工具与审批)、ADR 0016(不可信内容)、ADR 0022 第 6、7 节(渠道审批与出站)、ADR 0033(调度器)
 - 契约代码:`packages/shared/src/tasks.ts`(`agent_prompt`、`TaskOutput`、`allowedTools`);`apps/server/src/scheduler/agent-task.ts`、`channel-push-tool.ts`;`packages/agent/src/runner.ts`(`StartRunInput.task`)

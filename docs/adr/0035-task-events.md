@@ -1,6 +1,6 @@
 # ADR 0035 · 任务的事件触发:新邮件、文件变化、Webhook
 
-- 状态:提议(M6 PR 4 `feat/task-events`;含数据库迁移 0017,待业主确认)
+- 状态:已实施(2026-12-09 核对计划时确认实现已合并到 `main`)。原状态:提议(M6 PR 4 `feat/task-events`;含数据库迁移 0017,待业主确认)
 - 日期:2026-11-17
 - 相关:M6 方案第 2.3、4、8 节;ADR 0016(不可信内容)、ADR 0033(调度器)、ADR 0034(动作与输出)、ADR 0031(部署:公网经反向代理 + HTTPS)
 - 契约代码:`packages/shared/src/tasks.ts`(`TaskTrigger` 新增三种);`apps/server/src/scheduler/`(`engine.ts` 的 `fireEvent`、`file-watch.ts`);`apps/server/src/app.ts`(`POST /hooks/{taskId}`)

@@ -119,6 +119,10 @@ platform**, and the install page shows the real level for the platform it runs o
 or none). In particular, direct network access is blocked by the operating system only where isolation is available;
 on platforms without it, a plugin from a local folder cannot declare `net` at all, and only plugins from the reviewed
 market can. Do not rely on the sandbox for things the install page does not list as enforced.
+On Linux systems that allow unprivileged user namespaces (most desktop distributions; Docker does not by default), the
+plugin runs in an empty network namespace and its own mount namespace: `/tmp`, `/var/tmp`, `/run` and `/dev/shm` look
+empty to it, so Unix sockets there (Docker, the session bus, ssh-agent and so on) cannot be reached either, and the
+install page shows direct network access as enforced. Write temporary files under `ctx.dataDir`, not `/tmp`.
 
 Your plugin's own data goes in the directory the server provides (`ctx.dataDir`, that is `plugin-data/<id>/`). It is
 not part of the server's regular backups, but the server copies it once before each upgrade. If that directory is

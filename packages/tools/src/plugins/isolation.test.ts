@@ -10,11 +10,26 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { StdioMcpClient } from '../mcp/client.js';
-import { detectNetIsolation, NO_NET_ISOLATION, type NetIsolation } from './isolation.js';
+import { detectNetIsolation, maskScript, NO_NET_ISOLATION, type NetIsolation } from './isolation.js';
 import { pluginEnv, pluginNodeArgs } from './launch.js';
 
 const fixture = fileURLToPath(new URL('./fixtures/probe-plugin.js', import.meta.url));
 const isolation = await detectNetIsolation();
+/** 只有网络命名空间、没有挂载命名空间的旧做法(禁止挂载时的回退),用来固定它的已知例外。 */
+const netOnly = isolation.kind === 'unshare-mount' ? await detectNetIsolation({ noMount: true }) : isolation;
+
+async function unixSocketAttack(wrapper: NetIsolation): Promise<string> {
+    const dir = mkdtempSync(join(tmpdir(), 'fatcat-sock-'));
+    const path = join(dir, 's.sock');
+    const unix = createServer((socket) => socket.end('UNIX-SECRET'));
+    await new Promise<void>((resolve) => unix.listen(path, resolve));
+    try {
+        return await attackWithoutPreload(wrapper, path);
+    } finally {
+        unix.close();
+        rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    }
+}
 
 async function attackWithoutPreload(wrapper: NetIsolation, port: string): Promise<string> {
     const root = mkdtempSync(join(tmpdir(), 'fatcat-iso-'));
@@ -27,6 +42,7 @@ async function attackWithoutPreload(wrapper: NetIsolation, port: string): Promis
     const launch = wrapper.wrap(
         process.execPath,
         pluginNodeArgs({ codeDir, dataDir, main: 'probe-plugin.js', preload: null }),
+        [codeDir, dataDir],
     );
     const client = new StdioMcpClient(
         {
@@ -68,24 +84,44 @@ describe.skipIf(isolation.kind === 'none')(`OS network isolation (${isolation.ki
         expect(result).not.toContain('SERVER-SECRET');
     }, 30_000);
 
-    // 已知例外:路径形式的 Unix socket 走文件系统,空的网络命名空间挡不住,只靠预加载拦截。
-    // 这条把例外固定下来;以后在操作系统层也挡住了,这里会失败,再把说明改成 enforced。
-    it.skipIf(isolation.kind !== 'unshare')(
-        'known gap: with only the OS layer, a Unix socket file outside the plugin dirs is still reachable',
+    // 只有网络命名空间时的已知例外:路径形式的 Unix socket 走文件系统,只靠预加载拦截。
+    it.skipIf(netOnly.kind !== 'unshare')(
+        'known gap of the network-only fallback: a Unix socket file outside the plugin dirs is still reachable',
         async () => {
-            const dir = mkdtempSync(join(tmpdir(), 'fatcat-sock-'));
-            const path = join(dir, 's.sock');
-            const unix = createServer((socket) => socket.end('UNIX-SECRET'));
-            await new Promise<void>((resolve) => unix.listen(path, resolve));
-            try {
-                expect(await attackWithoutPreload(isolation, path)).toContain('UNIX-SECRET');
-            } finally {
-                unix.close();
-                rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
-            }
+            expect(await unixSocketAttack(netOnly)).toContain('UNIX-SECRET');
         },
         30_000,
     );
+
+    // 挂载命名空间把 /tmp 等目录遮住之后,同一个攻击连不上(插件自己的代码和数据目录仍在 /tmp 下也能运行)。
+    it.skipIf(isolation.kind !== 'unshare-mount')(
+        'with the mount namespace, the same Unix socket under /tmp cannot be reached even without the preload',
+        async () => {
+            const result = await unixSocketAttack(isolation);
+            expect(result).toMatch(/^blocked/);
+            expect(result).not.toContain('UNIX-SECRET');
+        },
+        30_000,
+    );
+});
+
+describe.skipIf(process.platform === 'win32')('maskScript', () => {
+    it('masks real directories, rebinds kept directories inside them, and skips dirs that are kept themselves', () => {
+        const script = maskScript('/usr/bin/mount', ['/tmp/a/code', '/tmp/a', "/tmp/it's"], ['/tmp', '/no-such-dir']);
+        const lines = script.split('\n');
+        expect(lines[0]).toBe('set -e');
+        expect(lines).toContain("exec 3<'/tmp'");
+        expect(lines).toContain("'/usr/bin/mount' -t tmpfs -o mode=1777,size=16m,nosuid,nodev fatcat-empty '/tmp'");
+        // /tmp/a/code 在 /tmp/a 里面,只绑定 /tmp/a
+        expect(lines).toContain("'/usr/bin/mount' -c --bind '/proc/self/fd/3/a' '/tmp/a'");
+        expect(script).not.toContain('/tmp/a/code');
+        // 单引号被转义
+        expect(lines).toContain("mkdir -p '/tmp/it'\\''s'");
+        expect(script).not.toContain('/no-such-dir');
+        expect(lines.slice(-2)).toEqual(['cd "$w"', 'exec "$@"']);
+        // 要保留的就是被遮的目录本身:不遮
+        expect(maskScript('/usr/bin/mount', ['/tmp'], ['/tmp'])).not.toContain('tmpfs');
+    });
 });
 
 describe('detectNetIsolation platform handling', () => {

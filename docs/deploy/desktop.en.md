@@ -35,6 +35,7 @@ The signature proves that the checksum file was produced by this repository's re
 - The global shortcut `Ctrl+Shift+Space` brings the window forward and focuses the message box (it does nothing if another program owns that shortcut).
 - The link `fatcat-ai://chat/<session id>` opens a conversation, and `fatcat-ai://ask?text=...` only fills the text into the message box and **never sends it**; every other link is ignored.
 - The knowledge map has a "Sphere" view and the Memory page has a "Memory map".
+- The built-in browser panel (after you turn on "Let the assistant use the built-in browser" under Settings → Tools & Plugins → Browser): the assistant can open https pages, read their text and take screenshots. **Windows only**: the assistant can also list the buttons and fields on a page and click, fill in and submit forms; every step asks for your approval, cannot be remembered, and is limited to 8 per conversation turn; password, card-number and verification-code fields are never filled by the assistant. A bar above the panel shows while the assistant acts. (Translated by a model; to be proofread.)
 - System notifications: when the window is in the background, the app shows a system notification when an action needs your approval, the assistant has replied or a run failed (conversation content is never shown). Turn it off under Settings → Workbench → General → System notifications; it applies to this computer only. (Translated by a model; to be proofread.)
 
 ## 4. Where the data is
