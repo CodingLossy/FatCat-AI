@@ -1,6 +1,6 @@
 # ADR 0008 · 客户端 SDK(packages/client)与命令行(apps/cli)
 
-- 状态:提议(M1 PR #7 `feat/client-cli`,待业主审阅)
+- 状态:已实施(2026-12-09 核对计划时确认实现已合并到 `main`)。原状态:提议(M1 PR #7 `feat/client-cli`,待业主审阅)
 - 日期:2026-11-04
 - 来源:开发计划 6.1;`docs/milestones/M1-plan.md` 第 1、5、6 节;ADR 0004(API v1 约定)
 
