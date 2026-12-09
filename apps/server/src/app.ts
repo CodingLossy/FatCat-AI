@@ -68,6 +68,8 @@ import { hashToken, taskRoutes } from './routes/tasks.js';
 import { timingSafeEqual } from 'node:crypto';
 import type { TaskComplete } from './scheduler/nl-parse.js';
 import { startScheduler, type Scheduler } from './scheduler-setup.js';
+import { PushService } from './push/push-service.js';
+import { pushRoutes } from './routes/push.js';
 import { startMaintenance } from './maintenance-setup.js';
 import { ChannelHub, QqChannels, TelegramChannels, WechatChannels } from '@fatcat-ai/channels/hub';
 import { channelHubServerDeps } from './channel-setup.js';
@@ -143,6 +145,8 @@ export interface AppDeps {
     backup?: (tag: string) => Promise<string>;
     /** 完整备份与每日自动备份(ADR 0056);不给时列表为空,立即备份返回 500(只适合测试与导出 OpenAPI 文档)。 */
     fullBackups?: BackupService;
+    /** Web Push(ADR 0045 第 5 节);不给时按需创建(测试可注入假推送服务的 fetch)。 */
+    push?: PushService;
 }
 
 /** 每个用户每分钟的转写与朗读次数(ADR 0021 第 5 节)。 */
@@ -246,6 +250,18 @@ export function createApp(deps: AppDeps): OpenAPIHono<AppEnv> {
             agent: { runs: deps.runs, secrets: deps.secrets },
             schedule: false,
         });
+
+    const push =
+        deps.push ??
+        new PushService({
+            repos,
+            secrets: deps.secrets,
+            subject: config.sourceUrl,
+            logger: { warn: (fields, message) => logger.warn(fields, message) },
+            now,
+        });
+    // 审批请求一出现就通知订阅的设备(只含通用文字);推送关闭时 notify 直接返回
+    deps.bus.subscribeAll((ownerId, envelope) => push.onEvent(ownerId, envelope));
 
     const mcp = deps.mcp ?? createMcpControl(deps.runs.tools);
     const lifecycle = new AccountLifecycle({
@@ -451,6 +467,7 @@ export function createApp(deps: AppDeps): OpenAPIHono<AppEnv> {
             }),
         )
         .route('/', secretKeyRoutes({ repos, secrets: deps.secrets }))
+        .route('/', pushRoutes({ push }))
         .route('/', sessionRoutes(runDeps))
         .route('/', attachmentRoutes({ repos, files }))
         .route(

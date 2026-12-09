@@ -3,7 +3,7 @@
 
 // 把通用调度器(ADR 0033)接到服务器:内置系统任务、动作表、主人的时区。
 import type { TaskPolicy } from '@fatcat-ai/shared';
-import type { Repositories } from '@fatcat-ai/storage';
+import type { Repositories, TaskRunRecord } from '@fatcat-ai/storage';
 import type { RunManager } from '@fatcat-ai/agent';
 import type { MaintenanceScheduler } from './maintenance-setup.js';
 import { MAINTENANCE_CRON } from './maintenance-setup.js';
@@ -46,6 +46,8 @@ export function startScheduler(options: {
     agent?: { runs: RunManager; secrets: SecretStore };
     /** 为 false 时只建任务不排期(测试中使用)。 */
     schedule?: boolean;
+    /** 任务运行状态变化(Web Push 在运行结束时通知,ADR 0045 第 5 节)。 */
+    onRunChanged?: (run: TaskRunRecord) => void;
 }): Scheduler {
     const { repos } = options;
     const executors: Record<string, Executor> = {
@@ -69,7 +71,13 @@ export function startScheduler(options: {
             secrets: options.agent.secrets,
         });
     }
-    const engine = new TaskEngine({ repos, executors, timeZone: options.timeZone, onError: options.onError });
+    const engine = new TaskEngine({
+        repos,
+        executors,
+        timeZone: options.timeZone,
+        onError: options.onError,
+        ...(options.onRunChanged ? { onRunChanged: options.onRunChanged } : {}),
+    });
     const files = createFileWatcher({
         repos,
         onChange: (task, note) => void engine.fireEvent(task.id, note),

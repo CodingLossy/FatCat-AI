@@ -34,11 +34,21 @@ function load() {
         keys: async () => [],
         delete: async () => true,
     };
+    const shown: Array<{ title: string; options: { body: string; tag: string; data: { url: string } } }> = [];
+    const opened: string[] = [];
     const self = {
+        registration: {
+            showNotification: async (title: string, options: (typeof shown)[number]['options']) =>
+                void shown.push({ title, options }),
+        },
         location: { origin: ORIGIN },
         addEventListener: (name: string, fn: Handler) => void (handlers[name] = fn),
         skipWaiting: async () => undefined,
-        clients: { claim: async () => undefined },
+        clients: {
+            claim: async () => undefined,
+            matchAll: async () => [],
+            openWindow: async (url: string) => void opened.push(url),
+        },
     };
     // 真实 service worker 里 new Request('/') 以自身地址为基准;Node 里需要补上。
     class SwRequest extends Request {
@@ -71,7 +81,24 @@ function load() {
         return { intercepted: responded !== null, text };
     };
     const cachedText = async (path: string) => (await store.get(`${ORIGIN}${path}`)?.clone().text()) ?? null;
-    return { run, store, cachedText };
+    /** 触发一个事件并等它的 waitUntil 完成。 */
+    const fire = async (name: string, event: Record<string, unknown>) => {
+        const pending: Promise<unknown>[] = [];
+        handlers[name]?.({ ...event, waitUntil: (p: Promise<unknown>) => pending.push(p) });
+        await Promise.all(pending);
+    };
+    const push = (data: unknown) =>
+        fire('push', {
+            data: {
+                json: () => {
+                    if (typeof data === 'string') return JSON.parse(data) as unknown;
+                    return data;
+                },
+            },
+        });
+    const click = (url: unknown) =>
+        fire('notificationclick', { notification: { close: () => undefined, data: { url } } });
+    return { run, store, cachedText, push, click, shown, opened };
 }
 
 describe('service worker', () => {
@@ -116,5 +143,23 @@ describe('service worker', () => {
         expect((await run('/manifest.webmanifest', { body: 'v2' })).text).toBe('v2');
         expect(await cachedText('/manifest.webmanifest')).toBe('v2');
         expect((await run('/manifest.webmanifest', { offline: true })).text).toBe('v2');
+    });
+
+    it('推送通知只显示通用文字,点开只去本站路径', async () => {
+        const { push, click, shown, opened } = load();
+        await push({ kind: 'approval', title: 'FatCat-AI', body: '有一条操作等你审批', url: '/s/abc' });
+        expect(shown[0]).toMatchObject({
+            title: 'FatCat-AI',
+            options: { body: '有一条操作等你审批', tag: 'approval', data: { url: '/s/abc' } },
+        });
+        // 不是 JSON 或 url 指向别的网站:回退到首页
+        await push('not json');
+        expect(shown[1]?.options.data.url).toBe('/');
+        await push({ kind: 'x', title: 't', body: 'b', url: '//evil.example/x' });
+        expect(shown[2]?.options).toMatchObject({ tag: 'fatcat', data: { url: '/' } });
+        await click('/s/abc');
+        await click('https://evil.example/');
+        await click('/\\evil.example');
+        expect(opened).toEqual([`${ORIGIN}/s/abc`, `${ORIGIN}/`, `${ORIGIN}/`]);
     });
 });

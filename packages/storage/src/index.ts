@@ -54,6 +54,7 @@ export type {
     SessionSummary,
 } from './memory.js';
 export type { SystemTaskSeed, TaskPatchInput, TaskRecord, TaskRepository, TaskRunRecord } from './tasks.js';
+export type { PushSubscriptionRecord } from './settings.js';
 export {
     PLUGIN_EVENT_KINDS,
     PLUGIN_STATES,

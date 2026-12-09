@@ -39,6 +39,7 @@ import { ConfigTransferSection } from './ConfigTransferSection.js';
 import { SecretsSection } from './SecretsSection.js';
 import { useIsAdmin } from './role.js';
 import { DevicesSection } from './DevicesSection.js';
+import { PushSection } from './PushSection.js';
 import { TotpSection } from './TotpSection.js';
 import { AccountsSection } from './AccountsSection.js';
 import { ThemePicker } from './ThemePicker.js';
@@ -668,6 +669,12 @@ export function SettingsPage({ settings, onSettings }: { settings: Settings; onS
                     <>
                         <TotpSection />
                         <DevicesSection />
+                        <PushSection
+                            enabled={settings.push?.enabled === true}
+                            onToggle={async (enabled) => {
+                                await update({ push: { enabled } });
+                            }}
+                        />
                         <AccountsSection />
                     </>
                 );

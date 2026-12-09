@@ -968,6 +968,7 @@ export const en: Record<Key, string> = {
     'egress.category.mcp': 'MCP servers',
     'egress.category.plugin': 'Plugins',
     'egress.category.update-check': 'Update checks',
+    'egress.category.push': 'Push notification services',
     'egress.localNote': "A local process's own network access is not covered by this list.",
     'egress.dynamicNote':
         'Network tools you approve one call at a time in a conversation (such as web.fetch) go wherever the conversation says, so they are not fixed targets and are not listed here.',
@@ -1108,6 +1109,24 @@ export const en: Record<Key, string> = {
     'devices.lastUsed': 'Last used {at}',
     'devices.neverUsed': 'Never used',
     'devices.pairedAt': 'Paired {at}',
+    'push.title': 'Push notifications',
+    'push.enabled': 'Allow push notifications',
+    'push.enabledHint':
+        'Notify subscribed phones and computers when an action waits for your approval or one of your tasks finishes. A notification holds only a generic sentence and a link to this site, never chat, mail or task content. It goes through the browser vendor’s push service (Google, Apple, Mozilla or Microsoft), which only sees encrypted data. Off by default.',
+    'push.receiveHere': 'Receive on this device',
+    'push.stopHere': 'Stop on this device',
+    'push.test': 'Send a test notification',
+    'push.testResult': 'Sent {sent}, failed {failed}.',
+    'push.unsupported':
+        'This browser does not support push notifications. On iPhone / iPad, add the app to the Home Screen and open it from there first.',
+    'push.permissionDenied':
+        'The browser did not allow notifications. Allow notifications for this site in the browser or system settings and try again.',
+    'push.none': 'No device receives push notifications yet.',
+    'push.subscriptions': 'Devices that receive push notifications',
+    'push.thisDeviceLabel': 'This device',
+    'push.lastSuccess': 'Last delivered {at}',
+    'push.since': 'Subscribed {at}',
+    'push.remove': 'Remove',
     'totp.title': 'Security',
     'totp.on': 'Two-step verification: on ({n} recovery codes left)',
     'totp.off': 'Two-step verification: off',

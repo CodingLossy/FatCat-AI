@@ -25,6 +25,7 @@ import { ClientCalls, createClientActionHost, createClientBrowserHost, createCli
 import { createMailComplete, createSummarizer, createToolRegistry } from './agent-setup.js';
 import { type AttachmentFiles, createAttachmentFiles, createImageLoader } from './attachment-files.js';
 import { BackupService } from './backup-service.js';
+import { PushService } from './push/push-service.js';
 import { createApp, type AppDeps } from './app.js';
 import { createMemoryStack } from './memory-setup.js';
 import { itemProviders } from './memory-provider.js';
@@ -144,6 +145,8 @@ export interface TestServerOptions {
     pluginMarket?: ConstructorParameters<typeof PluginService>[0]['market'];
     /** 固定网络隔离探测结果与备份大小上限(升级与平台限制的测试用)。 */
     pluginOverrides?: Pick<ConstructorParameters<typeof PluginService>[0], 'netIsolation' | 'backupLimitBytes'>;
+    /** Web Push(ADR 0045 第 5 节):假推送服务的 fetch;不给时用一个拒绝一切的 fetch,测试不会真的连网。 */
+    pushFetch?: typeof fetch;
 }
 
 export async function createTestServer(
@@ -345,6 +348,13 @@ export async function createTestServer(
         schedule: false,
     });
     const app = createApp({
+        push: new PushService({
+            repos,
+            secrets,
+            subject: 'https://example.invalid/fatcat-ai',
+            logger: { warn: () => undefined },
+            fetch: options.pushFetch ?? (() => Promise.reject(new Error('no push fetch in this test'))),
+        }),
         backup: (tag) => backupDatabase(conn.sqlite, join(dir, 'backups'), tag, new Date()),
         fullBackups,
         ...(options.clientCalls ? { clientCalls: options.clientCalls } : {}),

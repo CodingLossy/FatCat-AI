@@ -23,6 +23,7 @@ import {
 } from './agent-setup.js';
 import { runInWorker } from '@fatcat-ai/mail';
 import { createApp } from './app.js';
+import { PushService } from './push/push-service.js';
 import { createMcpControl } from './mcp-setup.js';
 import { PluginService } from '@fatcat-ai/plugins';
 import { SERVER_VERSION } from './version.js';
@@ -339,8 +340,16 @@ const sleeper = createSleeper({
         return profile ? { profileId: profile.id, model: profile.model } : null;
     },
 });
+// Web Push(ADR 0045 第 5 节):设置里打开后,审批请求与用户任务结束时通知订阅的设备
+const push = new PushService({
+    repos,
+    secrets,
+    subject: config.sourceUrl,
+    logger: { warn: (fields, message) => logger.warn(fields, message) },
+});
 const scheduler = startScheduler({
     sleep: (ownerId) => sleeper.run(ownerId),
+    onRunChanged: (run) => push.onTaskRun(run),
     repos,
     maintenance,
     timeZone: ownerTimeZone,
@@ -427,6 +436,7 @@ const fullBackups = new BackupService({
 fullBackups.start();
 
 const app = createApp({
+    push,
     backup: (tag) => backupDatabase(conn.sqlite, join(config.dataDir, 'backups'), tag, new Date()),
     fullBackups,
     clientCalls,
