@@ -6,7 +6,7 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
 import type { z } from 'zod';
 import {
@@ -29,7 +29,7 @@ import { type McpToolInfo, McpRpcError, StdioMcpClient } from '../mcp/client.js'
 import { MAX_RESULT_CHARS, resultText, toolSegment } from '../mcp/manager.js';
 import type { ToolRegistry } from '../registry.js';
 import { type ToolDefinition, ToolDeniedError } from '../types.js';
-import { findReparsePoint, pluginEnv, pluginNodeArgs } from './launch.js';
+import { findReparsePoint, pluginEnv, pluginNodeArgs, preloadScriptPath } from './launch.js';
 import { NO_NET_ISOLATION, type NetIsolation } from './isolation.js';
 import { hashPluginDir } from './package.js';
 import { NetScopeError, pluginNetFetch, type PluginNetFetchOptions } from './net-fetch.js';
@@ -401,9 +401,11 @@ export class PluginRuntime {
             maxSemiSpaceMiB: runtime.maxSemiSpaceMiB,
         });
         const redact = (text: string) => redactSecrets(text, entry.secretValues);
+        // 挂载命名空间里要保留的目录:代码、数据与预加载脚本所在目录(node 自己的目录由 wrap 保留)
         const launch = (this.options.netIsolation ?? NO_NET_ISOLATION).wrap(
             this.options.nodePath ?? process.execPath,
             args,
+            [codeDir, dataDir, dirname(preloadScriptPath())],
         );
         const client = new StdioMcpClient(
             {
