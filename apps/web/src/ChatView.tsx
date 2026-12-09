@@ -1126,7 +1126,8 @@ export function ChatView({
                             {t('chat.noChatModelLink')}
                         </a>
                     </p>
-                ) : voiceFallback ? (
+                ) : null}
+                {voiceFallback ? (
                     <p className="small muted voice-fallback" role="status" data-testid="voice-fallback">
                         {t(voiceFallback === 'noStt' ? 'voice.noStt' : 'voice.noMic')}{' '}
                         {voiceFallback === 'noStt' ? (
