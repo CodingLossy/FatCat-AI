@@ -189,10 +189,12 @@ describe('TelegramAdapter', () => {
     it('同一条消息重投时 externalMessageId 不变(由 channel_inbox 去重)', async () => {
         const h = await setup();
         await until(() => h.states.some((s) => s.state === 'running'));
-        h.platform.push({ text: '一次' });
+        const id = h.platform.push({ text: '一次' });
         await until(() => h.received.length === 1);
+        // 等适配器用新的 offset 确认之后再重投:否则这次确认会把重投的更新也删掉,测试就会偶发超时
+        await until(() => h.platform.callsOf('getUpdates').some((c) => c.body.offset === id + 1));
         h.platform.redeliver({
-            update_id: 1000,
+            update_id: id,
             message: { message_id: 1, from: { id: 4242 }, chat: { id: 4242, type: 'private' }, text: '一次' },
         });
         await until(() => h.received.length === 2);
