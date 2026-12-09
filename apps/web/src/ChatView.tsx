@@ -306,6 +306,10 @@ export function ChatView({
     const [imageNotice, setImageNotice] = useState<string | null>(null);
     const [profile, setProfile] = useState<ModelProfile | null>(null);
     const [profiles, setProfiles] = useState<ModelProfile[]>([]);
+    /** 配置档读到之后才判断「没有对话模型」,避免加载期间闪一下提示。 */
+    const [profilesLoaded, setProfilesLoaded] = useState(false);
+    /** 一个能对话的配置档都没有:发出去也只会失败,先在输入框上方说清楚并禁用发送。 */
+    const noChatModel = profilesLoaded && profile === null;
     const [voiceConfig, setVoiceConfig] = useState<{ settings: Settings['voice']; stt: boolean; tts: boolean } | null>(
         null,
     );
@@ -381,13 +385,18 @@ export function ChatView({
                 if (cancelled) return;
                 setProfiles(profiles.items);
                 setProfile(effectiveProfile(profiles.items, settings, session));
+                setProfilesLoaded(true);
                 setVoiceConfig({
                     settings: settings.voice,
                     stt: canRecord() && profiles.items.some((p) => usableFor(p, 'stt')),
                     tts: profiles.items.some((p) => usableFor(p, 'tts')),
                 });
             } catch {
-                if (!cancelled) setProfile(null);
+                if (!cancelled) {
+                    setProfile(null);
+                    // 读不到配置档不等于没有配置档:不显示「还没有对话模型」
+                    setProfilesLoaded(false);
+                }
             }
         })();
         return () => {
@@ -584,7 +593,7 @@ export function ChatView({
     /** spoken 为转写结果时直接发送它,输入框里已有的文字保留。 */
     const submit = async (spoken?: string) => {
         const text = (spoken ?? input).trim() || (images.length > 0 ? t('chat.imageDefaultText') : '');
-        if (!text || live || uploading || noVision) return;
+        if (!text || live || uploading || noVision || noChatModel) return;
         setError(null);
         const uploaded = await uploadImages();
         if (!uploaded) return;
@@ -1104,7 +1113,20 @@ export function ChatView({
                 </div>
             ) : null}
             <div className="composer" onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
-                {voiceFallback ? (
+                {noChatModel ? (
+                    <p className="small voice-fallback" role="status" data-testid="no-chat-model">
+                        {t('chat.noChatModel')}{' '}
+                        <a
+                            href={routePath({ name: 'settings' })}
+                            onClick={(e) => {
+                                e.preventDefault();
+                                navigate({ name: 'settings' });
+                            }}
+                        >
+                            {t('chat.noChatModelLink')}
+                        </a>
+                    </p>
+                ) : voiceFallback ? (
                     <p className="small muted voice-fallback" role="status" data-testid="voice-fallback">
                         {t(voiceFallback === 'noStt' ? 'voice.noStt' : 'voice.noMic')}{' '}
                         {voiceFallback === 'noStt' ? (
@@ -1180,7 +1202,9 @@ export function ChatView({
                                 type="button"
                                 className="btn btn--primary"
                                 onClick={() => void submit()}
-                                disabled={(!input.trim() && images.length === 0) || uploading || noVision}
+                                disabled={
+                                    (!input.trim() && images.length === 0) || uploading || noVision || noChatModel
+                                }
                             >
                                 {t('chat.send')}
                             </button>

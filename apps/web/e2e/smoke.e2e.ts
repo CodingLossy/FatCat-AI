@@ -134,6 +134,13 @@ test('初始化、配置档、流式中刷新、审批与记忆管理', async ({
     await page.getByRole('button', { name: '创建并登录' }).click();
     await expect(page.getByRole('link', { name: '新对话' })).toBeVisible();
 
+    // 还没有对话模型:输入框上方说清楚,发送按钮禁用,回车也不发
+    await expect(page.getByTestId('no-chat-model')).toBeVisible();
+    await page.getByRole('textbox', { name: /输入消息/ }).fill('你好');
+    await expect(page.getByRole('button', { name: '发送' })).toBeDisabled();
+    await page.getByRole('textbox', { name: /输入消息/ }).press('Enter');
+    await expect(page).not.toHaveURL(/\/s\//);
+
     // 配置档:明文密钥被拒绝,env: 引用可保存并显示 keyStatus
     await page.getByRole('link', { name: '设置', exact: true }).click();
     await page.getByRole('button', { name: '添加配置档' }).click();

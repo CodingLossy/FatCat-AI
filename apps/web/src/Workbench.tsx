@@ -801,7 +801,10 @@ export function Workbench({
                             </li>
                         </ul>
                     ) : (
-                        <span className="wb-side-fill" />
+                        <>
+                            <p className="wb-side-empty wb-side-text small muted">{t('wb.noSessions')}</p>
+                            <span className="wb-side-fill" />
+                        </>
                     )}
                 </div>
                 <div className="wb-side-foot">
