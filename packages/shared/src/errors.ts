@@ -47,6 +47,10 @@ export const ErrorCode = z.enum([
     /** 以下自 Telegram 渠道起提供(ADR 0059 第 4 节):保存令牌时平台拒绝令牌,或连不上平台 / 代理。 */
     'telegram_token_invalid',
     'channel_unreachable',
+    /** 以下自 Web Push 起提供(ADR 0045 第 5 节):推送未打开、endpoint 不是已知的浏览器推送服务、推送密钥无法读写。 */
+    'push_disabled',
+    'push_endpoint_not_allowed',
+    'push_unavailable',
 ]);
 export type ErrorCode = z.infer<typeof ErrorCode>;
 

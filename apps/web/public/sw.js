@@ -109,3 +109,50 @@ self.addEventListener('fetch', (event) => {
         );
     }
 });
+
+// Web Push(ADR 0045 第 5 节):负载由浏览器解密后交给这里,只有通用文字和本站路径。
+// 不是 JSON、字段不对或 url 不是本站路径时,显示一条固定的通用通知,点开回到首页。
+function pushPayload(event) {
+    const fallback = { title: 'FatCat-AI', body: '', url: '/', tag: 'fatcat' };
+    let data;
+    try {
+        data = event.data ? event.data.json() : null;
+    } catch {
+        return fallback;
+    }
+    if (!data || typeof data !== 'object') return fallback;
+    const text = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+    const url = typeof data.url === 'string' && /^\/[^/\\]/.test(data.url) ? data.url : '/';
+    const kind = ['approval', 'task', 'test'].includes(data.kind) ? data.kind : 'fatcat';
+    return { title: text(data.title, 60) || 'FatCat-AI', body: text(data.body, 120), url, tag: kind };
+}
+
+self.addEventListener('push', (event) => {
+    const p = pushPayload(event);
+    event.waitUntil(
+        self.registration.showNotification(p.title, {
+            body: p.body,
+            tag: p.tag,
+            renotify: true,
+            icon: '/icons/icon-192.png',
+            data: { url: p.url },
+        }),
+    );
+});
+
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    const path = event.notification.data && event.notification.data.url;
+    // 只打开本站路径:即使负载被篡改也不会跳到别的网站
+    const target = new URL(typeof path === 'string' && /^\/[^/\\]/.test(path) ? path : '/', self.location.origin);
+    event.waitUntil(
+        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+            for (const w of windows) {
+                if (new URL(w.url).origin === self.location.origin && 'focus' in w) {
+                    return w.focus().then((c) => (c && 'navigate' in c ? c.navigate(target.href) : c));
+                }
+            }
+            return self.clients.openWindow(target.href);
+        }),
+    );
+});

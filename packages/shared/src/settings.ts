@@ -3,6 +3,7 @@
 
 import { z } from 'zod';
 import { Id } from './common.js';
+import { PushSettings } from './push.js';
 import { TimeZoneName } from './time-zone.js';
 import { DEFAULT_VOICE_SETTINGS, VoiceSettings } from './voice.js';
 
@@ -130,6 +131,8 @@ export const Settings = z.object({
     skills: SkillSettings.optional(),
     /** 编码项目;旧服务器不返回,按关闭处理。 */
     code: CodeSettings.optional(),
+    /** Web Push 通知(ADR 0045 第 5 节);旧服务器不返回,按关闭处理。 */
+    push: PushSettings.optional(),
 });
 export type Settings = z.infer<typeof Settings>;
 
@@ -142,6 +145,7 @@ export const SettingsPatch = Settings.partial().extend({
     browser: BrowserSettings.partial().optional(),
     systemOpen: SystemOpenSettings.partial().optional(),
     skills: SkillSettings.partial().optional(),
+    push: PushSettings.partial().optional(),
     code: z
         .object({ enabled: z.boolean(), projects: z.array(CodeProjectInput).max(MAX_CODE_PROJECTS) })
         .partial()
@@ -164,4 +168,5 @@ export const DEFAULT_SETTINGS: Settings = {
     systemOpen: { enabled: false },
     skills: { builtin: {} },
     code: { enabled: false, projects: [] },
+    push: { enabled: false },
 };

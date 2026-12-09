@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 尹绪柏 (Theodore Yin)
 
-export { EventBus, type EventListener } from './bus.js';
+export { EventBus, type EventListener, type GlobalEventListener } from './bus.js';
 export { assistantLabel } from './labels.js';
 export { estimateTokens, planContext, SUMMARY_PREFIX, transcript } from './context.js';
 export {

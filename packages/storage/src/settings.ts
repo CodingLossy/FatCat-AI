@@ -18,12 +18,44 @@ const NESTED: readonly Key[] = [
     'systemOpen',
     'skills',
     'code',
+    'push',
 ];
 /**
  * 代理的 Skill 列表(ADR 0048 第 8 节):存在同一张 settings 表的这个键下,`{ [agentId]: string[] }`。
  * 它不是 Settings 的字段,不出现在 GET /api/v1/settings 里,只经 /api/v1/agents 读写。
  */
 const AGENT_SKILLS_KEY = 'skillAgents';
+/**
+ * Web Push 订阅(ADR 0045 第 5 节):同样存在 settings 表的这个键下,是一个数组;不出现在 GET /api/v1/settings 里,
+ * 也不进配置导出(那里只挑选 Settings 的字段)。每个账户只有几台设备,所以不单独建表、不需要迁移。
+ */
+const PUSH_SUBSCRIPTIONS_KEY = 'pushSubscriptions';
+
+export interface PushSubscriptionRecord {
+    id: string;
+    endpoint: string;
+    p256dh: string;
+    auth: string;
+    label: string;
+    deviceId: string | null;
+    createdAt: string;
+    lastSuccessAt: string | null;
+}
+
+const isRecord = (v: unknown): v is PushSubscriptionRecord => {
+    if (!v || typeof v !== 'object') return false;
+    const r = v as Record<string, unknown>;
+    return (
+        typeof r.id === 'string' &&
+        typeof r.endpoint === 'string' &&
+        typeof r.p256dh === 'string' &&
+        typeof r.auth === 'string' &&
+        typeof r.label === 'string' &&
+        (r.deviceId === null || typeof r.deviceId === 'string') &&
+        typeof r.createdAt === 'string' &&
+        (r.lastSuccessAt === null || typeof r.lastSuccessAt === 'string')
+    );
+};
 
 export function createSettingsRepository(conn: Connection, now: () => Date) {
     const { sqlite } = conn;
@@ -67,8 +99,25 @@ export function createSettingsRepository(conn: Connection, now: () => Date) {
         }
     }
 
+    /** 全部推送订阅;读不出或格式不对的项忽略。 */
+    function pushSubscriptions(ownerId: string): PushSubscriptionRecord[] {
+        const row = q.one.get(ownerId, PUSH_SUBSCRIPTIONS_KEY);
+        if (!row) return [];
+        try {
+            const value = JSON.parse(row.valueJson) as unknown;
+            return Array.isArray(value) ? value.filter(isRecord) : [];
+        } catch {
+            return [];
+        }
+    }
+
     return {
         get,
+        pushSubscriptions,
+        /** 整体替换推送订阅列表(调用方在同一个同步调用里读改写,没有并发问题)。 */
+        setPushSubscriptions(ownerId: string, list: readonly PushSubscriptionRecord[]): void {
+            q.upsert.run(ownerId, PUSH_SUBSCRIPTIONS_KEY, JSON.stringify(list), now().toISOString());
+        },
         /** 部分更新:只写入给出的键;memory、knowledgeBase、voice 与现有值浅合并。 */
         update(ownerId: string, patch: SettingsPatch): Settings {
             const current = get(ownerId);

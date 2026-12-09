@@ -13,6 +13,8 @@ export const EgressCategory = z.enum([
     'mcp',
     'plugin',
     'update-check',
+    /** 浏览器厂商的推送服务(ADR 0045 第 5 节):每个订阅的 origin 一项,推送关闭时 enabled 为 false。 */
+    'push',
 ]);
 export type EgressCategory = z.infer<typeof EgressCategory>;
 

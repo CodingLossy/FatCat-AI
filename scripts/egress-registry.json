@@ -12,6 +12,12 @@
     "reason": "WebSocket server on the same local listener; accepts connections, never opens one"
   },
   {
+    "file": "apps/server/src/push/push-service.ts",
+    "kind": "fixed",
+    "listedAs": "pushTargets",
+    "reason": "Web Push (ADR 0045 section 5): POSTs encrypted generic notifications to the browser push service of each subscription (endpoint host must be fcm.googleapis.com, push.services.mozilla.com, push.apple.com or notify.windows.com); only after the owner turns push on"
+  },
+  {
     "file": "packages/channels/src/ilink.ts",
     "kind": "fixed",
     "listedAs": "channelTargets",
