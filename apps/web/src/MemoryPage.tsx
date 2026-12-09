@@ -14,6 +14,11 @@ import { api, errorText } from './api.js';
 import { useI18n } from './i18n.js';
 import { AutoExtractNotice } from './AutoExtractNotice.js';
 import { MemorySources } from './MemorySources.js';
+import { relativeTime } from './relative-time.js';
+import { navigate, routePath } from './router.js';
+
+/** 置信度低于这个值时在记忆旁标「不太确定」。 */
+const LOW_CONFIDENCE = 0.6;
 
 function MemoryItem({ memory, onChanged }: { memory: Memory; onChanged: () => Promise<void> }) {
     const { t, locale } = useI18n();
@@ -89,15 +94,26 @@ function MemoryItem({ memory, onChanged }: { memory: Memory; onChanged: () => Pr
             ) : (
                 <p className="memory-text">{memory.text}</p>
             )}
-            <div className="small muted">
-                {t('memory.type')}: {memory.memType}
-                {memory.subtype ? `/${memory.subtype}` : ''} · {t('memory.domain')}: {memory.domain} ·{' '}
-                {t('memory.origin')}: {memory.origin} · {t('memory.status')}: {memory.status} · {t('memory.confidence')}
-                : {memory.confidence.toFixed(2)} · {t('memory.updated')}:{' '}
-                {new Date(memory.updatedAt).toLocaleString(locale)}
-            </div>
+            {/* 用户看得懂的标签:从哪来、什么类(有子类时)、哪个领域、多久以前;内部枚举和语义 / 情景 / 流程这类术语
+                不直接显示;不是「有效」的状态和低置信度才单独标出 */}
+            <p className="memory-meta small muted">
+                <span>{t(`memory.originLabel.${memory.origin}`)}</span>
+                {memory.subtype ? <span>{t(`memory.subtype.${memory.subtype}`)}</span> : null}
+                <span>{t(`memory.domainLabel.${memory.domain}`)}</span>
+                <time dateTime={memory.updatedAt} title={new Date(memory.updatedAt).toLocaleString(locale)}>
+                    {relativeTime(memory.updatedAt, locale)}
+                </time>
+                {memory.status !== 'active' ? (
+                    <span className="badge">{t(`memory.statusLabel.${memory.status}`)}</span>
+                ) : null}
+                {memory.confidence < LOW_CONFIDENCE ? (
+                    <span className="badge" title={`${t('memory.confidence')}: ${memory.confidence.toFixed(2)}`}>
+                        {t('memory.lowConfidence')}
+                    </span>
+                ) : null}
+            </p>
             {editing ? null : (
-                <div className="row">
+                <div className="memory-actions">
                     <button type="button" onClick={() => setEditing(true)}>
                         {t('memory.edit')}
                     </button>
@@ -116,7 +132,7 @@ function MemoryItem({ memory, onChanged }: { memory: Memory; onChanged: () => Pr
                 <ol className="small memory-history" data-testid="memory-history">
                     {history.map((h) => (
                         <li key={h.id} className={h.id === memory.id ? 'current' : ''}>
-                            {h.text} · {h.status}
+                            {h.text} · {t(`memory.statusLabel.${h.status}`)}
                         </li>
                     ))}
                 </ol>
@@ -280,6 +296,19 @@ export function MemoryPage({ settings, onSettings }: { settings: Settings; onSet
 
     return (
         <div className="page">
+            {/* 记忆归在「知识」下面(侧栏高亮的也是知识):标题上方写出这层关系,点它回知识页 */}
+            <nav className="page-trail small" aria-label={t('knowledge.breadcrumb')}>
+                <a
+                    href={routePath({ name: 'knowledge' })}
+                    onClick={(e) => {
+                        e.preventDefault();
+                        navigate({ name: 'knowledge' });
+                    }}
+                >
+                    {t('nav.knowledge')}
+                </a>
+                <span aria-hidden="true"> / </span>
+            </nav>
             <h1>{t('memory.title')}</h1>
             <input
                 type="search"

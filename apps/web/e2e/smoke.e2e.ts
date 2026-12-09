@@ -228,9 +228,11 @@ test('初始化、配置档、流式中刷新、审批与记忆管理', async ({
     const item = page.locator('.memory');
     await expect(item).toHaveCount(1);
     await expect(item).toContainText('用户住在苏州');
+    // 元信息是看得懂的标签,不直接显示内部枚举
+    await expect(item.locator('.memory-meta')).not.toContainText(/semantic|episodic|user_explicit|extracted|active/);
     await item.getByRole('button', { name: '历史' }).click();
-    await expect(page.getByTestId('memory-history')).toContainText('用户搬到了上海 · superseded');
-    await expect(page.getByTestId('memory-history')).toContainText('用户常住杭州 · superseded');
+    await expect(page.getByTestId('memory-history')).toContainText('用户搬到了上海 · 已被新记忆替代');
+    await expect(page.getByTestId('memory-history')).toContainText('用户常住杭州 · 已被新记忆替代');
     await item.getByRole('button', { name: '编辑' }).click();
     await item.getByRole('textbox').fill('用户常住杭州西湖区');
     await item.getByRole('button', { name: '保存' }).click();
