@@ -1,6 +1,6 @@
 # ADR 0006 · 模型网关:ModelProvider 接口、密钥来源与脱敏
 
-- 状态:已采纳(M1 实施方案,业主 2026-11-03 确认);第 5 节为 `feat/native-providers` 新增,待业主审阅
+- 状态:已采纳(M1 实施方案,业主 2026-11-03 确认);第 5 节为 `feat/native-providers` 新增,已实施(`packages/providers/src/anthropic.ts`、`gemini.ts`,2026-12-09 核对)
 - 日期:2026-11-03
 - 来源:开发计划第 1.4 节(BYO LLM)、3.5、第 6 节;`docs/milestones/M1-plan.md` 第 2 节
 - 契约代码:`packages/shared/src/models.ts`;实现:`packages/providers`

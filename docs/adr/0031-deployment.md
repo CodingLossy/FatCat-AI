@@ -1,6 +1,6 @@
 # ADR 0031 · Docker 部署:反向代理的责任边界
 
-- 状态:提议(M5c PR 4 `docs/deploy-docker`)
+- 状态:已实施(2026-12-09 核对计划时确认实现已合并到 `main`)。原状态:提议(M5c PR 4 `docs/deploy-docker`)
 - 日期:2026-11-16
 - 相关:ADR 0018(内存预算)、ADR 0026(主密钥)、ADR 0027(TOTP)、ADR 0028(外连清单)、M5c 方案 PR 4
 - 依据:开发计划 M5b/M5c「对外部署必须经反向代理 + HTTPS」。

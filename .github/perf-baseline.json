@@ -1,5 +1,5 @@
 {
-  "note": "Recorded reference values, NOT a gate (ADR 0054, ADR 0041). Each entry holds the metrics of one perf script from the GitHub runner (ubuntu-latest) run recorded on main; scripts/perf/report.mjs shows them next to the current values and prints a notice when a value is 1.5x worse. The backup entry is empty until its job first runs on main. Findings: docs/milestones/perf-baseline.md. Update whenever you like; no reason is required.",
+  "note": "Recorded reference values, NOT a gate (ADR 0054, ADR 0041). Each entry holds the metrics of one perf script from the GitHub runner (ubuntu-latest) run recorded on main; scripts/perf/report.mjs shows them next to the current values and prints a notice when a value is 1.5x worse. The backup entry comes from memory-load run 47984184552 on main (f89b1e8, 2026-12-08); the others from dedb9c4. Findings: docs/milestones/perf-baseline.md. Update whenever you like; no reason is required.",
   "commit": "dedb9c4",
   "measuredAt": "2026-12-02",
   "results": {
@@ -252,7 +252,36 @@
       }
     },
     "backup": {
-      "metrics": {}
+      "metrics": {
+        "dbMiB": {
+          "value": 29.6,
+          "unit": "MiB"
+        },
+        "backupMiB": {
+          "value": 29.6,
+          "unit": "MiB"
+        },
+        "deleteWithBackupMs": {
+          "value": 280.4,
+          "unit": "ms"
+        },
+        "getIdleP95": {
+          "value": 11.9,
+          "unit": "ms"
+        },
+        "getDuringBackupP95": {
+          "value": 153.5,
+          "unit": "ms"
+        },
+        "getDuringBackupMax": {
+          "value": 163.3,
+          "unit": "ms"
+        },
+        "restoreStartMs": {
+          "value": 267.6,
+          "unit": "ms"
+        }
+      }
     }
   }
 }
