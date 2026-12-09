@@ -1369,6 +1369,16 @@
     color: var(--fg);
 }
 
+/* "Knowledge /" above a sub-page title */
+.page-trail {
+    margin: 0 0 var(--space-1);
+    color: var(--muted);
+}
+
+.page-trail a {
+    color: var(--fg-2);
+}
+
 /* Memory list cards & used-memories chips */
 .card.memory {
     background: var(--surface);
@@ -1380,17 +1390,56 @@
     gap: 8px;
 }
 
+/* the memory itself is the content: read size, above the meta line and the actions */
 .card.memory .memory-text {
     margin: 0;
     color: var(--fg);
-    font-size: 14px;
+    font-size: var(--text-read);
+    font-weight: 500;
     line-height: 1.6;
 }
 
+.card.memory .memory-meta {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px var(--space-2);
+}
+
+.card.memory .memory-meta > :not(:last-child):not(.badge)::after {
+    content: '·';
+    margin-left: var(--space-2);
+}
+
+/* actions are secondary: quiet text buttons, not four bordered blocks louder than the memory */
+.card.memory .memory-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin-left: calc(-1 * var(--space-2));
+}
+
+.card.memory .memory-actions > button {
+    min-height: var(--hit);
+    padding: 0 var(--space-2);
+    background: transparent;
+    border-color: transparent;
+    color: var(--fg-2);
+    font-size: var(--text-label);
+}
+
+.card.memory .memory-actions > button:hover {
+    background: var(--surface-hover);
+    color: var(--fg);
+}
+
+.card.memory .memory-actions > button.danger {
+    color: var(--danger);
+}
+
 :root[data-theme='tech'] .card.memory {
-    border-left: 2px solid var(--accent);
     border-color: var(--border-strong);
-    border-left-color: var(--accent);
 }
 
 :root[data-theme='nature'] .card.memory {
