@@ -1592,6 +1592,18 @@ export function ChatView({
             }
             {voiceFirst ? (
                 <div className="voice-controls">
+                    {popupOpen ? null : (
+                        <button
+                            type="button"
+                            className="btn btn--secondary voice-collapse"
+                            onClick={() => setPopupOpen(true)}
+                            aria-keyshortcuts="/"
+                            data-testid="history-text-input"
+                        >
+                            <Icon name="keyboard" size={16} />
+                            {t('voice.textPopup')}
+                        </button>
+                    )}
                     <button
                         type="button"
                         className="btn btn--secondary voice-collapse"

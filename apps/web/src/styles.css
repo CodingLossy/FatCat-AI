@@ -2216,19 +2216,37 @@ button.link {
         grid-template-columns: minmax(0, 1fr);
     }
 
+    /* narrow: the four tabs as a 2×2 grid (a scrolling row clipped the last one), the active tab's sections
+       as a chip row under them instead of being hidden */
     .settings-side {
         position: static;
-        flex-direction: row;
-        overflow-x: auto;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .settings-tabs [role='tab'] {
         width: auto;
+        min-height: var(--hit);
         white-space: nowrap;
     }
 
     .settings-menu {
-        display: none;
+        /* the inline order puts the menu right after its tab (wide layout); in the grid it goes after all four */
+        order: 99 !important;
+        grid-column: 1 / -1;
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: var(--space-1);
+        margin: var(--space-1) 0 0;
+        padding: 0;
+        border-left: 0;
+    }
+
+    .settings-menu button {
+        min-height: var(--hit);
+        padding: var(--space-1) var(--space-3);
+        border: var(--border-width) solid var(--border);
+        border-radius: var(--radius-pill);
     }
 }
 
@@ -3399,6 +3417,10 @@ input.kn-search {
 .chat-stage .composer-popup .composer {
     position: static;
     width: auto;
+    /* the workbench text-layout rule skips .voice-min, so without this the popup falls back to the row layout
+       and the full-width textarea pushes the image and send buttons out of the card */
+    flex-direction: column;
+    align-items: stretch;
     transform: none;
     border: none;
     box-shadow: none;
@@ -3931,13 +3953,14 @@ input.code-timeout {
     gap: var(--space-2);
     font-size: var(--text-label);
     color: var(--fg-2);
-    opacity: 0.45;
+    /* 0.45 dropped the hint line below 4.5:1 on every theme */
+    opacity: 0.85;
     transition: opacity 0.2s ease;
 }
 
 .voice-min-hints:hover,
 .voice-min-hints:focus-within {
-    opacity: 0.9;
+    opacity: 1;
 }
 
 .voice-min-hint {
@@ -4423,4 +4446,15 @@ input.code-timeout {
 ::placeholder {
     color: var(--muted);
     opacity: 1;
+}
+
+/* phone drawer: the session list is not a scroll box here (overflow: visible), so its section must not be
+   squeezed by flex: 1 / min-height: 0 either, or the list spills over the system nav below; the drawer scrolls */
+.wb-shell[data-narrow] .wb-side-section {
+    flex: none;
+    min-height: auto;
+}
+
+.wb-shell[data-narrow] .wb-side {
+    overflow-y: auto;
 }
