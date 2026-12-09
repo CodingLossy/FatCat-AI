@@ -4418,3 +4418,9 @@ input.code-timeout {
         transition: none;
     }
 }
+
+/* 浏览器默认占位符灰 #757575 在深色 / 浅色底上都不到 4.5:1;用各主题的 --muted */
+::placeholder {
+    color: var(--muted);
+    opacity: 1;
+}

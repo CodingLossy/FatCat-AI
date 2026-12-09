@@ -917,6 +917,13 @@
     color: var(--accent-text);
 }
 
+/* 猫主题里这几处是 --accent 文字叠在浅橙底上(4.4:1),换成更深的 --accent-text 才够 4.5:1 */
+:root[data-theme='cat'] .wb-topbar .wb-pill,
+:root[data-theme='cat'] .composer-voice-btn,
+:root[data-theme='cat'] .welcome-chip-accent {
+    color: var(--accent-text);
+}
+
 :root[data-theme='cat'] .wb-shell .wb-sessions a {
     border-radius: var(--radius-control);
 }
