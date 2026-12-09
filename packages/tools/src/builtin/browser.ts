@@ -11,6 +11,7 @@ import type { ApprovalWarning, UntrustedContent } from '@fatcat-ai/shared';
 import { parseDomainScope } from '@fatcat-ai/shared';
 import { z } from 'zod';
 import type { ToolContext, ToolDefinition } from '../types.js';
+import { type BrowserActionHost, createBrowserActionTools } from './browser-actions.js';
 import { htmlToText } from './html.js';
 import { isBlockedAddress, isFakeIpAddress } from './net-guard.js';
 import { guardedFetch, WebFetchError, type WebFetchOptions } from './web-fetch.js';
@@ -76,6 +77,9 @@ export interface BrowserToolOptions {
     maxConcurrent?: number;
     maxCallsPerRun?: number;
     screenshotTimeoutMs?: number;
+    /** 快照与点击 / 填写 / 提交(ADR 0046 第 22 节)的宿主;没有时这几个工具返回 browser_unavailable。 */
+    actions?: BrowserActionHost;
+    actionTimeoutMs?: number;
 }
 
 interface Page {
@@ -434,5 +438,13 @@ export function createBrowserTools(options: BrowserToolOptions): ToolDefinition[
         },
     };
 
-    return [open, read, screenshot];
+    const actions = createBrowserActionTools({
+        enabled: gate,
+        host: options.actions,
+        pageUrl: (context) => sessions.get(sessionKey(context))?.page?.url ?? null,
+        countCall,
+        checkUrl: (url) => void checkBrowserUrl(url),
+        timeoutMs: options.actionTimeoutMs ?? 25_000,
+    });
+    return [open, read, screenshot, ...actions];
 }

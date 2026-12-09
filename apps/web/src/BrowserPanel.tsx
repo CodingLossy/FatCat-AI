@@ -135,6 +135,11 @@ export function BrowserPanel({
                     <Icon name="x" size={16} />
                 </button>
             </div>
+            {state.acting ? (
+                <p className="wb-note wb-browser-alert wb-browser-acting" role="status">
+                    {t('wb.browser.acting')}
+                </p>
+            ) : null}
             {blockedText || errorText ? (
                 <p className="wb-note wb-browser-alert" role="status">
                     {blockedText ?? errorText}

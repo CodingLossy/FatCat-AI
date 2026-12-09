@@ -44,6 +44,12 @@ export {
     MAX_BROWSER_CALLS_PER_RUN,
     type ScreenshotImage,
 } from './builtin/browser.js';
+export {
+    BrowserActionError,
+    type BrowserActionHost,
+    isSensitiveField,
+    MAX_ACTION_PROMPTS_PER_RUN,
+} from './builtin/browser-actions.js';
 export { createDelegateTool } from './builtin/delegate.js';
 export { createToolsEnableTool } from './builtin/tools-enable.js';
 export { createSkillUseTool } from './builtin/skill-use.js';

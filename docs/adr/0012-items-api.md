@@ -1,6 +1,6 @@
 # ADR 0012 · 条目索引 v1:REST、计数一致性、可见性与内置提供者
 
-- 状态:提议(M2 PR 6 `feat/items-index`,待业主审阅)
+- 状态:已实施(2026-12-09 核对计划时确认实现已合并到 `main`)。原状态:提议(M2 PR 6 `feat/items-index`,待业主审阅)
 - 日期:2026-11-04
 - 来源:开发计划 6.2 节、第 8 节 M2;ADR 0003(数据模型,本 ADR 只做补充,不推翻);`docs/milestones/M2-plan.md` 第 2 节 PR 6;ADR 0011(授权目录)
 - 契约代码:`packages/shared/src/items.ts`;实现:`packages/storage/src/items.ts`、`packages/items`、`apps/server/src/routes/items.ts`

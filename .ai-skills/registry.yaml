@@ -20,7 +20,7 @@ skills:
     upstream_subdir: 'skills/taste-skill (plus root LICENSE as LICENSE.upstream)'
     license: MIT
     license_file: LICENSE.upstream
-    license_verified: root LICENSE file header only; per-skill licenses not checked
+    license_verified: '2026-12-09: all 1632 files match the pinned commit; no per-skill LICENSE file, skill text is MIT. assets/ carries third-party media under their own terms (icons: CC0-1.0, ISC, MIT, many are brand trademarks; photos: Unsplash License, CC0, CC BY 2.0-4.0, CC BY-SA 2.0-4.0). Do not copy assets into the product.'
     install_path: vendor/taste-skill
     stage: ui_design
     enabled: false
@@ -136,7 +136,7 @@ skills:
     upstream_subdir: 'skills (plus root LICENSE as LICENSE.upstream)'
     license: MIT
     license_file: LICENSE.upstream
-    license_verified: root LICENSE file header only; per-skill licenses not checked
+    license_verified: '2026-12-09: all 36 files match the pinned commit; no per-skill LICENSE file, everything falls under the root MIT LICENSE.'
     install_path: vendor/nicedesign
     stage: ui_design
     enabled: false
@@ -192,7 +192,7 @@ skills:
     upstream_subdir: 'skills (plus root LICENSE as LICENSE.upstream)'
     license: MIT
     license_file: LICENSE.upstream
-    license_verified: root LICENSE file header only; per-skill licenses not checked
+    license_verified: '2026-12-09: all 419 files match the pinned commit; no per-skill LICENSE file, each skill README says MIT. motion-showreel can download a CC BY 3.0 piano sample at run time (not vendored; credit required if used).'
     install_path: vendor/garden-skills
     stage: ui_design
     enabled: false

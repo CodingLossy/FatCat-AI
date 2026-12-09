@@ -12,7 +12,7 @@
 
 - 失败项:无。`windy341524-glitch/garden-skills` 按要求没有登记。
 - 复制范围:taste-skill 只复制 `skills/taste-skill/`;nicedesign 和 garden-skills 只复制 `skills/`;三者都附上游根 `LICENSE`(存为 `LICENSE.upstream`)。没有复制 `install.sh`、`dist/`、`website/`、`demo/`、`scripts/`、插件清单。
-- 许可证只核对了各仓库根 LICENSE 的文件头(MIT);各子 Skill 目录里有没有单独许可证**没有检查**。
+- 许可证:各仓库根 LICENSE 都是 MIT。2026-12-09 补查子目录:在固定 commit 重新拉取后,三份复制件的全部文件与 `manifest.json` 的 sha256 一致;没有任何子 Skill 带单独的 LICENSE 文件,Skill 正文与脚本都按根 MIT。**例外是 taste-skill 的 `assets/`**:里面的图标与照片各自登记了来源许可(图标 CC0-1.0 / ISC / MIT,其中很多是品牌商标;照片 Unsplash License、CC0、CC BY 2.0–4.0、CC BY-SA 2.0–4.0),不属于 MIT。这些文件只在被忽略的 `vendor/` 里,仓库与产品里没有(按文件哈希比对过);以后不要把 `assets/` 里的素材复制进产品。garden-skills 的 motion-showreel 运行时可下载 CC BY 3.0 的钢琴采样(没有复制进来,用到要署名)。
 - 仓库里的脚本(`.sh/.py/.mjs/.js`)只是被复制,**没有读取内容,也没有执行**。没有做过脚本静态扫描。
 - 复制方式:本机虚拟机不能访问 GitHub,所以在云端会话里浅克隆、打成压缩包,传到 `.ai-skills/_incoming/` 后解压到 `vendor/`,再用 sha256 逐文件对账(全部一致,无符号链接)。
 

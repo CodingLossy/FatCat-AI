@@ -21,7 +21,7 @@ import { createItemService, createKnowledgeBase, type KnowledgeBase } from '@fat
 import { createChannelPushTool } from './scheduler/channel-push-tool.js';
 import { startMaintenance } from './maintenance-setup.js';
 import { startScheduler } from './scheduler-setup.js';
-import { ClientCalls, createClientBrowserHost, createClientOpenHost } from './client-calls.js';
+import { ClientCalls, createClientActionHost, createClientBrowserHost, createClientOpenHost } from './client-calls.js';
 import { createMailComplete, createSummarizer, createToolRegistry } from './agent-setup.js';
 import { type AttachmentFiles, createAttachmentFiles, createImageLoader } from './attachment-files.js';
 import { BackupService } from './backup-service.js';
@@ -218,7 +218,12 @@ export async function createTestServer(
                     ? {
                           browser: {
                               ...options.browser,
-                              ...(options.clientCalls ? { host: createClientBrowserHost(options.clientCalls) } : {}),
+                              ...(options.clientCalls
+                                  ? {
+                                        host: createClientBrowserHost(options.clientCalls),
+                                        actions: createClientActionHost(options.clientCalls),
+                                    }
+                                  : {}),
                           },
                       }
                     : {}),

@@ -97,9 +97,14 @@ describe('/api/v1/tools、/approvals、/preauthorizations、/audit', () => {
         const { steps, req, post, newSession } = await setup();
         const tools = pageOf(ToolInfo).parse(await (await req('/api/v1/tools')).json()).items;
         expect(tools.map((t) => [t.name, t.risk, t.approval, t.preauthorizable, t.requiredConstraint])).toEqual([
+            // 点击、填写、提交永远单独审批,不能预授权(ADR 0046 第 22 节)
+            ['browser.click', 'external', 'disabled', false, null],
+            ['browser.fill', 'external', 'disabled', false, null],
             ['browser.open', 'read', 'disabled', false, 'domain'],
             ['browser.read', 'read', 'disabled', false, null],
             ['browser.screenshot', 'read', 'disabled', false, null],
+            ['browser.snapshot', 'read', 'disabled', false, null],
+            ['browser.submit', 'external', 'disabled', false, null],
             ['calc', 'read', 'auto', true, null],
             ['channel.push', 'external', 'required', false, null],
             // 编码项目工具:设置里打开之前是 disabled;code.run 永远不能预授权(ADR 0049 第 3.2 节)

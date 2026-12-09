@@ -15,14 +15,15 @@ scheduled tasks, plugins and a signed plugin market, multiple agents, Skills, a 
 docs, the desktop app, an installable PWA, family accounts (admins and members), accessibility work, and full backup,
 restore and configuration transfer. See the [CHANGELOG](CHANGELOG.md).
 
-### Now
+### Done since 1.0.0 (not yet released)
 
 - Telegram channel: private chats with your own bot, long polling, optional per-channel proxy
   ([ADR 0059](docs/adr/0059-telegram-channel.md)).
 
 ### Next
 
-Each has a proposed design record waiting for the owner's decisions.
+Each has a design record. Feishu and Outlook OAuth are accepted; Slack, DingTalk and CalDAV are proposed and wait for
+the owner's decisions. Planned order: Slack, DingTalk, Feishu, calendars, Outlook OAuth.
 
 - More channels: Slack ([ADR 0060](docs/adr/0060-slack-channel.md)), Feishu ([ADR 0061](docs/adr/0061-feishu-channel.md))
   and DingTalk ([ADR 0062](docs/adr/0062-dingtalk-channel.md)).
@@ -32,9 +33,8 @@ Each has a proposed design record waiting for the owner's decisions.
 
 ### Later (not yet scheduled)
 
-- Desktop: automatic updates, notifications, dragging files in, connecting to a remote server.
-- Phone: Web Push notifications and a documented way to reach the server on a home network.
-- Browser tools that click and fill in forms (after the desktop browser panel is checked on real machines).
+- Desktop: automatic updates (waiting for the owner's update-signing public key), dragging files in, connecting to a remote server.
+- Phone: a documented way to reach the server on a home network.
 - Publishing `@fatcat-ai/plugin-sdk` to npm.
 
 ### Not planned
@@ -54,13 +54,13 @@ Each has a proposed design record waiting for the owner's decisions.
 自带模型的对话、需审批的工具、邮件、语音与图片、微信和 QQ 渠道、知识地图、定时任务、插件与签名插件市场、多智能体、Skills、编码代理、中英文界面与文档、桌面应用、可安装的 PWA、家庭账户(管理员与成员)、可访问性,以及完整备份、恢复与配置迁移。见
 [CHANGELOG](CHANGELOG.md)。
 
-### 正在做
+### 1.0.0 之后已完成(尚未发版)
 
 - Telegram 渠道:用自己的机器人私聊,长轮询,每个渠道可选代理([ADR 0059](docs/adr/0059-telegram-channel.md))。
 
 ### 接下来
 
-每一项都已有提议状态的设计记录,等业主决定。
+每一项都已有设计记录。飞书和 Outlook OAuth 已采纳;Slack、钉钉、CalDAV 是提议状态,等业主决定。计划顺序:Slack → 钉钉 → 飞书 → 日历 → Outlook OAuth。
 
 - 更多渠道:Slack([ADR 0060](docs/adr/0060-slack-channel.md))、飞书([ADR 0061](docs/adr/0061-feishu-channel.md))、钉钉([ADR 0062](docs/adr/0062-dingtalk-channel.md))。
 - CalDAV 日历([ADR 0063](docs/adr/0063-caldav-calendar.md))。
@@ -68,9 +68,8 @@ Each has a proposed design record waiting for the owner's decisions.
 
 ### 以后(还没排期)
 
-- 桌面版:自动更新、通知、拖入文件、连接远程服务器。
-- 手机:Web Push 通知,以及在家庭网络里访问服务器的成文做法。
-- 能点击和填表的浏览器工具(桌面浏览器面板在真机上确认之后)。
+- 桌面版:自动更新(等业主提供更新签名公钥)、拖入文件、连接远程服务器。
+- 手机:在家庭网络里访问服务器的成文做法。
 - 把 `@fatcat-ai/plugin-sdk` 发布到 npm。
 
 ### 不做
