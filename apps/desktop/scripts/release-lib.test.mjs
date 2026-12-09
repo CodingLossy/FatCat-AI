@@ -6,12 +6,14 @@ import { test } from 'node:test';
 import {
     checkDesktopVersion,
     checkInstallerSizes,
+    latestJson,
     MAX_APPIMAGE_BYTES,
     MAX_INSTALLER_BYTES,
     nodeDistribution,
     parsePsJson,
     processState,
     sha256Sums,
+    updaterPlatform,
 } from './release-lib.mjs';
 
 test('a process that Get-Process cannot find counts as exited; a live one reports its name and pid', () => {
@@ -88,4 +90,58 @@ test('checkDesktopVersion fails on a tag or Cargo version that differs from pack
         checkDesktopVersion({ packageVersion: '1.0.0', cargoVersion: '1.0.0', tag: 'v1.0.0' })[0],
         /not desktop-vX/,
     );
+});
+
+test('updater files map to platforms; other installers are ignored', () => {
+    assert.equal(updaterPlatform('FatCat-AI_1.1.0_x64-setup.exe'), 'windows-x86_64');
+    assert.equal(updaterPlatform('FatCat-AI_1.1.0_amd64.AppImage'), 'linux-x86_64');
+    assert.equal(updaterPlatform('FatCat-AI_1.1.0_aarch64.app.tar.gz'), 'darwin-aarch64');
+    assert.equal(updaterPlatform('FatCat-AI_1.1.0_x86_64.app.tar.gz'), 'darwin-x86_64');
+    for (const other of ['FatCat-AI_1.1.0_x64_en-US.msi', 'FatCat-AI_1.1.0_aarch64.dmg', 'x.deb', 'x.rpm', 'x.sig']) {
+        assert.equal(updaterPlatform(other), null, other);
+    }
+});
+
+test('latest.json lists each platform once with its signature and release URL', () => {
+    const json = latestJson({
+        version: '1.1.0',
+        pubDate: '2026-12-09T00:00:00Z',
+        repository: 'CodingLossy/FatCat-AI',
+        tag: 'v1.1.0',
+        entries: [
+            { file: 'FatCat-AI_1.1.0_x64-setup.exe', signature: 'sigA\n' },
+            { file: 'FatCat-AI_1.1.0_x64_en-US.msi', signature: 'ignored' },
+            { file: 'FatCat-AI_1.1.0_amd64.AppImage', signature: 'sigB' },
+        ],
+    });
+    assert.deepEqual(json, {
+        version: '1.1.0',
+        notes: '',
+        pub_date: '2026-12-09T00:00:00Z',
+        platforms: {
+            'windows-x86_64': {
+                signature: 'sigA',
+                url: 'https://github.com/CodingLossy/FatCat-AI/releases/download/v1.1.0/FatCat-AI_1.1.0_x64-setup.exe',
+            },
+            'linux-x86_64': {
+                signature: 'sigB',
+                url: 'https://github.com/CodingLossy/FatCat-AI/releases/download/v1.1.0/FatCat-AI_1.1.0_amd64.AppImage',
+            },
+        },
+    });
+    const base = { version: '1.1.0', pubDate: 'x', repository: 'o/r', tag: 'v1.1.0' };
+    assert.throws(() => latestJson({ ...base, entries: [{ file: 'a.msi', signature: 's' }] }), /no updater files/);
+    assert.throws(() => latestJson({ ...base, entries: [{ file: 'a_x64-setup.exe', signature: ' ' }] }), /signature/);
+    assert.throws(
+        () =>
+            latestJson({
+                ...base,
+                entries: [
+                    { file: 'a_x64-setup.exe', signature: 's' },
+                    { file: 'b_x64-setup.exe', signature: 's' },
+                ],
+            }),
+        /two updater files/,
+    );
+    assert.throws(() => latestJson({ ...base, version: 'v1', entries: [] }), /bad version/);
 });

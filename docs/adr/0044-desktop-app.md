@@ -130,3 +130,20 @@
 **自动更新仍未做。** 第 7 节:更新签名私钥只能由业主在本机生成(`pnpm tauri signer generate`),C 不接触私钥。业主给出公钥后再开 PR:`tauri.conf.json` 写公钥与 GitHub Releases 更新源、设置里的「检查更新」开关(默认开,只访问 GitHub Releases)、发布流程里业主本机签名的步骤。
 
 **未验证。** Windows / macOS / Linux 真机上通知是否显示、文字与图标、点击行为、勿扰模式。
+
+## 补充:自动更新(`feat/desktop-updater`,2026-12-09)
+
+业主 2026-12-09 在本机用 `tauri signer generate` 生成了更新签名密钥,把公钥(minisign,密钥编号 `DFF6A2C61F5BA391`)交给 C;私钥只在业主本机。实现照第 7 节:
+
+**签名与发布。** `tauri.conf.json` 写入公钥与更新源 `https://github.com/CodingLossy/FatCat-AI/releases/latest/download/latest.json`。CI **不签名**,也不开 `createUpdaterArtifacts`(开了没有私钥就会构建失败);发布流程只在 macOS 上把 `.app` 打成 `FatCat-AI_<版本>_<架构>.app.tar.gz`,Windows 直接用 NSIS 安装器(`*-setup.exe`,`installMode: passive`),Linux 直接用 AppImage。业主在本机用 `apps/desktop/scripts/sign-update.mjs` 对这几个文件运行 `tauri signer sign`(终端里输入密钥密码,不出现在命令行参数里),生成 `.sig` 与 `latest.json`,上传到草稿 Release 后再发布。`latest.json` 的内容由 `release-lib.mjs` 的纯函数生成并有单测:每个平台只能一个文件、签名不能为空、至少一个平台,否则报错不写。步骤写在 `docs/release/image-tags.md` 第 6 步。`check:workflow-secrets` 继续保证工作流不引用私钥。
+
+**壳的行为。** 用 `tauri-plugin-updater`(Apache-2.0 OR MIT)的 Rust 接口,不给网页任何更新相关的权限:
+
+- 启动 30 秒后检查一次;托盘菜单新增「检查更新」(手动,结果无论有无都弹窗告知)和「自动检查更新」开关(默认开,存在应用配置目录的 `updates.json`;关掉后启动时不联网)。自动检查失败(离线等)不打扰用户。
+- 发现新版本只弹窗询问「安装 / 以后再说」,同意才下载;签名由插件按公钥校验,不对就不装。
+- 安装前先正常停掉核心服务(`on_before_exit`;Windows 上安装器启动后进程直接退出),数据目录不动;macOS / Linux 安装完重启应用。
+- 只认「最新的正式 Release」:草稿和预发布不会被用户拿到。
+
+**风险与对策。** 私钥丢失:用户无法再自动更新,只能换新密钥对、发一个需要手动安装一次的版本。私钥泄露:攻击者还需要能往本仓库的 Release 上传文件才能推送恶意更新;发现后立即换钥并发版。1.0.0 没有更新器,第一次需要手动安装 1.1。
+
+**未验证。** 真机上的检查、下载、签名校验、Windows passive 安装与 macOS / Linux 重启;交叉编译 Windows 目标在容器里因 `ring` 需要 MSVC 工具链没能做 `cargo check`(代码没有平台分支,Linux 上编译与测试通过)。

@@ -68,6 +68,15 @@ jobs:
           else
             pnpm --filter @fatcat-ai/desktop exec tauri build
           fi
+      # 自动更新(ADR 0044「补充:自动更新」):macOS 用 .app 的压缩包更新;Windows 用 NSIS 安装器、Linux 用 AppImage 本身。
+      # 这里只打包,不签名:签名私钥只在业主本机,发布前用 apps/desktop/scripts/sign-update.mjs 签名并生成 latest.json。
+      - name: Updater archive (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          cd apps/desktop/src-tauri/target/release/bundle/macos
+          VERSION=$(node -p "require('$GITHUB_WORKSPACE/apps/desktop/package.json').version")
+          tar -czf "FatCat-AI_${VERSION}_$(uname -m | sed 's/arm64/aarch64/').app.tar.gz" FatCat-AI.app
       - name: Install and launch smoke test (Windows)
         if: runner.os == 'Windows'
         run: node apps/desktop/scripts/check-windows-install.mjs
@@ -78,7 +87,7 @@ jobs:
         run: |
           mkdir -p release
           cd apps/desktop/src-tauri/target/release/bundle
-          find . -type f \( -iname '*.msi' -o -iname '*.exe' -o -iname '*.dmg' -o -iname '*.deb' -o -iname '*.rpm' -o -iname '*.AppImage' \) -exec cp {} "$GITHUB_WORKSPACE/release/" \;
+          find . -type f \( -iname '*.msi' -o -iname '*.exe' -o -iname '*.dmg' -o -iname '*.deb' -o -iname '*.rpm' -o -iname '*.AppImage' -o -iname '*.app.tar.gz' \) -exec cp {} "$GITHUB_WORKSPACE/release/" \;
           cp "$GITHUB_WORKSPACE"/apps/desktop/dist/SHA256SUMS-* "$GITHUB_WORKSPACE/release/"
       - uses: actions/upload-artifact@v4
         with:

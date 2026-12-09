@@ -16,6 +16,7 @@ mod open_policy;
 mod page_actions;
 mod sidecar;
 mod system_open;
+mod updater;
 
 use std::sync::Mutex;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem};
@@ -51,6 +52,15 @@ fn open_deep_link(app: &AppHandle, raw: &str) {
 }
 
 struct SidecarState(Mutex<Option<sidecar::Sidecar>>);
+
+/// 正常停掉核心服务(退出与安装更新前用);已经停了就什么也不做。
+fn stop_core(app: &AppHandle) {
+    if let Some(state) = app.try_state::<SidecarState>() {
+        if let Some(sc) = state.0.lock().unwrap().take() {
+            sc.stop();
+        }
+    }
+}
 
 /// 托盘与对话框文案(M12:中文为默认,英文用户保留英文)。
 struct Texts {
@@ -134,6 +144,8 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         // 系统通知:只通过 desktop_notify 命令用 Rust 接口发,网页没有插件自己的 JS 权限
         .plugin(tauri_plugin_notification::init())
+        // 自动更新:只信任 tauri.conf.json 里业主公钥签过的包(ADR 0044 第 7 节)
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
         .plugin(
@@ -175,16 +187,30 @@ fn main() {
             let quit = MenuItem::with_id(app, "quit", text.quit, true, None::<&str>)?;
             let autostart_enabled = app.autolaunch().is_enabled().unwrap_or(false);
             let autostart = CheckMenuItem::with_id(app, "autostart", text.autostart, true, autostart_enabled, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&show, &autostart, &quit])?;
+            let update_text = if text.quit == TEXTS_EN.quit { &updater::UPDATE_TEXTS_EN } else { &updater::UPDATE_TEXTS_ZH };
+            let check_update = MenuItem::with_id(app, "check-update", update_text.menu_check, true, None::<&str>)?;
+            let auto_update = CheckMenuItem::with_id(
+                app,
+                "auto-update",
+                update_text.menu_auto,
+                true,
+                updater::auto_check_enabled(app.handle()),
+                None::<&str>,
+            )?;
+            let menu = Menu::with_items(app, &[&show, &autostart, &check_update, &auto_update, &quit])?;
             let mut tray = TrayIconBuilder::new()
                 .tooltip("FatCat-AI")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
-                .on_menu_event(|app, event| match event.id.as_ref() {
+                .on_menu_event(move |app, event| match event.id.as_ref() {
                     "show" => show_main(app),
                     "autostart" => {
                         let launch = app.autolaunch();
                         let _ = if launch.is_enabled().unwrap_or(false) { launch.disable() } else { launch.enable() };
+                    }
+                    "check-update" => updater::check_now(app, update_text, stop_core),
+                    "auto-update" => {
+                        let _ = updater::toggle_auto_check(app);
                     }
                     "quit" => app.exit(0),
                     _ => {}
@@ -200,6 +226,8 @@ fn main() {
                 tray = tray.icon(icon.clone());
             }
             tray.build(app)?;
+
+            updater::schedule_startup_check(app.handle(), update_text, stop_core);
 
             // 快捷键被别的程序占用时注册会失败:不影响其余功能。
             let _ = app.global_shortcut().register(quick_ask_shortcut);
@@ -229,11 +257,7 @@ fn main() {
             if let Some(browser) = app.try_state::<browser::BrowserState>() {
                 browser::close_session(app, &browser);
             }
-            if let Some(state) = app.try_state::<SidecarState>() {
-                if let Some(sc) = state.0.lock().unwrap().take() {
-                    sc.stop();
-                }
-            }
+            stop_core(app);
         }
     });
 }

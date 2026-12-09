@@ -51,6 +51,16 @@ Done by the owner after `release/v1.0.0` is merged:
 
 4. In Actions, wait until both `Release image` and `Desktop release` succeed (the arm64 image can take more than an hour).
 5. A package pushed to GHCR for the first time is private: GitHub profile → Packages → `fatcat-ai` → Package settings → Change visibility → **Public**. Then check from any machine with `docker pull ghcr.io/codinglossy/fatcat-ai:1.0.0`.
-6. Open the draft Release `v1.0.0`: check the notes, the installers for all three systems, `SHA256SUMS` and `SHA256SUMS.cosign.bundle` → **Publish release**.
-7. If something goes wrong: while the image has not been pushed yet, delete the tag (`git push origin :refs/tags/v1.0.0` and locally `git tag -d v1.0.0`), fix it and tag again. **Once the image or the Release is published, do not move the tag**; release 1.0.1 instead.
-8. If only the `draft GitHub Release` job failed (the image is already on GHCR), do not re-run it: a re-run uses the workflow and scripts of the tagged commit. Update the notes of the draft from an up-to-date `main` instead: `node scripts/release-notes.mjs 1.0.0 > notes.md && gh release edit v1.0.0 --notes-file notes.md`. The release notes keep whole `###` subsections of the CHANGELOG section up to about 100,000 bytes (GitHub allows 125,000 characters) and link to the full CHANGELOG for the rest; 1.0.0 contains the whole history, so it is cut.
+6. Sign the desktop update on your own computer (since 1.1; ADR 0044 "自动更新" supplement). The update-signing private key stays on your machine and is never put in the repository or GitHub Secrets (`pnpm check:workflow-secrets` enforces this):
+
+   ```bash
+   gh release download vX.Y.Z --dir release-vX.Y.Z --repo CodingLossy/FatCat-AI
+   node apps/desktop/scripts/sign-update.mjs release-vX.Y.Z --key <path to your private key> --tag vX.Y.Z
+   gh release upload vX.Y.Z release-vX.Y.Z/*.sig release-vX.Y.Z/latest.json --repo CodingLossy/FatCat-AI
+   ```
+
+   The script signs the Windows NSIS installer (`*-setup.exe`), the AppImage and the macOS `*.app.tar.gz` (it asks for the key password), and writes `latest.json`. Installed desktop apps only read `latest.json` from the latest published (non-draft, non-prerelease) Release, so nothing reaches users before step 7. Lost key: users cannot update automatically any more; generate a new pair, put the new public key in `tauri.conf.json`, and tell users to install that release by hand once.
+
+7. Open the draft Release `v1.0.0`: check the notes, the installers for all three systems, `SHA256SUMS` and `SHA256SUMS.cosign.bundle` → **Publish release**.
+8. If something goes wrong: while the image has not been pushed yet, delete the tag (`git push origin :refs/tags/v1.0.0` and locally `git tag -d v1.0.0`), fix it and tag again. **Once the image or the Release is published, do not move the tag**; release 1.0.1 instead.
+9. If only the `draft GitHub Release` job failed (the image is already on GHCR), do not re-run it: a re-run uses the workflow and scripts of the tagged commit. Update the notes of the draft from an up-to-date `main` instead: `node scripts/release-notes.mjs 1.0.0 > notes.md && gh release edit v1.0.0 --notes-file notes.md`. The release notes keep whole `###` subsections of the CHANGELOG section up to about 100,000 bytes (GitHub allows 125,000 characters) and link to the full CHANGELOG for the rest; 1.0.0 contains the whole history, so it is cut.

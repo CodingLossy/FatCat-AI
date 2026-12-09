@@ -37,6 +37,7 @@ The signature proves that the checksum file was produced by this repository's re
 - The knowledge map has a "Sphere" view and the Memory page has a "Memory map".
 - The built-in browser panel (after you turn on "Let the assistant use the built-in browser" under Settings → Tools & Plugins → Browser): the assistant can open https pages, read their text and take screenshots. **Windows only**: the assistant can also list the buttons and fields on a page and click, fill in and submit forms; every step asks for your approval, cannot be remembered, and is limited to 8 per conversation turn; password, card-number and verification-code fields are never filled by the assistant. A bar above the panel shows while the assistant acts. (Translated by a model; to be proofread.)
 - System notifications: when the window is in the background, the app shows a system notification when an action needs your approval, the assistant has replied or a run failed (conversation content is never shown). Turn it off under Settings → Workbench → General → System notifications; it applies to this computer only. (Translated by a model; to be proofread.)
+- Automatic updates (from 1.1): 30 seconds after start the app checks GitHub Releases for a new version; if there is one it asks you first and only downloads and installs it if you agree. FatCat-AI closes while it installs; your data is not touched. Updates must carry the project's signature or they are not installed. The tray menu has "Check for updates" and a "Check for updates automatically" switch (when off, the app does not go online to check). 1.0.0 does not have this, so install the next version by hand once. (Translated by a model; to be proofread.)
 
 ## 4. Where the data is
 
@@ -52,4 +53,4 @@ On Windows the web view (WebView2) keeps its cache in `%LOCALAPPDATA%\ai.fatcat.
 
 ## 5. Not available yet
 
-Automatic updates (they need an update-signing key first), file drop, the connect-to-a-remote-server mode, and storing API keys in the system keychain.
+File drop, the connect-to-a-remote-server mode, and storing API keys in the system keychain.

@@ -101,3 +101,40 @@ export function checkDesktopVersion({ packageVersion, cargoVersion, tag = '' }) 
     }
     return errors;
 }
+
+/**
+ * 自动更新用的安装包(ADR 0044「补充:自动更新」):文件名 → updater 的平台键。
+ * Windows 用 NSIS 安装器,Linux 用 AppImage,macOS 用发布流程打的 `.app.tar.gz`(名字里带架构)。
+ * 其他格式(msi、dmg、deb、rpm)不参与自动更新,返回 null。
+ */
+export function updaterPlatform(name) {
+    const n = name.toLowerCase();
+    if (n.endsWith('-setup.exe')) return n.includes('arm64') ? 'windows-aarch64' : 'windows-x86_64';
+    if (n.endsWith('.appimage')) return n.includes('aarch64') || n.includes('arm64') ? 'linux-aarch64' : 'linux-x86_64';
+    if (n.endsWith('.app.tar.gz')) {
+        if (n.includes('aarch64') || n.includes('arm64')) return 'darwin-aarch64';
+        if (n.includes('x86_64') || n.includes('x64')) return 'darwin-x86_64';
+    }
+    return null;
+}
+
+/**
+ * 生成 GitHub Releases 上的 latest.json。entries:[{ file, signature }],signature 是 `tauri signer sign`
+ * 写出的 .sig 文件内容。同一平台出现两次、签名为空、没有任何平台都算错误(宁可不发,也不发错的)。
+ */
+export function latestJson({ version, notes = '', pubDate, repository, tag, entries }) {
+    if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/.test(version)) throw new Error(`bad version: ${version}`);
+    const platforms = {};
+    for (const { file, signature } of entries) {
+        const platform = updaterPlatform(file);
+        if (!platform) continue;
+        if (platforms[platform]) throw new Error(`two updater files for ${platform}`);
+        if (!signature || !signature.trim()) throw new Error(`missing signature for ${file}`);
+        platforms[platform] = {
+            signature: signature.trim(),
+            url: `https://github.com/${repository}/releases/download/${tag}/${encodeURIComponent(file)}`,
+        };
+    }
+    if (Object.keys(platforms).length === 0) throw new Error('no updater files found');
+    return { version, notes, pub_date: pubDate, platforms };
+}
