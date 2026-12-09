@@ -12,6 +12,7 @@ mod browser_policy;
 mod browser_windows;
 mod deeplink;
 mod open_policy;
+mod page_actions;
 mod sidecar;
 mod system_open;
 
@@ -116,6 +117,8 @@ fn main() {
             browser::browser_set_visible,
             browser::browser_close,
             browser::browser_screenshot,
+            page_actions::browser_snapshot,
+            page_actions::browser_act,
             system_open::system_open,
         ])
         // 第二次启动(含 Windows / Linux 上点深链接)只把参数交给已运行的实例。

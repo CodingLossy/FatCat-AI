@@ -11,7 +11,15 @@ import {
     type ClientCallResult,
     type ClientCapabilities,
 } from '@fatcat-ai/shared';
-import { BrowserError, type BrowserHost, type OpenHost, type ScreenshotImage, SystemOpenError } from '@fatcat-ai/tools';
+import {
+    BrowserActionError,
+    type BrowserActionHost,
+    BrowserError,
+    type BrowserHost,
+    type OpenHost,
+    type ScreenshotImage,
+    SystemOpenError,
+} from '@fatcat-ai/tools';
 
 /** 一次调用最长等多久(毫秒)。ADR:默认 30 秒;截图要先加载页面,给 20 秒。 */
 export const CLIENT_CALL_TIMEOUT_MS = 20_000;
@@ -28,11 +36,15 @@ export type CompleteOutcome = 'ok' | 'not_found' | 'conflict';
 /** 一次调用除了 id 和过期时间之外的内容(按工具区分)。 */
 export type ClientCallRequest =
     | Pick<Extract<ClientCall, { tool: 'browser.screenshot' }>, 'tool' | 'url'>
-    | Pick<Extract<ClientCall, { tool: 'system.open' }>, 'tool' | 'target'>;
+    | Pick<Extract<ClientCall, { tool: 'system.open' }>, 'tool' | 'target'>
+    | Pick<Extract<ClientCall, { tool: 'browser.snapshot' }>, 'tool' | 'url'>
+    | Omit<Extract<ClientCall, { tool: 'browser.act' }>, 'callId' | 'expiresAt'>;
 
-/** 这个工具需要连接声明哪项能力。 */
+/** 这个工具需要连接声明哪项能力。快照与动作只发给声明了 actions 的连接(旧桌面客户端不认识这两种帧)。 */
 function capable(caps: ClientCapabilities, tool: ClientCall['tool']): boolean {
-    return tool === 'system.open' ? caps.open === true : caps.browser;
+    if (tool === 'system.open') return caps.open === true;
+    if (tool === 'browser.snapshot' || tool === 'browser.act') return caps.browser && caps.actions === true;
+    return caps.browser;
 }
 
 /** 失败时用哪种错误:浏览器截图沿用 BrowserError,system.open 用 SystemOpenError。 */
@@ -40,6 +52,7 @@ function failure(tool: ClientCall['tool'], message: string, code: string): Error
     if (tool === 'system.open') {
         return new SystemOpenError(message, code === 'browser_unavailable' ? 'desktop_unavailable' : code);
     }
+    if (tool === 'browser.snapshot' || tool === 'browser.act') return new BrowserActionError(message, code);
     return new BrowserError(message, code);
 }
 
@@ -214,6 +227,38 @@ export function createClientOpenHost(calls: ClientCalls): OpenHost {
                 );
             }
             if (!('opened' in result)) throw new SystemOpenError('the desktop app gave an unexpected answer', 'failed');
+        },
+    };
+}
+
+/** 快照与动作的失败码 → 工具错误码。 */
+const ACTION_FAILURES: Record<string, string> = {
+    ...FAILURE_CODES,
+    stale_snapshot: 'stale_snapshot',
+    refused: 'refused',
+};
+
+/** 宿主适配器:把 browser.snapshot / click / fill / submit 交给本人已连接、声明了 actions 的桌面客户端(ADR 0046 第 22 节)。 */
+export function createClientActionHost(calls: ClientCalls): BrowserActionHost {
+    const fail = (result: Extract<ClientCallResult, { ok: false }>, what: string) =>
+        new BrowserActionError(
+            result.message ?? `the desktop app could not ${what} (${result.code})`,
+            ACTION_FAILURES[result.code] ?? 'browser_unavailable',
+        );
+    return {
+        async snapshot(url, signal, context) {
+            const result = await calls.request(context.ownerId, { tool: 'browser.snapshot', url }, { signal });
+            if (!result.ok) throw fail(result, 'read the page');
+            if (!('snapshot' in result))
+                throw new BrowserActionError('the desktop app gave no snapshot', 'browser_unavailable');
+            return result.snapshot;
+        },
+        async act(request, signal, context) {
+            const result = await calls.request(context.ownerId, { tool: 'browser.act', ...request }, { signal });
+            if (!result.ok) throw fail(result, `${request.action} on the page`);
+            if (!('acted' in result))
+                throw new BrowserActionError('the desktop app gave an unexpected answer', 'browser_unavailable');
+            return { url: result.url };
         },
     };
 }

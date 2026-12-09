@@ -165,3 +165,92 @@ describe('服务器请求的截图', () => {
         expect(asked).toBe(1);
     });
 });
+
+describe('服务器请求的页面快照与动作(ADR 0046 第 22 节)', () => {
+    const view = () => ({ x: 0, y: 0, width: 300, height: 200 });
+    const snap = {
+        snapshotId: 'abc123',
+        url: 'https://a.example/form',
+        title: 'Form',
+        elements: [{ ref: 'e1', role: 'button', name: 'Send', sensitive: false, offscreen: false, submits: true }],
+        text: 'hello',
+        truncated: false,
+    };
+    function setup(handlers: Record<string, (args?: Record<string, unknown>) => unknown>) {
+        const calls: Array<[string, Record<string, unknown> | undefined]> = [];
+        const controller = new BrowserController(
+            (command, args) => {
+                calls.push([command, args]);
+                const handler = handlers[command];
+                try {
+                    return Promise.resolve(handler ? handler(args) : undefined);
+                } catch (error) {
+                    return Promise.reject(error);
+                }
+            },
+            { loadTimeoutMs: 5000, viewTimeoutMs: 5000 },
+        );
+        controller.attachView(view);
+        return { controller, calls };
+    }
+
+    it('快照:先导航到地址并等加载完成;壳的回答按协议校验,不合格的算失败', async () => {
+        const answers: unknown[] = [snap, { ...snap, elements: [{ ref: 'x1' }] }];
+        const { controller, calls } = setup({
+            browser_open: () => 'https://a.example/form',
+            browser_snapshot: () => answers.shift(),
+        });
+        const pending = controller.snapshot('https://a.example/form');
+        setTimeout(() => controller.handleEvent({ type: 'loaded', url: 'https://a.example/form' }), 5);
+        await expect(pending).resolves.toEqual({ ok: true, snapshot: snap });
+        // 已经在这一页:不再导航
+        await expect(controller.snapshot('https://a.example/form#top')).resolves.toEqual({ ok: false, code: 'failed' });
+        expect(calls.filter(([c]) => c === 'browser_open')).toHaveLength(1);
+    });
+
+    it('动作:面板不在快照时的地址就不动手;执行期间显示提示条;壳的拒绝变成稳定的失败码', async () => {
+        const acting: boolean[] = [];
+        const results: Array<() => unknown> = [
+            () => undefined,
+            () => {
+                throw 'stale_snapshot';
+            },
+            () => {
+                throw 'refused';
+            },
+        ];
+        const { controller, calls } = setup({
+            browser_open: () => 'https://a.example/form',
+            browser_act: () => {
+                acting.push(controller.getState().acting);
+                return results.shift()!();
+            },
+        });
+        const request = { url: 'https://a.example/form', snapshotId: 'abc123', ref: 'e1', action: 'click' } as const;
+        await expect(controller.act(request)).resolves.toEqual({ ok: false, code: 'stale_snapshot' });
+        expect(calls).toHaveLength(0);
+
+        const opened = controller.go('https://a.example/form');
+        await opened;
+        controller.handleEvent({ type: 'loaded', url: 'https://a.example/form' });
+        await expect(controller.act({ ...request, action: 'fill', ref: 'e2', value: 'hi' })).resolves.toEqual({
+            ok: true,
+            acted: true,
+            url: 'https://a.example/form',
+        });
+        expect(calls.find(([c]) => c === 'browser_act')?.[1]).toEqual({
+            snapshotId: 'abc123',
+            target: 'e2',
+            action: 'fill',
+            value: 'hi',
+        });
+        await expect(controller.act(request)).resolves.toEqual({ ok: false, code: 'stale_snapshot' });
+        await expect(controller.act(request)).resolves.toEqual({ ok: false, code: 'refused' });
+        expect(acting).toEqual([true, true, true]);
+        expect(controller.getState().acting).toBe(false);
+        // 换了页面之后旧快照的动作不执行
+        controller.handleEvent({ type: 'navigating', url: 'https://b.example/' });
+        await expect(controller.act(request)).resolves.toEqual({ ok: false, code: 'stale_snapshot' });
+        expect(calls.filter(([c]) => c === 'browser_act')).toHaveLength(3);
+    });
+});

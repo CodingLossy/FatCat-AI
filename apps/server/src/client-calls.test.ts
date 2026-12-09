@@ -5,7 +5,7 @@
 import type { ClientCall, ClientCallResult } from '@fatcat-ai/shared';
 import type { ToolContext } from '@fatcat-ai/tools';
 import { afterEach, describe, expect, it } from 'vitest';
-import { ClientCalls, createClientBrowserHost, createClientOpenHost } from './client-calls.js';
+import { ClientCalls, createClientActionHost, createClientBrowserHost, createClientOpenHost } from './client-calls.js';
 import { createTestServer, jsonBody, sessionFrom, TEST_PASSWORD, type TestServer } from './test-helpers.js';
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]).toString('base64');
@@ -208,5 +208,80 @@ describe('system.open 的宿主适配器(ADR 0046 第 5 节)', () => {
             .declare({ browser: false, open: true });
         await expect(host.open(target, never, context)).rejects.toMatchObject({ code: 'blocked' });
         await expect(host.open(target, never, context)).rejects.toMatchObject({ code: 'failed' });
+    });
+});
+
+describe('页面快照与动作的宿主适配器(ADR 0046 第 22 节)', () => {
+    const snapshot = {
+        snapshotId: 'f0123456789abcde',
+        url: 'https://a.example/form',
+        title: 'Form',
+        elements: [],
+        text: 'hello',
+        truncated: false,
+    };
+
+    it('只发给声明了 actions 的连接;只声明了浏览器的旧客户端收不到', async () => {
+        const calls = new ClientCalls();
+        const { seen: old } = desktop(calls, 'o1', () => ({ ok: true, snapshot }));
+        const host = createClientActionHost(calls);
+        await expect(host.snapshot('https://a.example/form', never, context)).rejects.toMatchObject({
+            code: 'browser_unavailable',
+        });
+        expect(old).toHaveLength(0);
+
+        const seen: ClientCall[] = [];
+        calls
+            .register('o1', {
+                send: (call) => {
+                    seen.push(call);
+                    const result: ClientCallResult =
+                        call.tool === 'browser.snapshot'
+                            ? { ok: true, snapshot }
+                            : { ok: true, acted: true, url: 'https://a.example/done' };
+                    queueMicrotask(() => calls.complete('o1', call.callId, result));
+                },
+            })
+            .declare({ browser: true, actions: true });
+        await expect(host.snapshot('https://a.example/form', never, context)).resolves.toMatchObject({
+            snapshotId: snapshot.snapshotId,
+        });
+        const request = {
+            url: 'https://a.example/form',
+            snapshotId: snapshot.snapshotId,
+            ref: 'e3',
+            action: 'fill',
+            value: 'x',
+        } as const;
+        await expect(host.act(request, never, context)).resolves.toEqual({ url: 'https://a.example/done' });
+        expect(seen[1]).toMatchObject({ tool: 'browser.act', ...request });
+        expect(old).toHaveLength(0);
+    });
+
+    it('壳报告快照过期或拒绝时原样成为工具错误;答非所问时不可用', async () => {
+        const calls = new ClientCalls();
+        const answers: ClientCallResult[] = [
+            { ok: false, code: 'stale_snapshot' },
+            { ok: false, code: 'refused', message: 'sensitive field' },
+            png(),
+        ];
+        calls
+            .register('o1', {
+                send: (call) => queueMicrotask(() => calls.complete('o1', call.callId, answers.shift()!)),
+            })
+            .declare({ browser: true, actions: true });
+        const host = createClientActionHost(calls);
+        const request = {
+            url: 'https://a.example/',
+            snapshotId: 'f0123456789abcde',
+            ref: 'e1',
+            action: 'click',
+        } as const;
+        await expect(host.act(request, never, context)).rejects.toMatchObject({ code: 'stale_snapshot' });
+        await expect(host.act(request, never, context)).rejects.toMatchObject({
+            code: 'refused',
+            message: 'sensitive field',
+        });
+        await expect(host.act(request, never, context)).rejects.toMatchObject({ code: 'browser_unavailable' });
     });
 });
