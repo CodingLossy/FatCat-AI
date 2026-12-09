@@ -1301,6 +1301,9 @@ export const en: Record<Key, string> = {
     'settings.browser': 'Built-in browser',
     'settings.browserEnabled': 'Let the assistant use the built-in browser',
     'settings.browserNote': 'The first visit to a new site in each conversation needs your approval.',
+    'settings.desktopNotifications': 'System notifications',
+    'settings.desktopNotificationsHint':
+        'When the window is in the background, show a system notification when an action needs your approval, the assistant has replied or a run failed. Notifications never show conversation content. Applies to this computer only.',
     'settings.item.market': 'Plugin market',
     'settings.item.account': 'Account & devices',
     'settings.item.secrets': 'Secrets',

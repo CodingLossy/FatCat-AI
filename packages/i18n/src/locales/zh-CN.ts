@@ -1215,6 +1215,9 @@ export const zh = {
     'settings.browser': '内置浏览器',
     'settings.browserEnabled': '允许助手使用内置浏览器',
     'settings.browserNote': '每个会话首次访问新网站时需要你批准。',
+    'settings.desktopNotifications': '系统通知',
+    'settings.desktopNotificationsHint':
+        '窗口不在前台时,有操作等你批准、助手回复好了或运行失败会弹出系统通知。通知里不显示对话内容。只对这台电脑生效。',
     'settings.item.market': '插件市场',
     'settings.item.account': '账户与设备',
     'settings.item.secrets': '密钥',

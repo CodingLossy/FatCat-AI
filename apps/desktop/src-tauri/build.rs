@@ -17,6 +17,8 @@ const BROWSER_COMMANDS: &[&str] = &[
     "browser_act",
     // system.open(ADR 0046 第 5 节):核心校验、用户逐次批准之后才会被调用,壳再检查一次
     "system_open",
+    // 系统通知(ADR 0044「补充:系统通知」):文字由壳生成,同一种至少间隔 5 秒
+    "desktop_notify",
 ];
 
 fn main() {
