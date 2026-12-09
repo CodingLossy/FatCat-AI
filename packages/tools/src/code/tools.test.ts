@@ -66,12 +66,17 @@ beforeAll(() => {
     );
     writeFileSync(join(repo, 'scripts', 'fail.js'), 'console.error("boom"); process.exit(3);\n');
     writeFileSync(join(repo, 'scripts', 'loud.js'), 'for (let i = 0; i < 20000; i++) console.log("line " + i);\n');
-    // 先起一个孙进程,1.5 秒后写文件;整个进程树被结束时这个文件不会出现
+    // 先起一个孙进程,1.5 秒后写文件;整个进程树被结束时这个文件不会出现。
+    // 孙进程起来后写 <flag>.started:测试要等它出现再结束进程树,否则在慢机器上可能撞上
+    // "子进程正在创建孙进程"的瞬间,taskkill /T 的快照里还没有孙进程
     writeFileSync(
         join(repo, 'scripts', 'slow.js'),
         'const { spawn } = require("node:child_process");\n' +
+            'const fs = require("node:fs");\n' +
+            'const flag = process.argv[2];\n' +
             'spawn(process.execPath, ["-e", "setTimeout(() => require(\\"node:fs\\").writeFileSync(process.argv[1], \\"x\\"), 1500)", ' +
-            'process.argv[2]], { stdio: "ignore" });\nsetTimeout(() => {}, 60000);\n',
+            'flag], { stdio: "ignore" }).on("spawn", () => fs.writeFileSync(flag + ".started", "x"));\n' +
+            'setTimeout(() => {}, 60000);\n',
     );
     git(outsideRepo, 'init', '-q');
 });
@@ -645,11 +650,15 @@ describe('code.run(ADR 0049 第 3.4 节)', { timeout: TIMEOUT }, () => {
     it('取消运行时结束整个进程树(孙进程也不再写文件)', async () => {
         const flag = join(base, 'cancel.flag');
         const controller = new AbortController();
-        setTimeout(() => controller.abort(), 500);
+        const started = (async () => {
+            while (!existsSync(`${flag}.started`)) await new Promise((r) => setTimeout(r, 25));
+            controller.abort();
+        })();
         const out = await run({ project: 'p1', command: 'slow', args: [flag] }, tools(), {
             ...ctx,
             signal: controller.signal,
         });
+        await started;
         expect(out.cancelled).toBe(true);
         await new Promise((r) => setTimeout(r, 2500));
         expect(existsSync(flag)).toBe(false);
@@ -657,8 +666,10 @@ describe('code.run(ADR 0049 第 3.4 节)', { timeout: TIMEOUT }, () => {
 
     it('超时同样结束进程树,并在结果里标明', async () => {
         const flag = join(base, 'timeout.flag');
-        const out = await run({ project: 'p1', command: 'slow', args: [flag] }, tools({ minuteMs: 500 }));
+        // 1.5 秒超时:孙进程比计时晚起,它要写文件的时间一定在超时之后
+        const out = await run({ project: 'p1', command: 'slow', args: [flag] }, tools({ minuteMs: 1500 }));
         expect(out.timedOut).toBe(true);
+        expect(existsSync(`${flag}.started`)).toBe(true);
         await new Promise((r) => setTimeout(r, 2500));
         expect(existsSync(flag)).toBe(false);
     });
