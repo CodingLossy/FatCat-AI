@@ -167,6 +167,10 @@ export function settingsRoutes(deps: {
                         mcpServers: repos.mcpServers.list(ownerId),
                         plugins: deps.pluginDomains?.(ownerId) ?? [],
                         pluginMarkets: deps.pluginMarkets?.(ownerId) ?? [],
+                        push: {
+                            enabled: repos.settings.get(ownerId).push?.enabled === true,
+                            endpoints: repos.settings.pushSubscriptions(ownerId).map((s) => s.endpoint),
+                        },
                     },
                     deps.log,
                 ),

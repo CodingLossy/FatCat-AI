@@ -1,6 +1,6 @@
 # ADR 0033 · 定时任务:任务模型与通用调度器
 
-- 状态:提议(M6 PR 2 `feat/scheduler-core`;含数据库迁移 0016,待业主确认)
+- 状态:已实施(2026-12-09 核对计划时确认实现已合并到 `main`)。原状态:提议(M6 PR 2 `feat/scheduler-core`;含数据库迁移 0016,待业主确认)
 - 日期:2026-11-16
 - 相关:M6 方案(`docs/milestones/M6-plan.md`)第 2、3、8 节;ADR 0004(API 约定)、ADR 0007 第 5.7 节(维护任务)、ADR 0010(审批)、ADR 0018(内存预算)、ADR 0023(用户时区)、ADR 0030(`/api/v1` 冻结后的增量规则)
 - 契约代码:`packages/shared/src/tasks.ts`;存储 `packages/storage/src/tasks.ts`;调度器 `apps/server/src/scheduler/`

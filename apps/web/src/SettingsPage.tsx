@@ -39,6 +39,7 @@ import { ConfigTransferSection } from './ConfigTransferSection.js';
 import { SecretsSection } from './SecretsSection.js';
 import { useIsAdmin } from './role.js';
 import { DevicesSection } from './DevicesSection.js';
+import { PushSection } from './PushSection.js';
 import { TotpSection } from './TotpSection.js';
 import { AccountsSection } from './AccountsSection.js';
 import { ThemePicker } from './ThemePicker.js';
@@ -46,6 +47,8 @@ import { CodeProjects } from './CodeProjects.js';
 import { SkillsSettings } from './SkillsSettings.js';
 import { Segmented, SettingsGroup, Switch } from './controls.js';
 import { TimeZoneSetting } from './TimeZoneSetting.js';
+import { shellInvoke } from './browser-panel.js';
+import { notificationsEnabled, setNotificationsEnabled } from './desktop-notify.js';
 
 const PURPOSES: ModelPurpose[] = ['chat', 'cheap', 'stt', 'tts'];
 
@@ -391,6 +394,9 @@ export function SettingsPage({ settings, onSettings }: { settings: Settings; onS
     const [view, setView] = useState<SettingsView>(loadView);
     /** 自动抽取开关保存期间禁用,避免连点发出相互覆盖的请求。 */
     const [savingAutoExtract, setSavingAutoExtract] = useState(false);
+    // 系统通知的开关只在桌面壳里显示,存在本机(ADR 0044「补充:系统通知」)
+    const [desktop] = useState(() => shellInvoke() !== null);
+    const [desktopNotify, setDesktopNotify] = useState(() => notificationsEnabled());
 
     const show = (section: SettingsSectionId, item?: string) => {
         const next = resolveView(section, item);
@@ -514,6 +520,18 @@ export function SettingsPage({ settings, onSettings }: { settings: Settings; onS
                                     void update({ memory: { autoExtract } }).finally(() => setSavingAutoExtract(false));
                                 }}
                             />
+                            {desktop ? (
+                                <Switch
+                                    name="desktopNotifications"
+                                    label={t('settings.desktopNotifications')}
+                                    hint={t('settings.desktopNotificationsHint')}
+                                    checked={desktopNotify}
+                                    onChange={(on) => {
+                                        setNotificationsEnabled(on);
+                                        setDesktopNotify(on);
+                                    }}
+                                />
+                            ) : null}
                         </SettingsGroup>
                     </>
                 );
@@ -651,6 +669,12 @@ export function SettingsPage({ settings, onSettings }: { settings: Settings; onS
                     <>
                         <TotpSection />
                         <DevicesSection />
+                        <PushSection
+                            enabled={settings.push?.enabled === true}
+                            onToggle={async (enabled) => {
+                                await update({ push: { enabled } });
+                            }}
+                        />
                         <AccountsSection />
                     </>
                 );

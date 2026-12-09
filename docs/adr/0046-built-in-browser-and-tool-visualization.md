@@ -297,3 +297,32 @@ M12 **不包含**任何合成鼠标或键盘输入、或在浏览器面板之外
 - **其他**:RUNNING TOOLS 铺满宽度放在上面,没有工具时不占地方;球约占一半宽度;搜索全屏;触控目标 44px;顶部、底部、两侧都按安全区留白;设置卡片单列;知识页在手机上保留胶囊(菜单入口),星图从胶囊下面开始。
 - **粒子数**:`initialQuality` 多一个参数(屏幕短边),短边小于 600px 的手机和低端设备一样从 60% 起步,之后照常按帧时间调整。
 - **PWA**:`<meta name="theme-color">` 跟着主题的 `--bg` 变(手机状态栏和独立窗口颜色随主题),iOS 状态栏用 `black-translucent` 配合安全区。离线缓存、配对和 service worker 不变。
+
+## 22. 补充:点击、填写、提交(`feat/browser-actions`,2026-12-09)
+
+业主 2026-12-09 要求把推迟的项补完。第 14 节推荐先在真机上确认面板再做本节;本 PR 照第 4 节实现,**壳的部分只能在 Windows 真机上验证**,列在 PR 的清单里。
+
+**快照怎么交回壳(第 3.4 节的可行性问题)。** 不注入初始化脚本,不加任何页面可见的通道:壳用平台接口在页面里执行一段固定的只读脚本并直接拿回返回值。实现用 Tauri 的 `Webview::eval_with_callback`,在 Windows 上就是 WebView2 的 `ExecuteScript`(完成回调里拿到 JSON 结果);脚本是 `apps/desktop/src-tauri/src/page_actions.js`,参数在壳里校验后以 JSON 字面量拼进去;页面看不到、也调不到这个通道。脚本本身运行在页面的环境里,恶意页面可以改写 DOM 原型让快照说谎,最多误导模型,而每个动作仍要用户审批(第 4 节)。macOS(`evaluateJavaScript`)需要在 Mac 上编译验证,本 PR 返回 `unsupported`,与截图相同;Linux 面板本来就不支持。
+
+**元素引用与快照 id(第 4.4 节)。** 脚本按文档顺序收集可见的可交互元素(链接、按钮、输入框、多选 / 单选、下拉、文本区域、`role=button|link|checkbox|…`),编号 `e1…`,跳过 `display:none`、`visibility:hidden`、透明度低于 0.05、零尺寸、`aria-hidden`、`inert` 的元素;最多 800 个。快照 id 是对「网址 + 元素列表(角色、名字、类型、表单)」算出的两个 32 位 FNV-1a 拼成的串:不是安全边界,只用来发现页面变了。核心只接受当前会话**最近一次**快照的 id 与其中存在的引用;壳在动手前用同一段脚本重算,网址或 id 不同时返回 `stale_snapshot`,不动手。没有 CSS 选择器参数,也没有 `evaluate` 工具。
+
+**工具(都在 `browser.*` 的设置开关之后)。**
+
+| 工具               | 风险       | 说明                                                                                                                         |
+| ------------------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `browser.snapshot` | `read`     | 让面板加载当前页(`browser.open` 打开的那一页),返回不可信块:标题、元素清单(`e12 button "发送"`)和可见文字(最多 24,000 字符)。 |
+| `browser.click`    | `external` | 每次审批,永不预授权(`forceApproval`)。会提交表单的按钮拒绝,要求用 `browser.submit`。                                         |
+| `browser.fill`     | `external` | 同上。值最多 2,000 字符;只能填文本框、文本区域、下拉。                                                                       |
+| `browser.submit`   | `external` | 同上。审批卡片列出表单目标主机和字段名。                                                                                     |
+
+**模型永远不能填(第 4.3 节)。** `type=password|file|hidden`、`autocomplete` 为 `cc-*`、`one-time-code`、`current-password`、`new-password`,或名字 / 标签匹配黑名单(password、密码、验证码、CVV、card number、银行卡、passcode、PIN、安全码)的字段:核心在审批之前拒绝(`sensitive_field`),壳在动手前再查一次。快照里这些字段的值从不返回(脚本本来就不读任何字段的值)。
+
+**警示(第 4.2 节,只提示不拦截)。** 表单目标主机与页面主机不同(`form_cross_host`)、元素在屏幕外(`element_offscreen`)、填写的值像密钥(`value_looks_secret`:长串无空格的字母数字或 `sk-` / `ghp_` 之类前缀)、页面文字里有「ignore previous / 忽略之前 / click / send / 点击 / 发送」这类指令性词语(`page_has_instructions`)。
+
+**限额(第 4.5 节)。** 与其他 `browser.*` 共用每次运行 40 次;每次运行最多 8 次动作审批请求,之后在审批之前拒绝(`action_limit`),让模型停下来向用户汇报;同时只执行一个动作;快照文字 24,000 字符、元素 800 个、名字 200 字符。
+
+**契约(增量,ADR 0030)。** `ClientCapabilities` 增加可选 `actions`(只有声明了它的桌面客户端才会收到下面两种帧,旧客户端收不到);`ClientCall` 增加 `browser.snapshot {url}` 与 `browser.act {url, snapshotId, ref, action, value?}`;`ClientCallResult` 增加 `{ok:true, snapshot}` 与 `{ok:true, acted:true, url}`;失败码增加 `stale_snapshot`、`refused`(放在单独的 oneOf 分支里,不改原有失败分支的形状,oasdiff 才认作增量)。快照结果不受 64 KiB 的统一上限约束,而是按字段上限(元素 800 个、文字 24,000 字符),仍在 2 MiB 的请求体上限之内。
+
+**界面。** 收到 `browser.act` 时把面板切到前台、确保页面是快照时的地址(不是就以 `stale_snapshot` 失败,不自动导航),交给壳执行;执行期间面板上方显示「AI 正在操作此页面」的提示条(界面里的普通元素,不注入页面,所以不是第 3.4 节设想的元素描边)。
+
+**未验证。** Windows 真机上 `ExecuteScript` 的结果格式、点击 / 填写对 React 等框架页面是否生效、焦点与滚动;macOS 与 Linux 不支持动作。

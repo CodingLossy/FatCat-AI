@@ -37,6 +37,7 @@ import type {
     PluginRuntimeRecord,
     PluginRuntimeSettings,
     NetIsolation,
+    NetIsolationKind,
 } from '@fatcat-ai/tools/plugins';
 import type { ItemProvider } from '@fatcat-ai/items';
 import type { MarketConfig } from '@fatcat-ai/tools/market';
@@ -133,7 +134,7 @@ export function samePermissions(a: PluginPermissions, b: PluginPermissions): boo
 export function protectionTable(
     platform: NodeJS.Platform = process.platform,
     unreviewed = true,
-    netIsolation: 'unshare' | 'sandbox-exec' | 'none' = 'none',
+    netIsolation: NetIsolationKind = 'none',
 ): PluginProtection[] {
     const direct: PluginProtection =
         netIsolation === 'none'
@@ -142,17 +143,23 @@ export function protectionTable(
                   level: 'layered',
                   detail: 'This platform cannot deny network access to the plugin process without extra privileges; network modules and sockets are blocked by a preload script, which is layered protection, not a guarantee.',
               }
-            : netIsolation === 'unshare'
+            : netIsolation === 'unshare-mount'
               ? {
                     key: 'direct-network',
-                    level: 'layered',
-                    detail: 'TCP/UDP and abstract sockets are denied by the operating system (empty Linux network namespace); local Unix socket files are blocked only by the preload script, which is layered protection.',
+                    level: 'enforced',
+                    detail: 'The operating system denies network access: the plugin runs in an empty Linux network namespace (no TCP/UDP or abstract sockets), and /tmp, /var/tmp, /run and /dev/shm are replaced by empty directories in its own mount namespace, so Unix socket files there (Docker, session bus, ssh-agent) cannot be reached. The startup probe checked this on this machine. The preload script stays as an extra layer.',
                 }
-              : {
-                    key: 'direct-network',
-                    level: 'layered',
-                    detail: 'A macOS sandbox profile denies network access; this has not been verified on a real Mac yet, and the preload script blocks network modules and sockets as layered protection.',
-                };
+              : netIsolation === 'unshare'
+                ? {
+                      key: 'direct-network',
+                      level: 'layered',
+                      detail: 'TCP/UDP and abstract sockets are denied by the operating system (empty Linux network namespace); local Unix socket files are blocked only by the preload script, which is layered protection.',
+                  }
+                : {
+                      key: 'direct-network',
+                      level: 'layered',
+                      detail: 'A macOS sandbox profile denies network access; this has not been verified on a real Mac yet, and the preload script blocks network modules and sockets as layered protection.',
+                  };
     const hostFiles: PluginProtection =
         platform === 'linux'
             ? {

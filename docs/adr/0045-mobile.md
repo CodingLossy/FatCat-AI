@@ -1,6 +1,6 @@
 # ADR 0045 · 移动端(M11)
 
-- 状态:提议(M11 方案,待业主审阅;未开始写代码)
+- 状态:已实施(M11 已实现,2026-12-09 核对计划时确认已合并到 `main`;Web Push 于 2026-12-09 补上,见文末实现记录;局域网访问文档仍未做,见 `ROADMAP.md`「以后」)。原状态:提议(M11 方案)。
 - 日期:2026-11-18
 - 相关:开发计划 M11 一节、6.1 节(Headless 核心与客户端 API)、第 10 节(零遥测);ADR 0004(API 约定)、ADR 0030(API v1 冻结)、ADR 0036(出站网络清单)、ADR 0044(桌面应用)、`docs/milestones/M11-plan.md`
 
@@ -109,3 +109,16 @@
 - 只有「连不上服务器」(`FatCatNetworkError`)才回落到缓存;401、404 等服务器的明确回答照常显示。离线启动需要同时有「记住的界面设置」(`localStorage`,只含主题、语言等,不含密钥)和非空的会话缓存,说明这台设备登录过;联网后 `online` 事件会重新确认登录状态。
 - 清空缓存的时机:浏览器登出、手机「退出此设备」,以及**服务器明确答复未登录**(`/auth/status` 返回未登录,或同步 / 会话列表返回 401,例如设备被吊销之后手机再联网打开一次)。连不上服务器不会清。清空时先让正在进行的同步停止写入(代数计数 + 取消检查)并等它结束,再清空,否则它的下一批会把数据写回去。一直离线的设备仍保留缓存(不加密),丢失手机的场景除了吊销还依赖手机锁屏;1.0 接受这一点,暂不加设置开关。
 - 设备令牌过期的特例:`/auth/status` 是公开端点,过期的设备 access 令牌得到的是 200「未登录」而不是 401,不会触发自动刷新。所以判断登录状态时(`auth-state.ts`),已配对的设备在「未登录」时先用 refresh 令牌换一次再判断;refresh 被服务器拒绝(设备已吊销)才清缓存,refresh 因网络问题失败则按离线处理。这样离线超过 15 分钟的手机恢复联网不会被误清缓存或送回登录页。
+
+### 实现记录:推送(`feat/web-push`,2026-12-09)
+
+业主 2026-12-09 要求把推迟的推送补上(M11 方案第 3 个问题按推荐:经浏览器厂商推送服务、默认关闭、只含通用文字)。
+
+- **不引入依赖**:负载加密按 RFC 8291(aes128gcm,单记录,不加填充),服务器身份按 RFC 8292(VAPID,ES256 JWT,`exp` 12 小时,`sub` 是项目源码地址,不含用户信息),全部用 `node:crypto`。单测对照 RFC 8291 附录 A 的测试向量逐字节一致。
+- **密钥**:第一次读 `/push/config`(推送已打开)或第一次发送时在本机生成 P-256 密钥对,私钥(32 字节 d 的 base64url)写进 `secrets.yaml` 的 `WEB_PUSH_VAPID_PRIVATE_KEY`(先备份、只改一行;开启加密时写进加密文件);公钥由私钥算出,不另存。写不进去(例如主密钥不可用)时接口回 503 `push_unavailable`。整个安装一把密钥,多个账户共用。
+- **订阅存放**:每个账户只有几台设备,订阅存在 `settings` 表的 `pushSubscriptions` 键下(与 `skillAgents` 一样不属于 Settings 字段,不出现在 `GET /settings`,也不进配置导出),**不需要迁移**。每个账户最多 20 条,同一 endpoint 只留一条。用设备令牌订阅时记下 `deviceId`,设备被吊销后读取与发送时都会剔除并删掉这条订阅。
+- **防 SSRF**:endpoint 由浏览器给出、请求由服务器发出,所以只接受 `fcm.googleapis.com`、`push.services.mozilla.com`、`push.apple.com`、`notify.windows.com` 及其子域名的 `https` 地址(不带账号密码、只用 443 端口);发送前再查一次;`redirect: 'error'`,10 秒超时。
+- **什么时候发**:事件总线上的 `approval-required`(深链 `/s/<sessionId>`,没有会话时 `/`,Urgency high)与用户任务一次运行成功或失败(深链 `/tasks`;系统任务不通知)。负载只有 `kind`、按账户语言的通用标题与正文、本站路径;不含审批摘要、工具名、任务名。TTL 1 小时。推送服务答复 404 / 410 的订阅删除,其他失败只记推送服务 origin 与状态码(endpoint 路径就是设备标识,不进日志)。
+- **接口**:`GET /push/config`、`GET /push/subscriptions`(只回 origin,不回 endpoint 与钥匙)、`POST /push/subscriptions`(推送关闭时 409 `push_disabled`,地址不在允许清单时 400 `push_endpoint_not_allowed`)、`DELETE /push/subscriptions/{id}`、`POST /push/test`。开关是 `settings.push.enabled`。都是 ADR 0030 允许的增量;`EgressCategory` 增加 `push`,外连清单每个推送服务 origin 一项,推送关闭时 `enabled: false`。
+- **service worker**:`push` 事件只显示负载里的通用文字,负载不是 JSON 或 url 不是本站路径时显示固定标题并回到首页;`notificationclick` 只打开本站路径(优先聚焦已打开的窗口)。
+- **真机项(业主)**:Android Chrome、iOS 16.4+ 主屏幕 Web App、桌面 Chrome / Edge / Firefox 实际收到通知;点开到对的页面;国内网络下 Google 推送服务的可达性;吊销设备后不再收到。

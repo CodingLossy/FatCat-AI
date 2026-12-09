@@ -226,6 +226,29 @@ export function pluginTargets(domains: readonly PluginEgressDomain[]): EgressTar
     }));
 }
 
+/**
+ * 浏览器推送服务(ADR 0045 第 5 节):每个推送服务的 origin 一项(同一服务的多台设备合并)。
+ * 推送关闭时仍列出已有订阅,enabled 为 false。
+ */
+export function pushTargets(push: { enabled: boolean; endpoints: readonly string[] }, log?: EgressLog): EgressTarget[] {
+    const seen = new Set<string>();
+    const drafts: Draft[] = [];
+    for (const endpoint of push.endpoints) {
+        const origin = normalizeOrigin(endpoint);
+        if (origin === null || seen.has(origin)) continue;
+        seen.add(origin);
+        drafts.push({
+            id: `push:${origin}`,
+            category: 'push',
+            label: new URL(origin).hostname,
+            address: origin,
+            source: { kind: 'push-service', id: origin },
+            enabled: push.enabled,
+        });
+    }
+    return finish(drafts, log);
+}
+
 export interface EgressInputs {
     profiles: readonly ModelProfileRecord[];
     voice: Pick<VoiceSettings, 'defaultSttProfileId' | 'defaultTtsProfileId'>;
@@ -235,6 +258,8 @@ export interface EgressInputs {
     plugins?: readonly PluginEgressDomain[];
     /** 插件市场的索引与下载主机(ADR 0040 第 5.3 节);市场关闭时为空。 */
     pluginMarkets?: readonly EgressTarget[];
+    /** Web Push:开关与已有订阅的 endpoint。 */
+    push?: { enabled: boolean; endpoints: readonly string[] };
 }
 
 /** GET /settings/egress-targets 的内容。当前没有更新检查,这一类不出现。 */
@@ -249,6 +274,7 @@ export function listEgressTargets(input: EgressInputs, log?: EgressLog): EgressT
             ...mcpTargets(input.mcpServers),
             ...pluginTargets(input.plugins ?? []),
             ...(input.pluginMarkets ?? []),
+            ...pushTargets(input.push ?? { enabled: false, endpoints: [] }, log),
         ],
     };
 }

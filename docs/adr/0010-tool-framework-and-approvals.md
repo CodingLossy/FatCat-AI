@@ -1,6 +1,6 @@
 # ADR 0010 · 工具框架与审批:风险分级、预授权、审批生命周期、审计
 
-- 状态:提议(M2 PR 1 `docs/m2-tool-contracts`,待业主审阅)
+- 状态:已实施(2026-12-09 核对计划时确认实现已合并到 `main`)。原状态:提议(M2 PR 1 `docs/m2-tool-contracts`,待业主审阅)
 - 日期:2026-11-04
 - 来源:开发计划第 7 节(安全模型)、第 8 节 M2;`docs/milestones/M2-plan.md` 第 2 节 PR 1 与第 6 节业主决定(2026-11-04 全部按建议确定);ADR 0004(API 约定)、ADR 0007(记忆)
 - 契约代码:`packages/shared/src/tools.ts`、`packages/shared/src/events.ts`、`packages/shared/src/sessions.ts`;实现在 PR 2 `feat/tool-registry`

@@ -2,6 +2,10 @@
 // Copyright (C) 2026 尹绪柏 (Theodore Yin)
 
 import type {
+    CreatePushSubscription,
+    PushConfig,
+    PushSubscription,
+    PushTestResult,
     AutoBackupSettings,
     ConfigExport,
     ConfigImportRequest,
@@ -338,6 +342,16 @@ export function createClient(options: ClientOptions) {
             revoke: (id: string) => t.json<void>(`/devices/${enc(id)}`, { method: 'DELETE' }),
             signOut: () => t.json<void>('/devices/self', { method: 'DELETE' }),
             events: () => t.json<Page<DeviceEvent>>('/devices/events'),
+        },
+
+        /** Web Push(ADR 0045 第 5 节):开关在 settings.push.enabled;订阅只接受已知的浏览器推送服务。 */
+        push: {
+            config: () => t.json<PushConfig>('/push/config'),
+            list: () => t.json<Page<PushSubscription>>('/push/subscriptions'),
+            subscribe: (body: CreatePushSubscription) =>
+                t.json<PushSubscription>('/push/subscriptions', { method: 'POST', body }),
+            remove: (id: string) => t.json<void>(`/push/subscriptions/${enc(id)}`, { method: 'DELETE' }),
+            test: () => t.json<PushTestResult>('/push/test', { method: 'POST' }),
         },
 
         /** 增量同步(ADR 0045 第 2 节):不带 cursor 拿完整快照,之后带上次返回的 cursor 只拿变化;hasMore 为 true 时继续拉。 */

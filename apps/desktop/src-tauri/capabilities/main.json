@@ -16,6 +16,9 @@
     "allow-browser-set-visible",
     "allow-browser-close",
     "allow-browser-screenshot",
-    "allow-system-open"
+    "allow-browser-snapshot",
+    "allow-browser-act",
+    "allow-system-open",
+    "allow-desktop-notify"
   ]
 }

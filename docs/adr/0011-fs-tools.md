@@ -1,6 +1,6 @@
 # ADR 0011 · 本地文件工具:授权目录、路径校验与预授权
 
-- 状态:提议(M2 PR 4 `feat/fs-tools`,待业主审阅)
+- 状态:已实施(2026-12-09 核对计划时确认实现已合并到 `main`)。原状态:提议(M2 PR 4 `feat/fs-tools`,待业主审阅)
 - 日期:2026-11-04
 - 来源:开发计划第 7 节(文件权限);`docs/milestones/M2-plan.md` 第 2 节 PR 4;ADR 0010(工具框架与审批)
 - 契约代码:`packages/shared/src/fs.ts`;实现:`packages/tools/src/fs/`、`apps/server/src/routes/fs.ts`

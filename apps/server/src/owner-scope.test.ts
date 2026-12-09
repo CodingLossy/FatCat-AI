@@ -62,6 +62,7 @@ const ROUTE_IDS: [prefix: string, fixture: keyof Fixtures][] = [
     ['/api/v1/attachments/', 'attachment'],
     ['/api/v1/tokens/', 'token'],
     ['/api/v1/devices/', 'device'],
+    ['/api/v1/push/subscriptions/', 'pushSubscription'],
     ['/api/v1/preauthorizations/', 'preauth'],
     ['/api/v1/plugins/', 'plugin'],
     ['/api/v1/approvals/', 'approvalCall'],
@@ -90,6 +91,7 @@ interface Fixtures {
     attachment: string;
     token: string;
     device: string;
+    pushSubscription: string;
     preauth: string;
     plugin: string;
     approvalCall: string;
@@ -128,6 +130,7 @@ const COMPARED_TABLES = [
     'message_attachments',
     'access_tokens',
     'devices',
+    'settings',
     'tool_preauth',
     'plugins',
     'approval_requests',
@@ -298,6 +301,20 @@ function seedRows(other: string): Fixtures {
     // 设备、邮件正文与附件、记忆冲突与隔离区要走完整流程才能产生:直接插行,只要 id 能被路由查到
     const device = newId();
     insertLoose(conn.sqlite, 'devices', { id: device, owner_id: other });
+    // 推送订阅存在 settings 表里(ADR 0045 第 5 节),不是单独的表
+    const pushSubscription = newId();
+    repos.settings.setPushSubscriptions(other, [
+        {
+            id: pushSubscription,
+            endpoint: 'https://fcm.googleapis.com/fcm/send/theirs',
+            p256dh: 'B'.repeat(87),
+            auth: 'A'.repeat(22),
+            label: 'theirs',
+            deviceId: null,
+            createdAt: new Date().toISOString(),
+            lastSuccessAt: null,
+        },
+    ]);
     return {
         session,
         message,
@@ -320,6 +337,7 @@ function seedRows(other: string): Fixtures {
         attachment,
         token,
         device,
+        pushSubscription,
         preauth,
         plugin,
         approvalCall,
