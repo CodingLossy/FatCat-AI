@@ -4,8 +4,10 @@
 // 桌面壳里的浏览器会话:一个进程级的控制器,加上两件必须在整个登录期间一直在的事——
 // 接收壳发来的页面事件;向服务器声明「我能截图、能用默认程序打开」并执行服务器请求的调用(ADR 0046 第 5、14 节)。
 // 放在外壳(Shell)里调用,这样用户切到设置等页面时也不会丢事件。
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { api } from './api.js';
+import { desktopNotifier } from './desktop-notify.js';
+import { useI18n } from './i18n.js';
 import { BROWSER_EVENT, BrowserController, openWithShell, shellInvoke } from './browser-panel.js';
 
 let instance: BrowserController | null | undefined;
@@ -26,13 +28,20 @@ export function isFresh(expiresAt: string, now = Date.now()): boolean {
 }
 
 export function useBrowserShell(): void {
+    const { locale } = useI18n();
+    const lang = useRef(locale);
+    useEffect(() => {
+        lang.current = locale;
+    }, [locale]);
     useEffect(() => {
         const controller = browserController();
         if (!controller) return;
+        // 同一条连接也用来发系统通知(ADR 0044「补充:系统通知」)
+        const notify = desktopNotifier({ invoke: controller.invoke, lang: () => lang.current });
         const onEvent = (event: Event) => controller.handleEvent((event as CustomEvent<unknown>).detail);
         window.addEventListener(BROWSER_EVENT, onEvent);
         const connection = api.connectEvents({
-            onEvent: () => undefined,
+            onEvent: notify,
             capabilities: { browser: true, open: true },
             onClientCall: (call) => {
                 if (!isFresh(call.expiresAt)) return;

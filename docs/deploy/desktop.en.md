@@ -35,6 +35,7 @@ The signature proves that the checksum file was produced by this repository's re
 - The global shortcut `Ctrl+Shift+Space` brings the window forward and focuses the message box (it does nothing if another program owns that shortcut).
 - The link `fatcat-ai://chat/<session id>` opens a conversation, and `fatcat-ai://ask?text=...` only fills the text into the message box and **never sends it**; every other link is ignored.
 - The knowledge map has a "Sphere" view and the Memory page has a "Memory map".
+- System notifications: when the window is in the background, the app shows a system notification when an action needs your approval, the assistant has replied or a run failed (conversation content is never shown). Turn it off under Settings → Workbench → General → System notifications; it applies to this computer only. (Translated by a model; to be proofread.)
 
 ## 4. Where the data is
 
@@ -50,4 +51,4 @@ On Windows the web view (WebView2) keeps its cache in `%LOCALAPPDATA%\ai.fatcat.
 
 ## 5. Not available yet
 
-Automatic updates (they need an update-signing key first), system notifications, file drop, the connect-to-a-remote-server mode, and storing API keys in the system keychain.
+Automatic updates (they need an update-signing key first), file drop, the connect-to-a-remote-server mode, and storing API keys in the system keychain.

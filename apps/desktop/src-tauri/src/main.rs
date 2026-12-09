@@ -11,6 +11,7 @@ mod browser_policy;
 #[cfg(windows)]
 mod browser_windows;
 mod deeplink;
+mod notify;
 mod open_policy;
 mod sidecar;
 mod system_open;
@@ -106,6 +107,7 @@ fn main() {
     let quick_ask_shortcut = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::Space);
     let app = tauri::Builder::default()
         .manage(browser::BrowserState::default())
+        .manage(notify::NotifyState::default())
         .invoke_handler(tauri::generate_handler![
             browser::browser_open,
             browser::browser_navigate,
@@ -117,6 +119,7 @@ fn main() {
             browser::browser_close,
             browser::browser_screenshot,
             system_open::system_open,
+            notify::desktop_notify,
         ])
         // 第二次启动(含 Windows / Linux 上点深链接)只把参数交给已运行的实例。
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
@@ -126,6 +129,8 @@ fn main() {
             }
         }))
         .plugin(tauri_plugin_dialog::init())
+        // 系统通知:只通过 desktop_notify 命令用 Rust 接口发,网页没有插件自己的 JS 权限
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
         .plugin(

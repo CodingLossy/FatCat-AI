@@ -107,3 +107,26 @@
 | 粒子球 ≥ 4 层下钻并「问 AI」,切层 ≤ 600 ms,1 万条目 60 fps | 合成数据集 + headless 量帧;真实 GPU 业主实测                   |
 | 无 WebGL / 减少动态效果自动用树形视图                      | 单测 + Playwright(关闭 WebGL)                                  |
 | 未签名安装包的安装说明经三平台实测                         | 业主在三个系统上实测后确认                                     |
+
+## 补充:系统通知(`feat/desktop-notifications`,2026-12-09)
+
+业主 2026-12-09 要求把推迟的项补完。第 3 节把系统通知推迟,原因是需要网页与壳之间的桥并单独设计权限边界。M12 的内置浏览器面板(ADR 0046 第 3.4、14 节)已经建好了这座桥:`capabilities/main.json` 只给 `main` webview、只认 `http://127.0.0.1:*` 来源,每个命令再用 `ensure_app_caller` 核对调用方是主窗口里核心的回环来源。通知沿用同一边界,不引入新的权限面。
+
+**壳(Rust)。** 新命令 `desktop_notify { kind, detail? }`,只接受主窗口里本应用界面的调用:
+
+- `kind` 只能是 `approval`(有操作等你批准)、`finished`(回复好了)、`failed`(运行失败);标题和正文由壳按固定文字生成(中文 / 英文跟随界面传来的 `lang`,只认 `zh` / `en`),**不显示模型或网页写的任何内容**,避免锁屏上泄露对话,也避免页面借通知钓鱼。`detail` 只给 `approval` 用,是工具名(`^[a-z][a-z0-9_.-]{0,63}$`,不合规就省略)。
+- 限流:同一 `kind` 两次通知至少间隔 5 秒,超出的静默丢弃(不排队)。
+- 用 Tauri 官方插件 `tauri-plugin-notification`(MIT / Apache-2.0)的 **Rust 接口**发通知;不给网页授予插件自己的 JS 权限(`notification:default` 之类),网页只能调用上面这一个命令。
+- 点击通知:Tauri 桌面端的通知插件目前不回报点击事件,所以点击后是否切回窗口取决于系统(Windows 一般会激活应用)。不另做。
+
+**界面(Web)。** 只在桌面壳里(`shellInvoke()` 不为空)生效:
+
+- 复用浏览器会话已经建立的事件连接(`useBrowserShell`),不再开第二条 WebSocket。
+- 窗口不在前台(`document.visibilityState !== 'visible'` 或 `!document.hasFocus()`)时才通知:`approval-required` → `approval`(带工具名);`run-finished` 且 `reason === 'stop'` → `finished`;`run-failed` → `failed`。同一次运行同一种通知只发一次。
+- 开关在「设置 → 工作台 → 通用」(只在桌面版显示),存在本机 `localStorage`(`fatcat.desktopNotifications`),**默认开**:通知只在本机显示、不含对话内容,与网页版的推送(ADR 0045,默认关、要服务器保存订阅)不同。
+
+**不做。** 通知里的操作按钮(批准 / 拒绝)——审批必须在应用里看完整内容再决定(ADR 0010);声音和角标;网页版的浏览器通知(网页版走 ADR 0045 的 Web Push)。
+
+**自动更新仍未做。** 第 7 节:更新签名私钥只能由业主在本机生成(`pnpm tauri signer generate`),C 不接触私钥。业主给出公钥后再开 PR:`tauri.conf.json` 写公钥与 GitHub Releases 更新源、设置里的「检查更新」开关(默认开,只访问 GitHub Releases)、发布流程里业主本机签名的步骤。
+
+**未验证。** Windows / macOS / Linux 真机上通知是否显示、文字与图标、点击行为、勿扰模式。
