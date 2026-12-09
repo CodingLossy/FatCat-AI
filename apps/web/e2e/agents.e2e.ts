@@ -208,9 +208,9 @@ test('agents page and delegation tree', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await expect(page.getByTestId('agent-picker')).toHaveValue(/.+/);
 
-    // 选「不使用代理」后行为和以前一样:没有委派树
+    // 选「默认助手(不用代理)」后行为和以前一样:没有委派树
     await page.getByRole('link', { name: '新对话' }).click();
-    await page.getByTestId('agent-picker').selectOption({ label: '不使用代理' });
+    await page.getByTestId('agent-picker').selectOption({ label: '默认助手(不用代理)' });
     await composer.fill('你好');
     await composer.press('Enter');
     await expect(page.locator('.message.assistant[data-status="complete"]').last()).toHaveText('普通回答', {
