@@ -25,6 +25,8 @@ serde_json = "1"
 dunce = "1"
 tauri-plugin-dialog = "2"
 tauri-plugin-notification = "2"
+# 用系统的 TLS(Windows SChannel、macOS Security、Linux OpenSSL),不引入 rustls 和它自带的根证书数据
+tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls", "system-proxy", "zip"] }
 serde = { version = "1", features = ["derive"] }
 base64 = "0.22"
 

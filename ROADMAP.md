@@ -33,7 +33,7 @@ the owner's decisions. Planned order: Slack, DingTalk, Feishu, calendars, Outloo
 
 ### Later (not yet scheduled)
 
-- Desktop: automatic updates (waiting for the owner's update-signing public key), dragging files in, connecting to a remote server.
+- Desktop: dragging files in, connecting to a remote server.
 - Phone: a documented way to reach the server on a home network.
 - Publishing `@fatcat-ai/plugin-sdk` to npm.
 
@@ -68,7 +68,7 @@ the owner's decisions. Planned order: Slack, DingTalk, Feishu, calendars, Outloo
 
 ### 以后(还没排期)
 
-- 桌面版:自动更新(等业主提供更新签名公钥)、拖入文件、连接远程服务器。
+- 桌面版:拖入文件、连接远程服务器。
 - 手机:在家庭网络里访问服务器的成文做法。
 - 把 `@fatcat-ai/plugin-sdk` 发布到 npm。
 
