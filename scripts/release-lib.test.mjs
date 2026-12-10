@@ -100,6 +100,14 @@ test('changelogSection: the real CHANGELOG.md has a 1.0.0 section that mentions 
     assert.match(body, /#183/);
 });
 
+test('changelogSection: the real CHANGELOG.md has a 1.1.0 section that mentions #203', () => {
+    const text = readFileSync(fileURLToPath(new URL('../CHANGELOG.md', import.meta.url)), 'utf8');
+    const body = changelogSection(text, '1.1.0');
+    assert.match(body, /#203/);
+    assert.match(body, /### Upgrading to 1\.1\.0/);
+    assert.doesNotMatch(body, /## \[1\.0\.0\]/);
+});
+
 test('fitReleaseNotes: a short section is returned unchanged', () => {
     const section = '### Highlights\n\n- One\n\n### Fixed\n\n- Two';
     assert.equal(fitReleaseNotes(section, { maxChars: 1000 }), section);

@@ -145,7 +145,7 @@ M13 持续里其余三项按这个顺序做:数据备份 / 恢复与配置导入
 - 根、`apps/*`、`packages/*` 与桌面 crate 的版本改为 1.0.0,新增 `scripts/check-version.mjs` 并在 CI 与镜像发布工作流里检查;OpenAPI `info.version` 为 1.0.0,ADR 0030 补写冻结日期与哈希。
 - 插件与 Skills 的 `engines.fatcat` 下限统一为 1.0.0(ADR 0040、0048 各加一行修订),去掉开发树 `0.0.0` 按 1.2.0 计算的特例。
 - CHANGELOG 定版 `## [1.0.0]`,SECURITY.md 改为以 GitHub 私密漏洞报告为主渠道,发布说明去掉草稿状态。
-- `v*` 与 `desktop-v*` 两个 tag 的工作流落到同一个草稿 Release `vX.Y.Z`,由业主手动发布;合并后的步骤见 [image-tags.md](../release/image-tags.md)「发布 1.0.0 的步骤」。
+- `v*` 与 `desktop-v*` 两个 tag 的工作流落到同一个草稿 Release `vX.Y.Z`,由业主手动发布;合并后的步骤见 [image-tags.md](../release/image-tags.md)「发布 X.Y.Z 的步骤」(1.1.0 起改为通用版本)。
 
 治理文档与更多渠道(Telegram 先)排在发版之后。
 
@@ -177,3 +177,12 @@ M13 持续里其余三项按这个顺序做:数据备份 / 恢复与配置导入
 - [ADR 0064](../adr/0064-mail-oauth.md) 邮箱 OAuth:业主 2026-12-08 决定只为 Outlook 做,Gmail 继续用应用专用密码。
 
 推荐的实现顺序:Telegram(已合并,#191)→ Slack → 钉钉 → 飞书 → 日历 → Outlook OAuth。每一项的实现 PR 在上一项合并后再开。
+
+## 1.1.0 发版
+
+1.0.0 之后合并的 #185–#203 定版为 1.1.0(分支 `release/v1.1.0`,2026-12-10):
+
+- 根、`apps/*`、`packages/*` 与桌面 crate 的版本改为 1.1.0,重新导出 OpenAPI(只有 `info.version` 变化);ADR 0030 不改,插件与 Skills 下限仍为 1.0.0;无数据库迁移,不改工作流,不加依赖。
+- CHANGELOG 定版 `## [1.1.0]`:6 行 Highlights、每条带 PR 链接、补 #186、#187 两条、「Upgrading to 1.1.0」(Docker 换镜像;桌面 1.0.0 没有自动更新,需手动装一次 1.1.0;插件不受影响)。
+- SECURITY.md 支持版本改为 1.1.x,1.0.x 不再接收修复;README、ROADMAP、HANDOFF 更新到 1.1.0。
+- [image-tags.md](../release/image-tags.md) 的发布步骤改为通用的 X.Y.Z,并把「本机签名自动更新」列为发布前必做的一步。

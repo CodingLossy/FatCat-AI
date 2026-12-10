@@ -8,17 +8,18 @@ Versions follow [docs/release/versioning.md](docs/release/versioning.md).
 
 ## English
 
+### Released: 1.1.0 (2026-12-10)
+
+The Telegram channel ([ADR 0059](docs/adr/0059-telegram-channel.md)), push notifications to phones and computers,
+desktop system notifications and automatic updates, browser actions in the desktop browser panel, stronger plugin
+isolation on Linux, the new design system, and the governance documents. See the [CHANGELOG](CHANGELOG.md).
+
 ### Released: 1.0.0 (2026-12-08)
 
 Chat with your own models, tools with approvals, mail, voice and images, WeChat and QQ channels, the knowledge map,
 scheduled tasks, plugins and a signed plugin market, multiple agents, Skills, a code agent, Chinese and English UI and
 docs, the desktop app, an installable PWA, family accounts (admins and members), accessibility work, and full backup,
 restore and configuration transfer. See the [CHANGELOG](CHANGELOG.md).
-
-### Done since 1.0.0 (not yet released)
-
-- Telegram channel: private chats with your own bot, long polling, optional per-channel proxy
-  ([ADR 0059](docs/adr/0059-telegram-channel.md)).
 
 ### Next
 
@@ -49,14 +50,15 @@ the owner's decisions. Planned order: Slack, DingTalk, Feishu, calendars, Outloo
 这是对外的摘要。详细计划见 [开发计划](docs/plan/FatCat-AI-开发计划.md) 第 9 节,每一项开工前先在 [docs/adr/](docs/adr/) 写设计记录。不承诺日期。版本规则见
 [docs/release/versioning.md](docs/release/versioning.md)。
 
+### 已发布:1.1.0(2026-12-10)
+
+Telegram 渠道([ADR 0059](docs/adr/0059-telegram-channel.md))、手机和电脑的推送通知、桌面版系统通知与自动更新、桌面浏览器面板里的浏览器操作、Linux 上更强的插件隔离、新的设计系统,以及治理文档。见
+[CHANGELOG](CHANGELOG.md)。
+
 ### 已发布:1.0.0(2026-12-08)
 
 自带模型的对话、需审批的工具、邮件、语音与图片、微信和 QQ 渠道、知识地图、定时任务、插件与签名插件市场、多智能体、Skills、编码代理、中英文界面与文档、桌面应用、可安装的 PWA、家庭账户(管理员与成员)、可访问性,以及完整备份、恢复与配置迁移。见
 [CHANGELOG](CHANGELOG.md)。
-
-### 1.0.0 之后已完成(尚未发版)
-
-- Telegram 渠道:用自己的机器人私聊,长轮询,每个渠道可选代理([ADR 0059](docs/adr/0059-telegram-channel.md))。
 
 ### 接下来
 
