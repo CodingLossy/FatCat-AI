@@ -4,7 +4,7 @@
 
 一个真正属于你自己的 AI 助手:可自托管、开源、自带模型(BYO LLM)、本地优先、**零遥测**、插件化(MCP 为一等公民)。
 
-> 当前版本:**1.0.0**([GitHub Release `v1.0.0`](https://github.com/CodingLossy/FatCat-AI/releases/tag/v1.0.0))。包含 1.0 的全部功能、2.0 多用户、性能基线、可访问性、备份恢复与配置迁移。预构建镜像和桌面安装包见 Release 页。可用 Web UI / 桌面应用 / 命令行 / HTTP API。更新记录见 [CHANGELOG.md](CHANGELOG.md),开发计划见 [docs/plan/FatCat-AI-开发计划.md](docs/plan/FatCat-AI-开发计划.md)。
+> 当前版本:**1.1.0**([GitHub Release `v1.1.0`](https://github.com/CodingLossy/FatCat-AI/releases/tag/v1.1.0))。在 1.0.0(1.0 的全部功能、2.0 多用户、性能基线、可访问性、备份恢复与配置迁移)之上新增 Telegram 渠道、推送通知、桌面版系统通知与自动更新、桌面浏览器操作和新的设计系统。预构建镜像和桌面安装包见 Release 页。可用 Web UI / 桌面应用 / 命令行 / HTTP API。更新记录见 [CHANGELOG.md](CHANGELOG.md),开发计划见 [docs/plan/FatCat-AI-开发计划.md](docs/plan/FatCat-AI-开发计划.md)。
 
 ## 截图
 
@@ -26,9 +26,10 @@
 - **多智能体与代码代理**:自定义智能体(提示词、模型、工具集、记忆设置),可以把任务委派给其他智能体并行处理;登记编码项目后,助手能看提交、差异并在你批准后跑测试,结果显示在「代码」面板。
 - **长期记忆**:有类型、可更替、带出处;回答附可信度说明(可靠 / 可能过时 / 有冲突 / 推断);凭据一律拒存,敏感信息写入前脱敏;可以反馈、可以随时忘记。
 - **知识地图**:邮件、文档、人物等汇入统一条目索引;可以在粒子球上拖动浏览,也可以随时切回树形分类浏览器。
-- **渠道:微信和 QQ**:在微信或 QQ 私聊里和助手对话、批准操作、浏览知识地图。
+- **渠道:微信、QQ 和 Telegram**:在微信、QQ 或 Telegram 私聊里和助手对话、批准操作、浏览知识地图。Telegram 用长轮询,不需要公网地址。
+- **推送通知**:有操作等你审批、或你建的任务完成时,给手机和电脑发 Web Push 通知;通知里只有一句通用提示和链接,不含对话、邮件或任务内容;默认关闭([推送通知](https://codinglossy.github.io/FatCat-AI/guides/push/))。
 - **多用户 2.0**:第一个账户是管理员,可以用邀请码添加家人;每个账户的会话、记忆和密钥彼此隔离,能操作服务器本机的能力只给管理员。
-- **客户端**:Web(可安装为 PWA,离线可读)、桌面应用(Windows / macOS / Linux)、命令行。
+- **客户端**:Web(可安装为 PWA,离线可读)、桌面应用(Windows / macOS / Linux;后台时弹出系统通知,从 1.1.0 起自动检查更新,下载前先询问并校验签名)、命令行。
 - **中英文**:界面和文档站都有中文和英文。
 - **安全**:默认只监听 127.0.0.1;密钥文件可用 `master.key` 加密(AES-256-GCM);支持 TOTP 两步验证。
 - **性能**:各场景(500 轮长会话、1 万封邮件同步、多账户并发等)的内存峰值都在 200 MiB 以内,见[性能基线](docs/milestones/perf-baseline.md)。
@@ -51,10 +52,10 @@ docker compose -f docker/docker-compose.yml logs fatcat-ai | grep -i 'setup code
 
 1. **首次登录**:打开 <http://127.0.0.1:8787>,按提示创建第一个账户,「设置码」填上一步日志里的那串字符。第一个账户是管理员,之后可以邀请家人,见[家庭账户](https://codinglossy.github.io/FatCat-AI/guides/accounts/)。
 2. **添加模型配置档**:「设置 → 模型与语音 → 概览与模型」。可以用任何 OpenAI 兼容端点或本地 Ollama;密钥只从环境变量或数据目录里的 `secrets.yaml` 读取(见下面「本地开发」和「Docker」两节的写法),页面和 API 都不接收明文。看到「密钥: 已设置」后就可以对话。
-3. **(可选)绑定微信或 QQ**:「设置 → 工作台 → 渠道」添加渠道,步骤见下面的「5. 接入渠道」。
+3. **(可选)绑定微信、QQ 或 Telegram**:「设置 → 工作台 → 渠道」添加渠道,步骤见下面的「5. 接入渠道」。
 4. **要放到公网**:不要直接暴露 8787 端口。按 [docs/deploy/docker.md](docs/deploy/docker.md)(Caddy 自动 HTTPS、内存配置建议、DNSPod 示例)部署,并先开启两步验证和密钥文件加密。
 
-> 预构建镜像:`ghcr.io/codinglossy/fatcat-ai:1.0.0`(也有 `1`、`latest` 标签,amd64 / arm64)。用镜像部署时,在 `docker/.env` 里写 `FATCAT_AI_IMAGE=ghcr.io/codinglossy/fatcat-ai:1.0.0`,再执行 `docker compose -f docker/docker-compose.prod.yml pull && docker compose -f docker/docker-compose.prod.yml up -d`(见 [docs/deploy/docker.md](docs/deploy/docker.md) 的「升级」)。用上面的 `--build` 从源码构建仍然可用。
+> 预构建镜像:`ghcr.io/codinglossy/fatcat-ai:1.1.0`(也有 `1`、`latest` 标签,amd64 / arm64)。用镜像部署时,在 `docker/.env` 里写 `FATCAT_AI_IMAGE=ghcr.io/codinglossy/fatcat-ai:1.1.0`,再执行 `docker compose -f docker/docker-compose.prod.yml pull && docker compose -f docker/docker-compose.prod.yml up -d`(见 [docs/deploy/docker.md](docs/deploy/docker.md) 的「升级」)。用上面的 `--build` 从源码构建仍然可用。
 
 下面是本地开发的写法。需要 Node.js 24 LTS 或更高版本与 pnpm 10(`corepack enable` 即可启用)。
 
@@ -157,6 +158,12 @@ Anthropic / Gemini 用 `--kind anthropic` 或 `--kind gemini`(不需要 `--base-
 1. 在 QQ 开放平台创建机器人,开通单聊权限,记下 AppID 和 AppSecret。
 2. 「设置 → 工作台 → 渠道」类型选「QQ」并添加,在「QQ 机器人凭据」里填入 AppID 和 AppSecret,保存后启用。
 3. 和微信一样生成配对码,用你自己的 QQ 私聊机器人发送「绑定 123456」。
+
+**Telegram**(官方 Bot API,只处理私聊;详见[接入 Telegram](https://codinglossy.github.io/FatCat-AI/guides/telegram/)):
+
+1. 在 Telegram 里找 @BotFather,发送 `/newbot` 创建机器人,记下令牌。
+2. 「设置 → 工作台 → 渠道」类型选「Telegram」并添加,粘贴令牌后点「校验并保存」,再启用。连不上 Telegram 的网络可以在同一处填 HTTP 代理。
+3. 生成配对码,点「在 Telegram 中打开并绑定」,或用你自己的 Telegram 私聊机器人发送「绑定 123456」。
 
 ### 开发
 

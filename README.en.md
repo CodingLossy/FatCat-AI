@@ -4,7 +4,7 @@
 
 An AI assistant that is truly your own: self-hostable, open source, bring-your-own-model (BYO LLM), local-first, **telemetry-free**, and pluggable (MCP is a first-class citizen).
 
-> Current version: **1.0.0** ([GitHub Release `v1.0.0`](https://github.com/CodingLossy/FatCat-AI/releases/tag/v1.0.0)). It includes everything planned for 1.0, 2.0 multi-user, performance baselines, accessibility, and backup, restore and config transfer. Prebuilt images and desktop installers are on the Release page. Usable from the Web UI, the desktop app, the command line or the HTTP API. See [CHANGELOG.md](CHANGELOG.md) for changes and the development plan (Chinese) at [docs/plan/FatCat-AI-开发计划.md](docs/plan/FatCat-AI-开发计划.md).
+> Current version: **1.1.0** ([GitHub Release `v1.1.0`](https://github.com/CodingLossy/FatCat-AI/releases/tag/v1.1.0)). On top of 1.0.0 (everything planned for 1.0, 2.0 multi-user, performance baselines, accessibility, and backup, restore and config transfer) it adds the Telegram channel, push notifications, desktop system notifications and automatic updates, browser actions in the desktop app and the new design system. Prebuilt images and desktop installers are on the Release page. Usable from the Web UI, the desktop app, the command line or the HTTP API. See [CHANGELOG.md](CHANGELOG.md) for changes and the development plan (Chinese) at [docs/plan/FatCat-AI-开发计划.md](docs/plan/FatCat-AI-开发计划.md).
 
 ## Screenshots
 
@@ -26,9 +26,10 @@ The workbench at work: the chat on the left, the panel a tool opened on the righ
 - **Multi-agent and code agent**: custom agents (prompt, model, tool set, memory setting) that can delegate tasks to other agents in parallel; once you register a coding project, the assistant can read commits and diffs and run tests after you approve, with results in the Code panel.
 - **Long-term memory**: typed, superseded rather than overwritten, with sources; answers carry trust labels (reliable, possibly stale, conflicted, inferred); credentials are always refused and sensitive data is redacted before it is stored; give feedback or forget a memory at any time.
 - **Knowledge map**: mail, documents, people and more in one item index; browse it on a draggable particle sphere, or switch back to the tree browser at any time.
-- **Channels: WeChat and QQ**: chat with the assistant, approve actions and browse the knowledge map from a WeChat or QQ direct message.
+- **Channels: WeChat, QQ and Telegram**: chat with the assistant, approve actions and browse the knowledge map from a WeChat, QQ or Telegram direct message. Telegram uses long polling, so no public address is needed.
+- **Push notifications**: Web Push notifications on phones and computers when an action waits for approval or one of your tasks finishes; they hold only a generic sentence and a link, never chat, mail or task content; off by default ([Push notifications](https://codinglossy.github.io/FatCat-AI/en/guides/push/)).
 - **Multi-user 2.0**: the first account is an admin and can add family members with invite codes; each account's chats, memories and secrets are kept apart, and capabilities that act on the server machine are admin-only.
-- **Clients**: Web (installable as a PWA, readable offline), desktop app (Windows / macOS / Linux) and command line.
+- **Clients**: Web (installable as a PWA, readable offline), desktop app (Windows / macOS / Linux; system notifications while in the background, and from 1.1.0 automatic updates that ask before downloading and verify the signature) and command line.
 - **Chinese and English**: both the UI and the docs site.
 - **Security**: listens on 127.0.0.1 by default; secrets files can be encrypted with `master.key` (AES-256-GCM); TOTP two-step login.
 - **Performance**: peak memory stays under 200 MiB in every measured scenario (a 500-turn chat, syncing 10,000 mails, several accounts at once and more); see the [performance baseline](docs/milestones/perf-baseline.md) (Chinese).
@@ -51,10 +52,10 @@ docker compose -f docker/docker-compose.yml logs fatcat-ai | grep -i 'setup code
 
 1. **First sign-in.** Open <http://127.0.0.1:8787>, create the first account when asked and paste the setup code from the log. The first account is an admin and can invite family members later; see [Family accounts](https://codinglossy.github.io/FatCat-AI/en/guides/accounts/).
 2. **Add a model profile.** Settings → Models & Voice → Overview & models. Any OpenAI-compatible endpoint or a local Ollama works; keys are only read from environment variables or `secrets.yaml` in the data directory (see "Local development" and "Docker" below), never as plaintext through the page or the API. Once it shows "Key: set" you can chat.
-3. **(Optional) Bind WeChat or QQ.** Settings → Workbench → Channels, add a channel; see "5. Channels" below.
+3. **(Optional) Bind WeChat, QQ or Telegram.** Settings → Workbench → Channels, add a channel; see "5. Channels" below.
 4. **Going public.** Don't expose port 8787 directly. Follow [docs/deploy/docker.en.md](docs/deploy/docker.en.md) (Caddy with automatic HTTPS, memory settings, a DNSPod example) and turn on two-step login and secrets-file encryption first.
 
-> Prebuilt image: `ghcr.io/codinglossy/fatcat-ai:1.0.0` (also tagged `1` and `latest`, amd64 / arm64). To deploy from the image, set `FATCAT_AI_IMAGE=ghcr.io/codinglossy/fatcat-ai:1.0.0` in `docker/.env`, then run `docker compose -f docker/docker-compose.prod.yml pull && docker compose -f docker/docker-compose.prod.yml up -d` (see "Upgrade" in [docs/deploy/docker.en.md](docs/deploy/docker.en.md)). Building from source with `--build` as above still works.
+> Prebuilt image: `ghcr.io/codinglossy/fatcat-ai:1.1.0` (also tagged `1` and `latest`, amd64 / arm64). To deploy from the image, set `FATCAT_AI_IMAGE=ghcr.io/codinglossy/fatcat-ai:1.1.0` in `docker/.env`, then run `docker compose -f docker/docker-compose.prod.yml pull && docker compose -f docker/docker-compose.prod.yml up -d` (see "Upgrade" in [docs/deploy/docker.en.md](docs/deploy/docker.en.md)). Building from source with `--build` as above still works.
 
 The steps for local development follow. You need Node.js 24 LTS or later and pnpm 10 (`corepack enable` turns it on).
 
@@ -157,6 +158,12 @@ For Anthropic or Gemini use `--kind anthropic` or `--kind gemini` (no `--base-ur
 1. Create a bot on the QQ open platform, allow direct messages, and note its AppID and AppSecret.
 2. Settings → Workbench → Channels: pick QQ and add the channel, enter the AppID and AppSecret under QQ bot credentials, save, then enable it.
 3. Create a pairing code as for WeChat and send 「绑定 123456」 to the bot from your own QQ.
+
+**Telegram** (the official Bot API, direct messages only; details in [Connect Telegram](https://codinglossy.github.io/FatCat-AI/en/guides/telegram/)):
+
+1. In Telegram, send `/newbot` to @BotFather to create a bot and note its token.
+2. Settings → Workbench → Channels: pick Telegram and add the channel, paste the token, click "Verify and save", then enable it. If your network cannot reach Telegram, enter an HTTP proxy in the same form.
+3. Create a pairing code and click "Open in Telegram to bind", or send "bind 123456" to the bot from your own Telegram.
 
 ### Development
 

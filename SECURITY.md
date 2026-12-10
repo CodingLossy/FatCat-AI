@@ -35,7 +35,8 @@ advisory, crediting the reporter if they wish.
 
 | 版本 / Version                                   | 支持 / Supported |
 | ------------------------------------------------ | ---------------- |
-| 1.0.x                                            | ✅               |
+| 1.1.x                                            | ✅               |
+| 1.0.x                                            | ❌               |
 | < 1.0(未发布的开发版本 / unreleased development) | ❌               |
 
 ## 范围外 / Out of Scope
