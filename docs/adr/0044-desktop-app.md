@@ -155,7 +155,7 @@
 **处理(业主 2026-12-10 选定)。**
 
 - 1.1.0 不签名直接发布:Release `v1.1.0` 没有 `.sig` 和 `latest.json`。1.0.0 和 1.1.0 的桌面版都要手动安装一次。
-- 业主在本机用 `tauri signer generate` 生成新的密钥对(新文件,不覆盖旧文件),密码存进密码管理器;C 只拿到公钥,写进 `tauri.conf.json` 的 `updater.pubkey`。私钥规则不变:不进仓库、不进 GitHub Secrets。
+- 业主在本机用 `tauri signer generate` 生成新的密钥对(新文件,不覆盖旧文件),密码存进密码管理器;C 只拿到公钥,写进 `tauri.conf.json` 的 `updater.pubkey`。新密钥编号 `391505764011FB05`,私钥在业主本机 `%USERPROFILE%\.tauri\fatcat-ai-update-2.key`(只记位置)。私钥规则不变:不进仓库、不进 GitHub Secrets。
 - 1.1.0 之后的下一版用新私钥签名。1.1.0 内置的是旧公钥,校验不了新签名,所以这一版同样需要手动安装一次;从这一版起自动更新才生效。
 - 更新源、托盘菜单、签名脚本和发布步骤都不变。CHANGELOG 的 1.1.0「Upgrading」、README、桌面版文档改为不再承诺「从 1.1.0 起自动更新」。
 

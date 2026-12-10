@@ -19,7 +19,7 @@
       }
     },
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IERGRjZBMkM2MUY1QkEzOTEKUldTUm8xc2Z4cUwyMzRZWnd1SDZkcEthbXZsT2IyZkZVN254NmhJWXZrVHp2VUNUSHZmekROWFMK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDM5MTUwNTc2NDAxMUZCMDUKUldRRit4RkFkZ1VWT1NQUDlJd1pRL08rN0lpZ3J0QmRoMk1aYVFtbGNFLzA4WndVamk0aFZIOTgK",
       "endpoints": ["https://github.com/CodingLossy/FatCat-AI/releases/latest/download/latest.json"],
       "windows": {
         "installMode": "passive"

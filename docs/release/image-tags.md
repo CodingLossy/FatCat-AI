@@ -59,7 +59,15 @@ Done by the owner after `release/vX.Y.Z` is merged. Replace `X.Y.Z` with the ver
    gh release upload vX.Y.Z release-vX.Y.Z/*.sig release-vX.Y.Z/latest.json --repo CodingLossy/FatCat-AI
    ```
 
-   The script signs the Windows NSIS installer (`*-setup.exe`), the AppImage and the macOS `*.app.tar.gz` (it asks for the key password), and writes `latest.json`. Installed desktop apps only read `latest.json` from the latest published (non-draft, non-prerelease) Release, so nothing reaches users before step 7. Do not skip this step: a published Release without `latest.json` leaves 1.1.0 and later desktop apps without an update. Lost key: users cannot update automatically any more; generate a new pair, put the new public key in `tauri.conf.json`, and tell users to install that release by hand once.
+   On Windows `cmd.exe` (it does not expand `*`; the current key is `%USERPROFILE%\.tauri\fatcat-ai-update-2.key`, key ID `391505764011FB05`):
+
+   ```bat
+   gh release download vX.Y.Z --dir release-vX.Y.Z --repo CodingLossy/FatCat-AI
+   node apps\desktop\scripts\sign-update.mjs release-vX.Y.Z --key "%USERPROFILE%\.tauri\fatcat-ai-update-2.key" --tag vX.Y.Z
+   for %f in (release-vX.Y.Z\*.sig release-vX.Y.Z\latest.json) do gh release upload vX.Y.Z "%f" --repo CodingLossy/FatCat-AI
+   ```
+
+   The script signs the Windows NSIS installer (`*-setup.exe`), the AppImage and the macOS `*.app.tar.gz` (it asks for the key password), and writes `latest.json`. Installed desktop apps only read `latest.json` from the latest published (non-draft, non-prerelease) Release, so nothing reaches users before step 7. Do not skip this step: a published Release without `latest.json` leaves installed desktop apps without an update. Before tagging, check that you still know the key password by signing any file once (1.1.0 was published unsigned because the first key's password was lost; see ADR 0044 "更换更新签名密钥"). Lost key: users cannot update automatically any more; generate a new pair, put the new public key in `tauri.conf.json`, and tell users to install that release by hand once.
 
 7. Open the draft Release `vX.Y.Z`: check the notes, the installers for all three systems, `SHA256SUMS`, `SHA256SUMS.cosign.bundle`, the `.sig` files and `latest.json` → **Publish release**.
 8. If something goes wrong: while the image has not been pushed yet, delete the tag (`git push origin :refs/tags/vX.Y.Z` and locally `git tag -d vX.Y.Z`), fix it and tag again. **Once the image or the Release is published, do not move the tag**; release the next patch version (X.Y.Z+1) instead.
