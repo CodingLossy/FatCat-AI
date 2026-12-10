@@ -2732,6 +2732,8 @@ select {
 
 .segmented {
     display: inline-flex;
+    /* in a column .field it would stretch to the full card width with one short option at the left */
+    align-self: flex-start;
     gap: 2px;
     padding: 2px;
     border: var(--border-width) solid var(--border);

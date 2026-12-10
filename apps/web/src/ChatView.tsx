@@ -285,7 +285,7 @@ export function ChatView({
         api.agents.list().then(
             (page) => {
                 setAgents(page.items);
-                // 记住的代理已被删除时回到「不使用代理」
+                // 记住的代理已被删除时回到「默认助手(不用代理)」
                 setAgentId((old) => (old && !page.items.some((a) => a.id === old) ? '' : old));
             },
             () => undefined,
@@ -1489,13 +1489,6 @@ export function ChatView({
                                     </button>
                                 ),
                             )}
-                            <button
-                                type="button"
-                                className="welcome-chip welcome-chip-accent"
-                                onClick={() => setVoiceStageOpen(true)}
-                            >
-                                {t('voice.enterMode')}
-                            </button>
                         </div>
                     ) : null}
                 </div>

@@ -609,7 +609,7 @@ export function Workbench({
         chatProfiles.find((profile) => profile.id === settings.defaultChatProfileId) ?? chatProfiles[0] ?? null;
     const activeProfile = activity?.profile ?? fallbackProfile;
     const modelLabel = activeProfile?.label ?? t('wb.noModel');
-    // 手机上代理选择收进模型胶囊的菜单:第一项是「不使用代理」
+    // 手机上代理选择收进模型胶囊的菜单:第一项是「默认助手(不用代理)」
     const agentChoices = (activity?.agents ?? []).length
         ? [{ id: '', name: t('agents.pickerNone') }, ...(activity?.agents ?? [])]
         : [];
@@ -928,7 +928,8 @@ export function Workbench({
                                 }}
                                 data-testid="topbar-theme-btn"
                             >
-                                <span>{t(THEME_LABEL_KEY[currentTheme])}</span>
+                                {/* 只写主题名看不出是什么、能不能点:写成「主题:科技」 */}
+                                <span>{t('wb.themeButton', { name: t(THEME_LABEL_KEY[currentTheme]) })}</span>
                             </button>
                             {themeOpen ? (
                                 <ul

@@ -927,8 +927,7 @@
 
 /* 猫主题里这几处是 --accent 文字叠在浅橙底上(4.4:1),换成更深的 --accent-text 才够 4.5:1 */
 :root[data-theme='cat'] .wb-topbar .wb-pill,
-:root[data-theme='cat'] .composer-voice-btn,
-:root[data-theme='cat'] .welcome-chip-accent {
+:root[data-theme='cat'] .composer-voice-btn {
     color: var(--accent-text);
 }
 
@@ -1061,11 +1060,6 @@
     color: var(--fg);
     border-color: var(--accent-line);
     background: var(--surface-2);
-}
-
-.welcome-chip-accent {
-    border-color: var(--accent-line);
-    color: var(--accent);
 }
 
 /* Dedicated Voice Mode: 100% full-bleed viewport canvas */
