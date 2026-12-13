@@ -4,13 +4,17 @@ All notable user-visible changes are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Changed
+
+- Desktop update signing key replaced (ADR 0044, "更换更新签名密钥" supplement): the password of the key that 1.1.0 trusts was lost, so 1.1.0 was published without signed updates and `tauri.conf.json` now holds a new public key. Desktop 1.1.0 cannot verify updates signed with the new key: install the next release by hand once (check it against `SHA256SUMS`); automatic updates work from that release on. Chinese summary: 更换桌面版更新签名密钥(ADR 0044「更换更新签名密钥」补充):1.1.0 信任的那把密钥的密码丢失,1.1.0 发布时没有签名更新,`tauri.conf.json` 改为新公钥。桌面版 1.1.0 校验不了新密钥签的更新:需要手动安装一次下一版(安装前核对 `SHA256SUMS`),从那一版起自动更新才生效。
+
 ## [1.1.0] - 2026-12-10
 
 ### Highlights
 
 - Telegram channel: a bot that uses long polling, so no public address is needed (ADR 0059) ([#189](https://github.com/CodingLossy/FatCat-AI/pull/189), [#191](https://github.com/CodingLossy/FatCat-AI/pull/191)).
 - Push notifications to phones and computers for approvals and finished tasks (ADR 0045), and desktop system notifications ([#194](https://github.com/CodingLossy/FatCat-AI/pull/194), [#197](https://github.com/CodingLossy/FatCat-AI/pull/197)).
-- Desktop automatic updates, signed with the owner's key and checked before installing ([#199](https://github.com/CodingLossy/FatCat-AI/pull/199)).
+- Desktop automatic updates, signed with the owner's key and checked before installing ([#199](https://github.com/CodingLossy/FatCat-AI/pull/199)). 1.1.0 itself was published without signed updates; see Upgrading.
 - Browser actions (click, fill, submit) in the desktop browser panel with approval every time, and stronger plugin isolation on Linux ([#195](https://github.com/CodingLossy/FatCat-AI/pull/195), [#196](https://github.com/CodingLossy/FatCat-AI/pull/196)).
 - New design system for the workbench and voice stage, plus contrast, layout and first-run fixes ([#187](https://github.com/CodingLossy/FatCat-AI/pull/187), [#198](https://github.com/CodingLossy/FatCat-AI/pull/198), [#200](https://github.com/CodingLossy/FatCat-AI/pull/200)–[#203](https://github.com/CodingLossy/FatCat-AI/pull/203)).
 - Governance: Code of Conduct, public roadmap and versioning policy (ADR 0058), and plans for more channels (ADR 0059–0064) ([#188](https://github.com/CodingLossy/FatCat-AI/pull/188), [#190](https://github.com/CodingLossy/FatCat-AI/pull/190), [#192](https://github.com/CodingLossy/FatCat-AI/pull/192), [#193](https://github.com/CodingLossy/FatCat-AI/pull/193)).
@@ -18,7 +22,7 @@ All notable user-visible changes are listed here. The format follows [Keep a Cha
 ### Upgrading to 1.1.0
 
 - Docker: switch to the `ghcr.io/codinglossy/fatcat-ai:1.1.0` image (set `FATCAT_AI_IMAGE=ghcr.io/codinglossy/fatcat-ai:1.1.0` in `docker/.env`, then `docker compose -f docker/docker-compose.prod.yml pull && docker compose -f docker/docker-compose.prod.yml up -d`). The `1` and `latest` tags also move to 1.1.0. This release has no database migration. Chinese summary: Docker:换成 `ghcr.io/codinglossy/fatcat-ai:1.1.0` 镜像(在 `docker/.env` 里写 `FATCAT_AI_IMAGE=ghcr.io/codinglossy/fatcat-ai:1.1.0`,再执行 `pull` 和 `up -d`);`1`、`latest` 标签也指向 1.1.0。本版本没有数据库迁移。
-- Desktop: 1.0.0 cannot update itself, so install 1.1.0 by hand once from the GitHub Release `v1.1.0` (check it against `SHA256SUMS` first). From 1.1.0 on, the app checks for updates itself and asks before installing; turn this off in the tray menu. Chinese summary: 桌面版:1.0.0 没有自动更新,需要从 GitHub Release `v1.1.0` 手动安装一次 1.1.0(安装前核对 `SHA256SUMS`)。从 1.1.0 起应用会自己检查更新,安装前会询问;可在托盘菜单里关闭。
+- Desktop: 1.0.0 cannot update itself, so install 1.1.0 by hand once from the GitHub Release `v1.1.0` (check it against `SHA256SUMS` first). The signing key that 1.1.0 trusts was lost before the release, so 1.1.0 was published without signed updates and cannot update itself either: the next release has to be installed by hand once too, and automatic updates work from that release on. Chinese summary: 桌面版:1.0.0 没有自动更新,需要从 GitHub Release `v1.1.0` 手动安装一次 1.1.0(安装前核对 `SHA256SUMS`)。1.1.0 信任的签名密钥在发布前丢失,所以 1.1.0 发布时没有签名更新,自己也无法自动更新:下一版同样需要手动安装一次,从那一版起自动更新才生效。
 - Plugins are not affected: the plugin interface and the `engines.fatcat` floor (`>=1.0.0`) are unchanged, so installed plugins keep working without reinstalling. Chinese summary: 插件不受影响:插件接口和 `engines.fatcat` 下限(`>=1.0.0`)没有变化,已安装的插件无需重装。
 
 ### Added
